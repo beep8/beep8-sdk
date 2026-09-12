@@ -7,18 +7,25 @@
 //   - OVERVIEW: "1x" - the whole 128x128 canvas at 1:1, view-only. A tap or
 //               drag moves the viewport box (snapped to 16px tiles).
 // Toolbar (four rows): row A = Pen / Hand / Eyedropper / Fill ... 8x / 1x;
-//   row B = Copy / Paste / Cut ... Grid / Help;
-//   row C = Flip-H / Flip-V / Mirror ... plus, right-aligned across rows C and D,
-//   a boxed 2x2 transfer block: [Save Load] over [Download Import];
-//   row D = Undo / Redo ... [Download Import] (see above).
-// Pen/Hand/Eyedropper/Fill only function in PIXEL, Cut/Copy/Paste only in
-// OVERVIEW, so btnHidden() drops the trio that can't act in the current zoom
-// mode from the toolbar entirely rather than showing it greyed-out.
+//   row B = Copy / Paste / Cut / Rect ... Grid / Help;
+//   row C = Flip-H / Flip-V / Mirror / Circle ... plus, right-aligned across
+//   rows C and D, a boxed 2x2 transfer block: [Save Load] over [Download Import];
+//   row D = Undo / Redo / Clear ... [Download Import] (see above).
+// Pen/Hand/Eyedropper/Fill/Rect/Circle only function in PIXEL, Cut/Copy/Paste
+// only in OVERVIEW, so btnHidden() drops whichever can't act in the current
+// zoom mode from the toolbar entirely rather than showing it greyed-out.
 // Undo/Redo keep up to UNDO_MAX steps. Cut/Copy/Paste act on the current 16x16
 // viewport tile in OVERVIEW mode; the two flips mirror it in either mode (the
 // visible slice in PIXEL, the white box in OVERVIEW). Mirror is a persistent
 // symmetry-draw mode (tap to cycle off -> left/right -> up/down): while on, the
-// Pen also paints each pixel's reflection across the centre of the 16x16 window.
+// Pen (and Rect/Circle) also paint each pixel's reflection across the centre of
+// the 16x16 window. Rect/Circle drag out a shape from the press point to the
+// release point (live-previewed as the finger moves) and double as their own
+// outline<->filled toggle: tapping the button again while already selected
+// flips the fill state (icon swaps to match, same convention as Mirror's
+// off/L-R/U-D cycle). Clear wipes the whole canvas -- tap once to arm it (the
+// icon turns red with a "TAP AGAIN TO CLEAR" banner), tap again within ~1.5s to
+// confirm; like every other edit it is a single Undo away from being undone.
 // Input is touch/mouse.
 //
 // NOTE: pico8 rectfill()/rect() take x1/y1 as EXCLUSIVE (right/bottom edge not
@@ -145,18 +152,24 @@ static constexpr int HOST_SYNC      = 30;     // push edits back 0.5s after the 
 
 // toolbar button ids. Screen positions come from btnPos(); the four rows are:
 //   A: [Pen Hand Eye Fill] (left) ...  [8x 1x]          (right, edge-aligned)
-//   B: [Copy Paste Cut]   (left)  ...  [Grid Help]       (right, edge-aligned)
-//   C: [FlipH FlipV Mirror] (left) ...  [Save Load]     (right, edge-aligned)
-//   D: [Undo Redo]         (left) ...  [DL  Import]     (right, edge-aligned)
+//   B: [Copy Paste Cut Rect] (left) ... [Grid Help]      (right, edge-aligned)
+//   C: [FlipH FlipV Mirror Circ] (left) ... [Save Load]  (right, edge-aligned)
+//   D: [Undo Redo Clear]   (left) ...  [DL  Import]      (right, edge-aligned)
 // Rows C/D right form one 2x2 transfer block, boxed together on screen:
 // row C is the cloud slot, row D is a local file; the left column stores (out),
 // the right column retrieves (in). The icons encode the same two axes.
 // 8x/1x (row A, right) are a mutually-exclusive pair, boxed together like the
 // Pen/Hand/Eye/Fill tool group: 8x selects PIXEL mode, 1x selects OVERVIEW.
+// Rect/Circle couldn't join row A -- it is already edge-to-edge full -- so they
+// sit in the one open left-hand slot each of rows B and C have; Clear takes the
+// matching slot in row D, next to Undo/Redo since Undo is how you recover from
+// a mistaken Clear. Rect/Circle each act as their own outline/filled toggle:
+// tapping the button selects it AND flips outline<->filled (icon swaps to
+// match), the same single-button-cycles convention as B_MIRROR.
 enum Btn { B_PEN = 0, B_HAND, B_EYE, B_UNDO, B_REDO,
            B_ZOOM8, B_ZOOM1, B_GRID, B_CUT, B_COPY, B_PASTE, B_HELP,
            B_FLIPH, B_FLIPV, B_MIRROR, B_FILL, B_SAVE, B_LOAD, B_DL,
-           B_IMPORT, B_N };
+           B_IMPORT, B_RECT, B_CIRC, B_CLEAR, B_N };
 
 static inline int clampi(int v, int lo, int hi){
   return v < lo ? lo : (v > hi ? hi : v);
@@ -177,16 +190,19 @@ static void btnPos(int id, int& x, int& y){
     case B_COPY:  x = 0 * PITCH;             y = BARB_Y; break;
     case B_PASTE: x = 1 * PITCH;             y = BARB_Y; break;
     case B_CUT:   x = 2 * PITCH;             y = BARB_Y; break;
+    case B_RECT:  x = 3 * PITCH;             y = BARB_Y; break;
     case B_GRID:  x = SCRW - ICON - PITCH;   y = BARB_Y; break;
     case B_HELP:  x = SCRW - ICON;           y = BARB_Y; break;
     case B_FLIPH: x = 0 * PITCH;             y = BARC_Y; break;
     case B_FLIPV: x = 1 * PITCH;             y = BARC_Y; break;
     case B_MIRROR:x = 2 * PITCH;             y = BARC_Y; break;
+    case B_CIRC:  x = 3 * PITCH;             y = BARC_Y; break;
     // transfer block: [Save Load] over [DL Import], right-aligned (see enum Btn)
     case B_SAVE:  x = SCRW - ICON - PITCH;   y = BARC_Y; break;
     case B_LOAD:  x = SCRW - ICON;           y = BARC_Y; break;
     case B_UNDO:  x = 0 * PITCH;             y = BARD_Y; break;
     case B_REDO:  x = 1 * PITCH;             y = BARD_Y; break;
+    case B_CLEAR: x = 2 * PITCH;             y = BARD_Y; break;
     case B_DL:    x = SCRW - ICON - PITCH;   y = BARD_Y; break;
     case B_IMPORT:x = SCRW - ICON;           y = BARD_Y; break;
     default:      x = 0;                     y = 0;      break;
@@ -306,7 +322,37 @@ static const uint16_t kIcon[B_N][16] = {
     0b0000011101000000,0b0000000000000000,0b0000000110000000,0b0000001111000000,
     0b0000011111100000,0b0000111111110000,0b0001111111111000,0b0110000000000110,
     0b0110000000000110,0b0111111111111110,0b0000000000000000,0b0000000000000000 },
+  { // B_RECT : rectangle tool, outline state (default) - hollow square
+    0b0000000000000000,0b0000000000000000,0b0011111111111100,0b0010000000000100,
+    0b0010000000000100,0b0010000000000100,0b0010000000000100,0b0010000000000100,
+    0b0010000000000100,0b0010000000000100,0b0010000000000100,0b0010000000000100,
+    0b0010000000000100,0b0011111111111100,0b0000000000000000,0b0000000000000000 },
+  { // B_CIRC : circle tool, outline state (default) - hollow disc
+    0b0000000000000000,0b0000000000000000,0b0000001111000000,0b0000100000010000,
+    0b0001000000001000,0b0001000000001000,0b0010000000000100,0b0010000000000100,
+    0b0010000000000100,0b0010000000000100,0b0001000000001000,0b0001000000001000,
+    0b0000100000010000,0b0000001111000000,0b0000000000000000,0b0000000000000000 },
+  { // B_CLEAR : trash can (lid + handle, body with two ridge lines) - wipes the
+    // whole canvas; TAP AGAIN confirms (see clearArmed), so this icon is shown
+    // in RED rather than swapped like the fill-toggle icons below.
+    0b0000000000000000,0b0000000110000000,0b0000001111000000,0b0011111111111100,
+    0b0000000000000000,0b0001000000001000,0b0001001001001000,0b0001001001001000,
+    0b0001001001001000,0b0001001001001000,0b0001001001001000,0b0001001001001000,
+    0b0001001001001000,0b0000111111110000,0b0000000000000000,0b0000000000000000 },
 };
+
+// Rect/Circle filled-mode icons, swapped in for kIcon[B_RECT]/kIcon[B_CIRC]
+// while rectFill/circFill is true -- same convention as kIconMirrorV below.
+static const uint16_t kIconRectFill[16] = {
+  0b0000000000000000,0b0000000000000000,0b0011111111111100,0b0011111111111100,
+  0b0011111111111100,0b0011111111111100,0b0011111111111100,0b0011111111111100,
+  0b0011111111111100,0b0011111111111100,0b0011111111111100,0b0011111111111100,
+  0b0011111111111100,0b0011111111111100,0b0000000000000000,0b0000000000000000 };
+static const uint16_t kIconCircFill[16] = {
+  0b0000000000000000,0b0000000000000000,0b0000001111000000,0b0000111111110000,
+  0b0001111111111000,0b0001111111111000,0b0011111111111100,0b0011111111111100,
+  0b0011111111111100,0b0011111111111100,0b0001111111111000,0b0001111111111000,
+  0b0000111111110000,0b0000001111000000,0b0000000000000000,0b0000000000000000 };
 
 // U/D mirror icon: the B_MIRROR bitmap rotated 90 degrees (trapezoids facing a
 // dashed horizontal axis). Shown on the Mirror button while in up/down mode.
@@ -330,6 +376,11 @@ class PixArt : public Pico8 {
   bool overview = false;           // false: PIXEL mode, true: OVERVIEW mode
   bool grid = false;               // grid overlay on/off
   int  mirror = 0;                 // symmetry-draw mode: 0 off, 1 left-right, 2 up-down
+  int  shapeSX = 0, shapeSY = 0;   // Rect/Circle: drag-anchor point (canvas coords)
+  bool rectFill = false;           // Rect tool: outline (false) or filled (true)
+  bool circFill = false;           // Circle tool: outline (false) or filled (true)
+  bool clearArmed = false;         // Clear All: first tap arms it, second tap confirms
+  int  clearTtl = 0;               // frames left before an armed-but-unconfirmed Clear cancels
   bool help = false;               // HELP overlay: shortcuts only, editing disabled
   bool prevDrag = false;
   int  grabCX = 0, grabCY = 0;     // Hand-tool grab anchor (canvas coords)
@@ -450,6 +501,53 @@ class PixArt : public Pico8 {
         fillStk[sp][0] = (uint8_t)ax; fillStk[sp][1] = (uint8_t)ay; ++sp;
       }
     }
+  }
+  // true if pixel (x,y) lies within the ellipse inscribed in bbox (x0,y0)-(x1,y1)
+  // inclusive. Coordinates are doubled so the comparison stays exact integer
+  // (no hardware FP on this core): dx/dy are the pixel's offset from the bbox
+  // centre in half-pixel units, tested against the (also-doubled) axis lengths.
+  static bool ellipseIn(int x, int y, int x0, int y0, int x1, int y1){
+    const int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    const int dx = 2 * x - (x0 + x1), dy = 2 * y - (y0 + y1);
+    return dx * dx * h * h + dy * dy * w * w <= w * w * h * h;
+  }
+  // Rect/Circle: undo the in-progress shape's previous stamp before re-stamping
+  // at the new drag position. Only the visible 16x16 window needs restoring
+  // (both shapes are window-bounded, like Fill), so this is a 256-byte copy
+  // from the pre-shape snapshot beginStroke() pushed onto uStack -- far cheaper
+  // than restoring the full 128x128 canvas every frame of the drag.
+  void restoreShapeWindow(){
+    if (uCount == 0) return;
+    const uint8_t (*base)[CANVAS] = uStack[uCount - 1];
+    for (int y = 0; y < VIEW; ++y)
+      memcpy(&canvas[vy + y][vx], &base[vy + y][vx], VIEW);
+  }
+  // draw the rectangle spanning the two drag points (corners auto-swapped),
+  // outline or filled, through paint() so mirror-mode reflection applies per
+  // pixel exactly like the Pen tool.
+  void drawRectShape(int ax, int ay, int bx, int by, bool filled){
+    int x0 = ax, y0 = ay, x1 = bx, y1 = by;
+    if (x0 > x1) { const int t = x0; x0 = x1; x1 = t; }
+    if (y0 > y1) { const int t = y0; y0 = y1; y1 = t; }
+    for (int y = y0; y <= y1; ++y)
+      for (int x = x0; x <= x1; ++x)
+        if (filled || x == x0 || x == x1 || y == y0 || y == y1) paint(x, y);
+  }
+  // draw the ellipse inscribed in the bbox spanning the two drag points,
+  // outline or filled.
+  void drawCircShape(int ax, int ay, int bx, int by, bool filled){
+    int x0 = ax, y0 = ay, x1 = bx, y1 = by;
+    if (x0 > x1) { const int t = x0; x0 = x1; x1 = t; }
+    if (y0 > y1) { const int t = y0; y0 = y1; y1 = t; }
+    for (int y = y0; y <= y1; ++y)
+      for (int x = x0; x <= x1; ++x){
+        if (!ellipseIn(x, y, x0, y0, x1, y1)) continue;
+        if (filled) { paint(x, y); continue; }
+        const bool edge = x == x0 || x == x1 || y == y0 || y == y1
+          || !ellipseIn(x - 1, y, x0, y0, x1, y1) || !ellipseIn(x + 1, y, x0, y0, x1, y1)
+          || !ellipseIn(x, y - 1, x0, y0, x1, y1) || !ellipseIn(x, y + 1, x0, y0, x1, y1);
+        if (edge) paint(x, y);
+      }
   }
   // cut/copy/paste are overview-only; on a successful action flash the button (nudge +1,+1)
   void fireCut(){   if (!overview) return;             doCut();   fxId = B_CUT;   fxTtl = FX_FRAMES; }
@@ -666,17 +764,18 @@ class PixArt : public Pico8 {
 
   // The local-file row has no meaning when a page owns the file: it is neither
   // drawn nor tappable there (the sync is automatic -- see pumpHost()).
-  // Pen/Hand/Eye/Fill/Cut/Copy/Paste are hard-disabled by the current zoom mode
-  // (not by any transient state), so instead of dimming them they are hidden
-  // outright, same as the hosted-mode file row -- fewer icons on screen reads
-  // clearer than a greyed-out one that can never be tapped in this mode.
-  // Pen/Hand/Eye/Fill still work as *tool selectors* while in OVERVIEW (the
-  // choice sticks for when PIXEL is entered again), but nothing on screen
-  // reacts to them there -- OVERVIEW drag only pans the viewport box -- so
-  // they read as dead buttons and are hidden along with Fill.
+  // Pen/Hand/Eye/Fill/Rect/Circle/Cut/Copy/Paste are hard-disabled by the
+  // current zoom mode (not by any transient state), so instead of dimming them
+  // they are hidden outright, same as the hosted-mode file row -- fewer icons
+  // on screen reads clearer than a greyed-out one that can never be tapped in
+  // this mode. Pen/Hand/Eye/Fill/Rect/Circle still work as *tool selectors*
+  // while in OVERVIEW (the choice sticks for when PIXEL is entered again), but
+  // nothing on screen reacts to them there -- OVERVIEW drag only pans the
+  // viewport box -- so they read as dead buttons and are hidden along with Fill.
   bool btnHidden(int id) const {
     if (hosted && (id == B_DL || id == B_IMPORT)) return true;
-    if (overview && (id == B_PEN || id == B_HAND || id == B_EYE || id == B_FILL)) return true; // 1x: view-only
+    if (overview && (id == B_PEN || id == B_HAND || id == B_EYE || id == B_FILL
+                      || id == B_RECT || id == B_CIRC)) return true; // 1x: view-only
     if (!overview && (id == B_CUT || id == B_COPY || id == B_PASTE)) return true; // 8x: overview only
     return false;
   }
@@ -684,6 +783,11 @@ class PixArt : public Pico8 {
   void dispatch(int btn){
     switch (btn) {
       case B_PEN: case B_HAND: case B_EYE: case B_FILL: tool = btn; break;
+      // Rect/Circle double as their own outline<->filled toggle: tapping the
+      // button always selects the tool AND flips the fill state (icon swaps to
+      // match), same single-button-cycles convention as B_MIRROR below.
+      case B_RECT:  tool = B_RECT; rectFill = !rectFill; break;
+      case B_CIRC:  tool = B_CIRC; circFill = !circFill; break;
       case B_UNDO:  doUndo(); break;
       case B_REDO:  doRedo(); break;
       case B_ZOOM8: overview = false; break;          // 8x pixel-edit mode
@@ -696,6 +800,20 @@ class PixArt : public Pico8 {
       case B_FLIPH: fireFlipH(); break;               // flips = both modes
       case B_FLIPV: fireFlipV(); break;
       case B_MIRROR: mirror = (mirror + 1) % 3; break; // cycle off -> L/R -> U/D
+      // first tap arms it (CLEAR AGAIN? banner + clearTtl countdown), second tap
+      // within that window wipes the canvas (undoable, like every other edit);
+      // letting the window lapse silently disarms it -- see clearTtl in _update().
+      case B_CLEAR:
+        if (clearArmed) {
+          beginStroke();
+          memset(canvas, 0, sizeof(canvas));
+          clearArmed = false; clearTtl = 0;
+          netMsg = "CLEARED"; msgTtl = 60;
+        } else {
+          clearArmed = true; clearTtl = 90;
+          netMsg = "CLEAR AGAIN?"; msgTtl = 90;   // banner text: keep <= ~13 chars (sprint starts at x=30, SCRW=128)
+        }
+        break;
       case B_SAVE:  if (netPhase == 0 && dlPhase == 0 && impPhase == IMP_IDLE) { netOp = 0; netPhase = 1; } break;
       case B_LOAD:  if (netPhase == 0 && dlPhase == 0 && impPhase == IMP_IDLE) { netOp = 1; netPhase = 1; } break;
       case B_DL:    startDownload(); break;   // stream the PNG to a local file
@@ -710,6 +828,8 @@ class PixArt : public Pico8 {
     uCount = rCount = 0;
     hasClip = false;
     mirror = 0;
+    rectFill = circFill = false;
+    clearArmed = false; clearTtl = 0;
     vx = vy = 0;                   // start on the top-left tile (0,0)-(15,15)
     ensureSlotKey();               // resolve/create this device's cloud slot key
     // Ask the host how file I/O is wired before drawing anything: if a page
@@ -721,6 +841,7 @@ class PixArt : public Pico8 {
     pollKeys();
     if (fxTtl > 0) --fxTtl;                 // fade the copy/paste press feedback
     if (msgTtl > 0) --msgTtl;               // fade the save-result banner
+    if (clearTtl > 0 && --clearTtl == 0) clearArmed = false;  // Clear confirm window lapsed
 
     // Save/Load are two-phase so the "SAVING..." / "LOADING..." banner paints for
     // a frame before we block on the HTTP round-trip: phase 1 arms it, phase 2
@@ -803,6 +924,23 @@ class PixArt : public Pico8 {
               if (press) { grabCX = vx + mx / DOT; grabCY = vy + my / DOT; }
               else { vx = clampi(grabCX - mx / DOT, 0, VMAX);
                      vy = clampi(grabCY - my / DOT, 0, VMAX); }
+              break;
+            // Rect/Circle: press anchors the shape's first corner and snapshots
+            // the pre-shape canvas (beginStroke); every subsequent frame of the
+            // same drag restores just that snapshot's 16x16 window and re-stamps
+            // the shape at the current point, so the shape live-previews as the
+            // finger moves instead of stacking repeated stamps. The stamp left by
+            // the last frame before release becomes the committed result -- no
+            // separate commit step needed, same as Pen's stroke.
+            case B_RECT:
+              if (press) { beginStroke(); shapeSX = cx; shapeSY = cy; }
+              restoreShapeWindow();
+              drawRectShape(shapeSX, shapeSY, cx, cy, rectFill);
+              break;
+            case B_CIRC:
+              if (press) { beginStroke(); shapeSX = cx; shapeSY = cy; }
+              restoreShapeWindow();
+              drawCircShape(shapeSX, shapeSY, cx, cy, circFill);
               break;
           }
         }
@@ -920,11 +1058,14 @@ class PixArt : public Pico8 {
       if (btnHidden(id)) continue;             // hosted: no local-file row
       Color fg = BLACK;
       switch (id) {
-        // All four are hidden outright in OVERVIEW (btnHidden), so once here
+        // All six are hidden outright in OVERVIEW (btnHidden), so once here
         // they are always PIXEL-mode selectable tools.
-        case B_PEN: case B_HAND: case B_EYE: case B_FILL:
+        case B_PEN: case B_HAND: case B_EYE: case B_FILL: case B_RECT: case B_CIRC:
           fg = (id == tool) ? BLACK : LIGHT_GREY; break;
         case B_UNDO:  if (uCount == 0)               fg = LIGHT_GREY; break;
+        // Clear: normally black; RED while armed (TAP AGAIN banner is showing)
+        // so the confirm state reads as a warning, not just another button.
+        case B_CLEAR: if (clearArmed)                fg = RED; break;
         case B_REDO:  if (rCount == 0)               fg = LIGHT_GREY; break;
         // 8x/1x: exclusive pair, same convention as the tool trio -- the active
         // zoom mode shows black, the other grey.
@@ -952,8 +1093,13 @@ class PixArt : public Pico8 {
       }
       int bx, by; btnPos(id, bx, by);
       const bool pressed = (fxTtl > 0 && fxId == id);   // cut/copy/paste tap flash
-      // Mirror shows the L/R glyph for off & left-right, the rotated one for up-down.
-      const uint16_t* bits = (id == B_MIRROR && mirror == 2) ? kIconMirrorV : kIcon[id];
+      // Mirror shows the L/R glyph for off & left-right, the rotated one for
+      // up-down; Rect/Circle swap to their filled-mode glyph while that toggle
+      // is on (same convention).
+      const uint16_t* bits = (id == B_MIRROR && mirror == 2) ? kIconMirrorV
+        : (id == B_RECT && rectFill) ? kIconRectFill
+        : (id == B_CIRC && circFill) ? kIconCircFill
+        : kIcon[id];
       drawButton(bx, by, fg, pressed, bits);
     }
     // light-grey box grouping the mutually-exclusive tools (drawn over the
