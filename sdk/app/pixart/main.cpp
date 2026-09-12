@@ -949,7 +949,8 @@ class PixArt : public Pico8 {
           const int col = clampi(mx / PAL_SW, 0, PAL_COLS - 1);
           const int row = (my - PAL_Y) / PAL_SW;   // 0 (top) or 1 (bottom)
           sel = clampi(row * PAL_COLS + col, 0, 15);
-          tool = B_PEN;                            // picking a color implies "draw"
+          if (tool != B_RECT && tool != B_CIRC)     // picking a color implies "draw",
+            tool = B_PEN;                            // but leave an active shape tool alone
         } else {                                   // toolbar buttons (positions from btnPos)
           for (int id = 0; id < B_N; ++id) {
             if (btnHidden(id)) continue;
