@@ -6,14 +6,17 @@
 //               dot), panned over the full canvas; this is where you draw.
 //   - OVERVIEW: "1x" - the whole 128x128 canvas at 1:1, view-only. A tap or
 //               drag moves the viewport box (snapped to 16px tiles).
-// Toolbar (four rows): row A = Pen / Hand / Eyedropper / Fill ... 8x / 1x;
-//   row B = Copy / Paste / Cut / Rect ... Grid / Help;
-//   row C = Flip-H / Flip-V / Mirror / Circle ... plus, right-aligned across
-//   rows C and D, a boxed 2x2 transfer block: [Save Load] over [Download Import];
+// Toolbar (four rows): row A = Pen / Rect / Circle / Fill ... 8x / 1x;
+//   row B = Hand / Eyedropper (PIXEL) or Copy / Paste / Cut (OVERVIEW, same
+//   slots -- see btnPos) ... Grid / Help;
+//   row C = Flip-H / Flip-V / Mirror ... plus, right-aligned across rows C
+//   and D, a boxed 2x2 transfer block: [Save Load] over [Download Import];
 //   row D = Undo / Redo / Clear ... [Download Import] (see above).
 // Pen/Hand/Eyedropper/Fill/Rect/Circle only function in PIXEL, Cut/Copy/Paste
 // only in OVERVIEW, so btnHidden() drops whichever can't act in the current
-// zoom mode from the toolbar entirely rather than showing it greyed-out.
+// zoom mode from the toolbar entirely rather than showing it greyed-out --
+// which is also how row B gets reused between the two mutually-exclusive
+// pairs it holds.
 // Undo/Redo keep up to UNDO_MAX steps. Cut/Copy/Paste act on the current 16x16
 // viewport tile in OVERVIEW mode; the two flips mirror it in either mode (the
 // visible slice in PIXEL, the white box in OVERVIEW). Mirror is a persistent
@@ -151,19 +154,24 @@ static constexpr int HOST_POLL      = 15;     // idle status polls, 4x/second
 static constexpr int HOST_SYNC      = 30;     // push edits back 0.5s after the last one
 
 // toolbar button ids. Screen positions come from btnPos(); the four rows are:
-//   A: [Pen Hand Eye Fill] (left) ...  [8x 1x]          (right, edge-aligned)
-//   B: [Copy Paste Cut Rect] (left) ... [Grid Help]      (right, edge-aligned)
-//   C: [FlipH FlipV Mirror Circ] (left) ... [Save Load]  (right, edge-aligned)
+//   A: [Pen Rect Circ Fill] (left) ...  [8x 1x]          (right, edge-aligned)
+//   B: [Hand Eye]  -or-  [Copy Paste Cut] (left, mode-exclusive, see below)
+//      ... [Grid Help]                                   (right, edge-aligned)
+//   C: [FlipH FlipV Mirror] (left) ... [Save Load]        (right, edge-aligned)
 //   D: [Undo Redo Clear]   (left) ...  [DL  Import]      (right, edge-aligned)
 // Rows C/D right form one 2x2 transfer block, boxed together on screen:
 // row C is the cloud slot, row D is a local file; the left column stores (out),
 // the right column retrieves (in). The icons encode the same two axes.
 // 8x/1x (row A, right) are a mutually-exclusive pair, boxed together like the
-// Pen/Hand/Eye/Fill tool group: 8x selects PIXEL mode, 1x selects OVERVIEW.
-// Rect/Circle couldn't join row A -- it is already edge-to-edge full -- so they
-// sit in the one open left-hand slot each of rows B and C have; Clear takes the
-// matching slot in row D, next to Undo/Redo since Undo is how you recover from
-// a mistaken Clear. Rect/Circle each act as their own outline/filled toggle:
+// Pen/Rect/Circle/Fill/Hand/Eye tool group: 8x selects PIXEL mode, 1x selects
+// OVERVIEW. That tool group is six buttons but only ever four wide, so it
+// spans two rows -- Pen/Rect/Circle/Fill on row A, Hand/Eye on row B -- and
+// the grey box around it (in _draw()) covers both. Row B's Hand/Eye slots are
+// shared with Copy/Paste, which only make sense in OVERVIEW: btnHidden() shows
+// exactly one set at a time, so there's no on-screen collision; Cut and
+// Grid/Help fill out the rest of row B either way. Clear takes the matching
+// slot in row D, next to Undo/Redo since Undo is how you recover from a
+// mistaken Clear. Rect/Circle each act as their own outline/filled toggle:
 // tapping the button selects it AND flips outline<->filled (icon swaps to
 // match), the same single-button-cycles convention as B_MIRROR.
 enum Btn { B_PEN = 0, B_HAND, B_EYE, B_UNDO, B_REDO,
@@ -175,28 +183,29 @@ static inline int clampi(int v, int lo, int hi){
   return v < lo ? lo : (v > hi ? hi : v);
 }
 
-// Top-left screen position of toolbar button `id`. Pen/Hand/Eye and
-// Copy/Paste/Help hug the left; Undo/Redo and View/Grid/Cut are right-aligned
-// to the screen edge. Both hit-testing and drawing go through this, so the two
-// stay in sync.
+// Top-left screen position of toolbar button `id`. Pen/Rect/Circle/Fill,
+// Hand/Eye/Copy/Paste/Cut and Help hug the left; Undo/Redo and View/Grid are
+// right-aligned to the screen edge. Both hit-testing and drawing go through
+// this, so the two stay in sync.
 static void btnPos(int id, int& x, int& y){
   switch (id) {
     case B_PEN:   x = 0 * PITCH;             y = BARA_Y; break;
-    case B_HAND:  x = 1 * PITCH;             y = BARA_Y; break;
-    case B_EYE:   x = 2 * PITCH;             y = BARA_Y; break;
+    case B_RECT:  x = 1 * PITCH;             y = BARA_Y; break;
+    case B_CIRC:  x = 2 * PITCH;             y = BARA_Y; break;
     case B_FILL:  x = 3 * PITCH;             y = BARA_Y; break;
     case B_ZOOM8: x = SCRW - ICON - PITCH;   y = BARA_Y; break;
     case B_ZOOM1: x = SCRW - ICON;           y = BARA_Y; break;
-    case B_COPY:  x = 0 * PITCH;             y = BARB_Y; break;
-    case B_PASTE: x = 1 * PITCH;             y = BARB_Y; break;
+    // Hand/Eye (PIXEL-only) and Copy/Paste (OVERVIEW-only) share these same
+    // slots -- btnHidden() never shows both sets at once, so there's no
+    // on-screen collision.
+    case B_HAND:  case B_COPY:  x = 0 * PITCH;             y = BARB_Y; break;
+    case B_EYE:   case B_PASTE: x = 1 * PITCH;             y = BARB_Y; break;
     case B_CUT:   x = 2 * PITCH;             y = BARB_Y; break;
-    case B_RECT:  x = 3 * PITCH;             y = BARB_Y; break;
     case B_GRID:  x = SCRW - ICON - PITCH;   y = BARB_Y; break;
     case B_HELP:  x = SCRW - ICON;           y = BARB_Y; break;
     case B_FLIPH: x = 0 * PITCH;             y = BARC_Y; break;
     case B_FLIPV: x = 1 * PITCH;             y = BARC_Y; break;
     case B_MIRROR:x = 2 * PITCH;             y = BARC_Y; break;
-    case B_CIRC:  x = 3 * PITCH;             y = BARC_Y; break;
     // transfer block: [Save Load] over [DL Import], right-aligned (see enum Btn)
     case B_SAVE:  x = SCRW - ICON - PITCH;   y = BARC_Y; break;
     case B_LOAD:  x = SCRW - ICON;           y = BARC_Y; break;
@@ -1061,8 +1070,14 @@ class PixArt : public Pico8 {
       switch (id) {
         // All six are hidden outright in OVERVIEW (btnHidden), so once here
         // they are always PIXEL-mode selectable tools.
-        case B_PEN: case B_HAND: case B_EYE: case B_FILL: case B_RECT: case B_CIRC:
+        case B_HAND: case B_EYE:
           fg = (id == tool) ? BLACK : LIGHT_GREY; break;
+        // Pen/Fill/Rect/Circle actually paint with `sel`, so show the selected
+        // one tinted in that color instead of plain black -- except WHITE,
+        // which would vanish against the button's white panel background
+        // (drawButton's rectfill), so that one case falls back to BLACK.
+        case B_PEN: case B_FILL: case B_RECT: case B_CIRC:
+          fg = (id != tool) ? LIGHT_GREY : (sel == WHITE ? BLACK : (Color)sel); break;
         case B_UNDO:  if (uCount == 0)               fg = LIGHT_GREY; break;
         // Clear: normally black; RED while armed (TAP AGAIN banner is showing)
         // so the confirm state reads as a warning, not just another button.
@@ -1104,11 +1119,13 @@ class PixArt : public Pico8 {
       drawButton(bx, by, fg, pressed, bits);
     }
     // light-grey box grouping the mutually-exclusive tools (drawn over the
-    // button panels so its left edge stays visible at column 0). Top edge nudged
-    // up 1px (BARA_Y-2) for a touch more breathing room above the icons. All
-    // four (Pen/Hand/Eye/Fill) are hidden in OVERVIEW (btnHidden), so there is
-    // nothing left to box there -- skip it rather than draw an empty frame.
-    if (!overview) rect(0, BARA_Y - 2, 3 * PITCH + ICON + 1, BARA_Y + ICON + 1, LIGHT_GREY);
+    // button panels so its left edge stays visible at column 0), spanning both
+    // of their rows: Pen/Rect/Circle/Fill on row A, Hand/Eye on row B. Top edge
+    // nudged up 1px (BARA_Y-2) for a touch more breathing room above the icons.
+    // All six are hidden in OVERVIEW (btnHidden) -- and row B shows Copy/Paste/
+    // Cut instead -- so there is nothing of this group left to box there;
+    // skip it rather than draw a frame around someone else's buttons.
+    if (!overview) rect(0, BARA_Y - 2, 3 * PITCH + ICON + 1, BARB_Y + ICON + 1, LIGHT_GREY);
     // light-grey box grouping the 8x/1x zoom pair (same mutually-exclusive
     // convention as the tool-trio box above, right-aligned instead of left).
     rect(SCRW - ICON - PITCH - 2, BARA_Y - 2, SCRW, BARA_Y + ICON + 1, LIGHT_GREY);
