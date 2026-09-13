@@ -507,7 +507,7 @@ void lsp(u8 bank,const uint8_t* srcimg){
 
     // dst
     pp->dstxtile = (bank&3)<<4;
-    pp->dstytile = bank>>2;
+    pp->dstytile = ((bank>>2)<<4);
     pp->trnwtile = 128 >>3;
     pp->trnhtile = 128 >>3;
   }
