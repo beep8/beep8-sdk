@@ -232,6 +232,35 @@ void mcls(b8PpuBgTile tile = b8PpuBgTile{0,0,0,0,0}, BgIndex index = BG_0);  // 
 
 ---
 
+## Ready-made tiles — `<tiles.h>`
+
+A stock set of 24 8x8 tiles, so a tilemap needs no sprite sheet and no artwork.
+It is the tile counterpart of `sound.h`'s `SFX_*` presets.
+
+```cpp
+#include <tiles.h>
+
+tiles::Load();                                   // once, in _init(); idempotent
+mset(x, y, tiles::BRICK, tiles::BANK);           // tiles::BANK is the bank argument
+sprb(tiles::BANK, tiles::COIN, px, py);          // or draw one as a sprite
+```
+
+Terrain and structure: `BLANK` (fully transparent), `SOLID`, `BRICK`, `STONE`,
+`DIRT`, `GRASS`, `WATER`, `SAND`, `WOOD`, `METAL`, `ROCK`, `BUSH`, `LADDER`,
+`SPIKE`, `DITHER` (50% checkerboard), `FLAG`.
+Objects: `COIN`, `GEM`, `KEY`, `DOOR`, `CHEST`, `HEART`, `STAR`, `BOMB`.
+
+The set lives in its own VRAM region — sprite bank `tiles::BANK` (13), at cell
+(16,48) — so it never collides with a sprite sheet on bank 0 or with the
+built-in font. Object tiles have transparent surroundings: put a terrain tile on
+a second BG layer behind them, or let `cls()` show through.
+
+`tiles::Art(id)` returns a tile's 64-character pixel string (8 rows of 8, one
+hex digit per pixel, 0 = transparent) — the format to copy when writing your own
+tiles into a bank of your own.
+
+---
+
 ## Sprite flags
 
 ```cpp
