@@ -1110,6 +1110,8 @@ void  mset(u32 x,u32 y,u8 v,u8 bank,BgIndex index,uint8_t pal ){
   b8PpuBgTile tile;
   tile.XTILE = ((bank &3)<<4) + (v & 0xf);
   tile.YTILE = ((bank>>2)<<4) + (v>>4);
+  tile.HFP = 0;
+  tile.VFP = 0;
   tile.PAL = pal;
   pico8::msett(x,y,tile,index);
 }
