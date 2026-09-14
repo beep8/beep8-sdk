@@ -355,6 +355,17 @@ void srand(u32 seed);          // seed the generator
 template<class T> const T& rndt(std::span<const T>);   // random element of a container/array
 ```
 
+> **Passing a plain `int` to these needs care.** libc's own `srand`, `sqrt` and `sin` are
+> visible in every app — `<pico8.h>` pulls the standard headers in — so they take part in
+> overload resolution alongside these. `srand(12345)` does not compile: `::srand(unsigned)` and `pico8::srand(u32)`
+> are an equally good match for an `int` literal (`u32` is `unsigned long` on
+> arm-none-eabi), so the call is ambiguous — write `pico8::srand(12345)` or
+> `srand(u32(12345))`. The quieter half of the same problem is silent: where a libc
+> overload exists, an `int` argument WINS it outright, because `int`→`double` is a
+> standard conversion while `int`→`fx8` is a user-defined one. So `sqrt(100)` and
+> `sin(2)` call libc's `double` versions, not these. Pass an `fx8` — `sqrt(fx8(100))` —
+> or name the namespace.
+
 Screen size:
 
 ```cpp
