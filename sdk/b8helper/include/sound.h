@@ -274,6 +274,42 @@ void sndBgmPlayOnce( const char* t0,
                      const char* t4 = 0,
                      const char* t5 = 0 );
 
+/**
+ * @brief The ready-made pieces of music, for @ref sndBgmPreset.
+ *
+ * Four short loops and two jingles, covering what most games actually need, so
+ * that a game can have music without anyone writing a note of MML. Each is
+ * arranged for this chip: two to four bars a track, and every track either the
+ * same length as the shortest or an exact multiple of it — tracks loop
+ * independently, and that is what keeps them in phase.
+ */
+enum SndBgm {
+  BGM_TITLE,      /**< Calm and bright — title screens, menus, a quiet hub.    */
+  BGM_ACTION,     /**< Driving, with drums — arcade action, a shooter, a chase.*/
+  BGM_BOSS,       /**< Minor and urgent, with drums — a boss, a timer running. */
+  BGM_PUZZLE,     /**< Slow and sparse — puzzles, a map screen, a calm level.  */
+  BGM_CLEAR,      /**< One-shot fanfare — stage clear, a win. Does NOT loop.   */
+  BGM_GAMEOVER,   /**< One-shot fall — game over. Does NOT loop.               */
+
+  BGM_COUNT       /**< Number of presets (not a piece of music).               */
+};
+
+/**
+ * @brief Play one of the ready-made pieces (@ref SndBgm).
+ *
+ * The loops (@ref BGM_TITLE … @ref BGM_PUZZLE) play forever, exactly as if their
+ * tracks had been passed to @ref sndBgmPlay; the two jingles (@ref BGM_CLEAR,
+ * @ref BGM_GAMEOVER) stop at the end, like @ref sndBgmPlayOnce. Either way they
+ * replace whatever was playing — so once a jingle ends the game is silent until
+ * something starts a loop again (@ref sndBgmIsPlaying tells you when).
+ *
+ * Write your own MML with @ref sndBgmPlay when the game wants a piece of its
+ * own; these exist so that it never has to be silent while waiting for one.
+ *
+ * @param id  One of @ref SndBgm. Anything out of range does nothing.
+ */
+void sndBgmPreset( SndBgm id );
+
 /** @brief Stop the music immediately (sound effects keep working). */
 void sndBgmStop();
 

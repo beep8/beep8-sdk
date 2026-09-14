@@ -418,6 +418,7 @@ the event and let it be one sound.
 
 | Function | Notes |
 |---|---|
+| `sndBgmPreset(SndBgm id)` | One of six ready-made pieces — music with no MML at all. |
 | `sndBgmPlay(t0, …, t5)` | Up to 6 tracks, loops forever. `t1`–`t5` are optional. |
 | `sndBgmPlayOnce(t0, …)` | Same, but stops at the end — for jingles. |
 | `sndBgmStop()` / `sndBgmIsPlaying()` | Stop / query. |
@@ -426,6 +427,22 @@ the event and let it be one sound.
 | `sndSetWave(slot, "…")` | Define waveform `slot` (0–15) from 32 hex digits. |
 | `sndSetWaveData(slot, u8[32])` | Same, from an array of samples 0–15. |
 | `sndResetWaves()` | Restore all 16 slots to the factory table. |
+
+Ready-made pieces, the music counterpart of the `SFX_*` presets — pick a mood and
+a game has a soundtrack in one line:
+
+| Preset | Mood |
+|---|---|
+| `BGM_TITLE` | Calm and bright — a title screen, a menu, a quiet hub. |
+| `BGM_ACTION` | Driving, with drums — arcade action, a shooter, a chase. |
+| `BGM_BOSS` | Minor and urgent, with drums — a boss, a timer running out. |
+| `BGM_PUZZLE` | Slow and sparse — a puzzle, a map screen, a calm level. |
+| `BGM_CLEAR` | A one-shot fanfare — stage clear, a win. Does **not** loop. |
+| `BGM_GAMEOVER` | A one-shot fall — game over. Does **not** loop. |
+
+The first four loop forever; the two jingles stop at the end, and either way the
+music that was playing is replaced — so after a jingle the game is silent until
+something starts a loop again.
 
 Tracks are parsed lazily straight off the caller's string, so the strings must outlive
 playback — string literals or statics, never a local buffer.

@@ -1115,6 +1115,46 @@ void tick_locked(){
   if( !any ) g_bgm_on = false;
 }
 
+// ---------------------------------------------------------------------------
+// The ready-made pieces behind sndBgmPreset(). Every track is two to four bars
+// and is either as long as the shortest track of its piece or an exact multiple
+// of it: tracks loop independently, so anything else drifts out of phase after
+// the first pass. `t` is global, so each track repeats the same tempo.
+// ---------------------------------------------------------------------------
+struct BgmDef {
+  const char* trk[ BGM_TRACKS ];
+  bool        loop;
+};
+
+const BgmDef BGM_PRESET[ BGM_COUNT ] = {
+  /* BGM_TITLE    */ {{ "t108 o5 l8 v10 q7 @2 me3 mp5,25,200 [c e g e f a g e]2",
+                        "t108 o3 l4 v11 @1 me4 [c c f f]2",
+                        "t108 o4 l2 v6  q8 @2 me0 [e g]2",
+                        0, 0, 0 }, true },
+  /* BGM_ACTION   */ {{ "t152 o5 l8 v10 q6 @0 me6 [c e g e a g e c]2",
+                        "t152 o2 l8 v11 @1 me5 [c c g g c c g g]2",
+                        "t152 o4 l4 v6  q8 @2 me0 [e a]2",
+                        0, 0,
+                        "@n t152 o4 l8 v9 [c r >c< c r >c< c c]2" }, true },
+  /* BGM_BOSS     */ {{ "t168 o5 l8 v10 q5 @0 me8 [c d- c a- c d- e- d-]2",
+                        "t168 o2 l8 v12 @1 me4 [c c c c a- a- a- a-]2",
+                        "t168 o4 l1 v5  q8 @2 me0 mp4,20 [c]2 [a-]2",
+                        0, 0,
+                        "@n t168 o3 l8 v10 [c c >c< c c c >c< c]2" }, true },
+  /* BGM_PUZZLE   */ {{ "t92 o5 l4 v9 q7 @2 me4 mp4,20,300 [c e g e]2 [d f a f]2",
+                        "t92 o3 l2 v9 @1 me3 [c]2 [d]2",
+                        "t92 o4 l1 v5 q8 @2 me0 [g]2 [a]2",
+                        0, 0, 0 }, true },
+  /* BGM_CLEAR    */ {{ "t140 o5 l16 v12 q7 @0 me5 c e g > c e g c2",
+                        "t140 o3 l16 v11 @1 me6 c e g > c e g c2",
+                        0, 0, 0, 0 }, false },
+  /* BGM_GAMEOVER */ {{ "t100 o4 l8 v11 q7 @2 me4 ms-150 g e- c < a-2",
+                        "t100 o2 l8 v10 @1 me4 g e- c < a-2",
+                        0, 0, 0, 0 }, false },
+};
+static_assert( sizeof(BGM_PRESET) / sizeof(BGM_PRESET[0]) == BGM_COUNT,
+               "BGM_PRESET and SndBgm have drifted apart" );
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -1152,6 +1192,16 @@ void sndBgmPlayOnce( const char* t0, const char* t1, const char* t2,
   ensure_init();
   Lock lk;
   bgm_start( src, false );
+}
+
+void sndBgmPreset( SndBgm id ){
+  // Same unsigned compare as sndSfx(): SndBgm has no negative enumerator, so
+  // `id < 0` would be dead code on an unsigned underlying type.
+  if( (unsigned)id >= (unsigned)BGM_COUNT ) return;
+  const BgmDef& d = BGM_PRESET[ id ];
+  ensure_init();
+  Lock lk;
+  bgm_start( d.trk, d.loop );
 }
 
 void sndBgmStop(){
