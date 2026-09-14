@@ -760,9 +760,9 @@ const Vec& camera( fx8 camera_x , fx8 camera_y ){
 }
 
 int   setz(int otz ){
-  int save_otz = otz;
+  const int prev_otz = _otz;      // 直前の深度を返す(pico8.h の契約どおり)
   _otz = (otz < 0) ? 0 : (otz > maxz() ? maxz() : otz);
-  return save_otz;
+  return prev_otz;
 }
 
 int   getz(){
