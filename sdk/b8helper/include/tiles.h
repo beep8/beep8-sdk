@@ -73,7 +73,24 @@ namespace tiles {
     STAR    = 22,  ///< A five-pointed star.
     BOMB    = 23,  ///< A bomb with a lit fuse.
 
-    COUNT   = 24   ///< Number of tiles (not a tile).
+    // --- added later ------------------------------------------------------
+    // An id is part of this header's contract (a game may have written one
+    // into savedata, and Art() takes one), so new tiles go on the end rather
+    // than into the group they belong to.
+    GRID    = 24,  ///< One empty board cell: a line along the top and left
+                   ///< edges only, so tiled cells share a 1px lattice.
+    PLATFORM= 25,  ///< A thin slab at the top of the cell, empty below — the
+                   ///< one-way floor a platformer stands on.
+    STARS   = 26,  ///< Three stars on transparent. SCATTER it over a mostly
+                   ///< BLANK layer; a screen filled with it is a haze.
+    CLOUD   = 27,  ///< A flat-bottomed white cloud.
+    TREE    = 28,  ///< A tree with a trunk — scenery and obstacle.
+    LAVA    = 29,  ///< The dangerous twin of WATER.
+    CRATE   = 30,  ///< A framed wooden box — pushable, breakable.
+    TARGET  = 31,  ///< Four corner marks around an empty middle: the place a
+                   ///< crate goes, a checkpoint, a landing pad.
+
+    COUNT   = 32   ///< Number of tiles (not a tile).
   };
 
   /**
