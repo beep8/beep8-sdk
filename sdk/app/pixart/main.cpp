@@ -152,6 +152,12 @@ static constexpr int IMP_STAT = 2;            // a 1-byte status reply is arrivi
 static constexpr int HOST_STAT_WAIT = 120;    // 2s: a host this old cannot be hosted
 static constexpr int HOST_POLL      = 15;     // idle status polls, 4x/second
 static constexpr int HOST_SYNC      = 30;     // push edits back 0.5s after the last one
+static constexpr int PULL_TRIES     = 3;      // startup pulls before giving up on the page's sheet
+static constexpr int OPENING_SHOW   = 30;     // frames of startup pull before "OPENING..." shows
+
+// VRAM bank OVERVIEW draws the canvas from (see uploadSheet()). PixArt loads no
+// sprite sheet of its own, and banks 14/15 hold the system font.
+static constexpr int SHEET_BANK = 0;
 
 // toolbar button ids. Screen positions come from btnPos(); the four rows are:
 //   A: [Pen Rect Circ Fill] (left) ...  [8x 1x]          (right, edge-aligned)
@@ -377,7 +383,12 @@ class PixArt : public Pico8 {
   uint8_t rStack[UNDO_MAX][CANVAS][CANVAS];   // redo snapshots
   uint8_t clip[VIEW][VIEW];                   // 16x16 copy/paste clipboard
   uint8_t fillStk[VIEW * VIEW][2];            // flood-fill work stack (window-bounded)
+  uint8_t pre[CANVAS][CANVAS];                // canvas as it was when the current stroke began
+  uint8_t sheet[CANVAS * CANVAS / 2];         // 4bpp copy of canvas for OVERVIEW (see uploadSheet)
   int  uCount = 0, rCount = 0;
+  bool stroke = false;             // the current drag started on the edit area
+  bool editing = false;            // ...and `pre` holds its pre-edit canvas (see beginEdit)
+  bool sheetDirty = true;          // canvas changed since the last uploadSheet()
   bool hasClip = false;
   int  vx = 0, vy = 0;             // PIXEL viewport top-left (canvas coords)
   int  sel = 7;                    // selected color (7 = white)
@@ -410,6 +421,10 @@ class PixArt : public Pico8 {
   int  statWait = 0;               // frames the outstanding status poll has waited
   int  statTtl = 0;                // frames until the next status poll
   int  dirtyTtl = 0;               // frames until edits are pushed back (0 = clean)
+  bool hostSynced = false;         // the page's sheet is in: pushing back is now safe
+  bool pullGaveUp = false;         // PULL_TRIES startup pulls failed: never push this session
+  int  pullTries = 0;              // startup pulls started so far
+  int  pullWait = 0;               // frames the startup sync has been holding input
 
   // push a copy of `src` onto a snapshot stack, dropping the oldest when full
   static void push(uint8_t* base, int& cnt, const uint8_t* src){
@@ -417,17 +432,39 @@ class PixArt : public Pico8 {
     memcpy(base + cnt * SZ, src, SZ);
     ++cnt;
   }
-  // The canvas changed: in hosted mode, restart the countdown to pushing it
-  // back to the embedding page. Every frame of a drag re-arms it, so the push
-  // happens once the user pauses rather than mid-stroke. No-op standalone.
-  void touch(){ dirtyTtl = HOST_SYNC; }
+  // The canvas changed: OVERVIEW's VRAM copy is stale, and in hosted mode the
+  // countdown to pushing it back to the embedding page restarts. A drag only
+  // calls this once, on release (endStroke), so the push happens after the
+  // user lets go rather than mid-stroke.
+  void touch(){ dirtyTtl = HOST_SYNC; sheetDirty = true; }
 
-  void beginStroke(){              // snapshot pre-edit state; invalidate redo
+  // snapshot pre-edit state for a one-shot edit (paste, flip, load, ...);
+  // invalidates redo
+  void beginStroke(){
     push(reinterpret_cast<uint8_t*>(uStack), uCount, reinterpret_cast<uint8_t*>(canvas));
     rCount = 0;
     touch();
   }
+  // Drag edits (Pen/Fill/Rect/Circle) snapshot into `pre` on press instead and
+  // only become an undo step on release, and only if the canvas actually
+  // changed: a tap that repaints a pixel its own colour costs no undo slot
+  // (with UNDO_MAX this small, each one matters) and leaves redo intact.
+  void beginEdit(){
+    memcpy(pre, canvas, SZ);
+    editing = true;
+  }
+  void endStroke(){
+    stroke = false;
+    if (!editing) return;
+    editing = false;
+    if (memcmp(pre, canvas, SZ) == 0) return;
+    push(reinterpret_cast<uint8_t*>(uStack), uCount, reinterpret_cast<uint8_t*>(pre));
+    rCount = 0;
+    touch();
+  }
+  void setTool(int t){ endStroke(); tool = t; }  // a key can switch tools mid-drag
   void doUndo(){
+    endStroke();                   // Ctrl+Z mid-drag: commit the stroke, then undo it
     if (uCount == 0) return;
     uint8_t* cur = reinterpret_cast<uint8_t*>(canvas);
     push(reinterpret_cast<uint8_t*>(rStack), rCount, cur);
@@ -435,6 +472,7 @@ class PixArt : public Pico8 {
     touch();
   }
   void doRedo(){
+    endStroke();
     if (rCount == 0) return;
     uint8_t* cur = reinterpret_cast<uint8_t*>(canvas);
     push(reinterpret_cast<uint8_t*>(uStack), uCount, cur);
@@ -479,12 +517,12 @@ class PixArt : public Pico8 {
   // paint one logical pixel plus its mirror-mode reflection. The symmetry axis is
   // the centre of the visible 16x16 window, so the partner pixel sits at local
   // 15-x (left-right) or 15-y (up-down): canvas vx+15-(cx-vx) / vy+15-(cy-vy).
-  // Both stay inside 0..CANVAS-1 because vx,vy <= VMAX and cx-vx,cy-vy are 0..15.
+  // Both stay inside 0..CANVAS-1 because vx,vy <= VMAX and the caller clamps
+  // cx,cy into the window, so cx-vx,cy-vy are 0..15.
   void paint(int cx, int cy){
     canvas[cy][cx] = (uint8_t)sel;
     if      (mirror == 1) canvas[cy][vx + 15 - (cx - vx)] = (uint8_t)sel;
     else if (mirror == 2) canvas[vy + 15 - (cy - vy)][cx] = (uint8_t)sel;
-    touch();                       // beginStroke() only fires on press, not per pixel
   }
   // flood-fill the 4-connected run of colour `from` reachable from (sx,sy),
   // recolouring it to `sel`. Bounded to the visible 16x16 window [vx,vx+15] x
@@ -523,13 +561,11 @@ class PixArt : public Pico8 {
   // Rect/Circle: undo the in-progress shape's previous stamp before re-stamping
   // at the new drag position. Only the visible 16x16 window needs restoring
   // (both shapes are window-bounded, like Fill), so this is a 256-byte copy
-  // from the pre-shape snapshot beginStroke() pushed onto uStack -- far cheaper
-  // than restoring the full 128x128 canvas every frame of the drag.
+  // from the pre-shape snapshot beginEdit() took -- far cheaper than restoring
+  // the full 128x128 canvas every frame of the drag.
   void restoreShapeWindow(){
-    if (uCount == 0) return;
-    const uint8_t (*base)[CANVAS] = uStack[uCount - 1];
     for (int y = 0; y < VIEW; ++y)
-      memcpy(&canvas[vy + y][vx], &base[vy + y][vx], VIEW);
+      memcpy(&canvas[vy + y][vx], &pre[vy + y][vx], VIEW);
   }
   // draw the rectangle spanning the two drag points (corners auto-swapped),
   // outline or filled, through paint() so mirror-mode reflection applies per
@@ -567,9 +603,6 @@ class PixArt : public Pico8 {
   void fireFlipH(){ doFlipH(); fxId = B_FLIPH; fxTtl = FX_FRAMES; }
   void fireFlipV(){ doFlipV(); fxId = B_FLIPV; fxTtl = FX_FRAMES; }
 
-  // Encode the canvas to an indexed PNG, base64url it, and push it to the global
-  // cloud slot. Blocking (cloudsave::Set does the HTTP round-trips internally).
-  // The two scratch buffers are static (~16.6KB + ~22KB) to stay off the stack.
   // Generate a fresh 16-char alnum cloud key. rnd() is already seeded from the
   // host real-time clock at startup (pico8 _reset), and we fold the clock in
   // again, so two fresh devices starting at different times never collide.
@@ -595,6 +628,10 @@ class PixArt : public Pico8 {
     sd_set(kSlotField, slotKey);
   }
 
+  // Encode the canvas to an indexed PNG, base64url it, and push it to this
+  // device's cloud slot. Blocking (cloudsave::Set does the HTTP round-trips
+  // internally). The two scratch buffers are static (~16.6KB + ~22KB) to stay
+  // off the stack.
   bool doSave(){
     const int n = png::EncodeIndexed(&canvas[0][0], CANVAS, CANVAS,
                                      png::kPico8Palette, 16, g_png, sizeof(g_png));
@@ -628,12 +665,14 @@ class PixArt : public Pico8 {
   // `silent` marks a hosted background sync: same bytes over the same channel,
   // but no "DOWNLOAD..." / "DOWNLOADED" banner, because the user did not ask
   // for a download -- they just stopped drawing for half a second.
-  void startDownload(bool silent = false){
-    if (dlPhase != 0 || netPhase != 0 || impPhase != IMP_IDLE) return;
+  // Returns false if nothing was started (busy, or the encode failed).
+  bool startDownload(bool silent = false){
+    if (dlPhase != 0 || netPhase != 0 || impPhase != IMP_IDLE) return false;
     const int n = png::EncodeIndexed(&canvas[0][0], CANVAS, CANVAS,
                                      png::kPico8Palette, 16, g_png, sizeof(g_png));
-    if (n <= 0) { netMsg = "DL FAILED"; msgTtl = 90; return; }
+    if (n <= 0) { netMsg = silent ? "SYNC FAILED" : "DL FAILED"; msgTtl = 90; return false; }
     dlLen = n; dlOff = 0; dlPhase = 1; dlSilent = silent;
+    return true;
   }
   void pumpDownload(){
     if (dlPhase == 0) return;
@@ -652,6 +691,7 @@ class PixArt : public Pico8 {
       dlOff += n;
     } else {
       dlOff = dlLen;                           // driver unavailable -> give up
+      if (dlSilent) dirtyTtl = HOST_SYNC;      // ...but a hosted sync tries again
     }
     if (dlOff >= dlLen) {
       dlPhase = 0;
@@ -674,6 +714,26 @@ class PixArt : public Pico8 {
   //   on request  -> the page raises STAT_FLUSH when it needs the bytes now
   //                  (leaving the editor, or building the ROM), which just
   //                  collapses the countdown to "next idle frame".
+  // Nothing is pushed until the pull has landed (hostSynced): until then the
+  // canvas is blank, and pushing it would replace the page's real sheet with
+  // nothing. A failed pull is retried PULL_TRIES times; after that the session
+  // stays unsynced -- edits are kept local, the page's sheet is left alone.
+  // Input is held while the pull is outstanding (see syncPending()), so the
+  // sheet cannot land on top of strokes drawn before it arrived.
+  void startPull(){
+    upload::Begin(); impPhase = IMP_FILE; impSilent = true;
+    ++pullTries;
+  }
+  void finishPull(bool ok){
+    if (ok) { hostSynced = true; dirtyTtl = 0; return; }  // just took the page's copy: not dirty
+    if (pullTries >= PULL_TRIES) { pullGaveUp = true; netMsg = "SYNC FAILED"; msgTtl = 240; }
+    else statTtl = HOST_POLL;                              // retry after a short pause
+  }
+  // true while input must wait for the host: its "stat" answer, then (hosted)
+  // the page's sheet.
+  bool syncPending() const {
+    return !hostKnown || (hosted && !hostSynced && !pullGaveUp);
+  }
   void pumpHost(){
     if (impPhase == IMP_STAT) {
       int n = 0;
@@ -685,7 +745,7 @@ class PixArt : public Pico8 {
         hosted    = (flags & upload::STAT_HOSTED) != 0;
         impPhase  = IMP_IDLE;
         if (first && hosted) {                 // open the page's sheet at startup
-          upload::Begin(); impPhase = IMP_FILE; impSilent = true;
+          startPull();
         } else if (flags & upload::STAT_FLUSH) {
           dirtyTtl = 1;                        // push on the next idle frame
         }
@@ -697,8 +757,15 @@ class PixArt : public Pico8 {
     }
     if (!hosted) return;                       // standalone: nothing to sync
     if (impPhase != IMP_IDLE || netPhase != 0 || dlPhase != 0) return;
+    if (!hostSynced) {                         // the page's sheet is not in yet
+      if (!pullGaveUp && --statTtl <= 0) startPull();
+      return;
+    }
     if (dirtyTtl > 1) { --dirtyTtl; return; }  // still settling after an edit
-    if (dirtyTtl == 1) { dirtyTtl = 0; startDownload(true); return; }
+    if (dirtyTtl == 1) {                       // a failed encode stays dirty: retry later
+      dirtyTtl = startDownload(true) ? 0 : HOST_SYNC;
+      return;
+    }
     if (--statTtl <= 0) {
       statTtl = HOST_POLL; statWait = 0;
       upload::Stat(); impPhase = IMP_STAT;
@@ -719,10 +786,27 @@ class PixArt : public Pico8 {
     return (uint8_t)best;
   }
 
-  // Import a local PNG (already in g_png, n bytes) into the canvas: decode the
+  // Width/height straight from a PNG's IHDR, which the format pins to bytes
+  // 16..23. DecodeIndexed() reports an image too big for its 128x128-sized
+  // buffers only as a generic 0, so this is how doImport() can tell TOO BIG
+  // apart from a malformed file.
+  static bool pngSize(const uint8_t* p, int n, u32& w, u32& h){
+    static const uint8_t kSig[8] = { 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a };
+    if (n < 24 || memcmp(p, kSig, 8) != 0 || memcmp(p + 12, "IHDR", 4) != 0) return false;
+    w = ((u32)p[16] << 24) | ((u32)p[17] << 16) | ((u32)p[18] << 8) | p[19];
+    h = ((u32)p[20] << 24) | ((u32)p[21] << 16) | ((u32)p[22] << 8) | p[23];
+    return true;
+  }
+
+  // Import a PNG (already in g_imp, n bytes) into the canvas: decode the
   // indices, snap its PLTE to the nearest PICO-8 colors, and blit it centered on
-  // a cleared canvas (undoable). Returns 1 ok, -2 too big (>128), -1 on failure.
-  int doImport(int n){
+  // a cleared canvas. A user import is undoable; the hosted startup pull is not
+  // (`undoable` false) -- it is the document being opened, and an undo step
+  // back to the blank canvas would push that blank over the page's sheet.
+  // Returns 1 ok, -2 too big (>128), -1 on failure.
+  int doImport(int n, bool undoable){
+    u32 iw = 0, ih = 0;
+    if (pngSize(g_imp, n, iw, ih) && (iw > CANVAS || ih > CANVAS)) return -2;
     int w = 0, h = 0;
     const int px = png::DecodeIndexed(g_imp, n, g_tmp, sizeof(g_tmp), &w, &h,
                                       g_raw, sizeof(g_raw));
@@ -734,7 +818,8 @@ class PixArt : public Pico8 {
     uint8_t lut[256];
     for (int i = 0; i < pc;  ++i) lut[i] = nearestPico8(pal[i*3], pal[i*3+1], pal[i*3+2]);
     for (int i = pc; i < 256; ++i) lut[i] = 0;
-    beginStroke();                             // make the import undoable
+    if (undoable) beginStroke();
+    else          touch();                     // still a change OVERVIEW must see
     memset(canvas, 0, sizeof(canvas));
     const int ox = (CANVAS - w) / 2, oy = (CANVAS - h) / 2;
     for (int y = 0; y < h; ++y)
@@ -761,9 +846,9 @@ class PixArt : public Pico8 {
         }
       } else {
         switch (ascii) {
-          case 'b': tool = B_PEN;  break;                     // pencil
-          case 'i': tool = B_EYE;  break;                     // eyedropper
-          case 'h': tool = B_HAND; break;                     // hand / pan
+          case 'b': setTool(B_PEN);  break;                   // pencil
+          case 'i': setTool(B_EYE);  break;                   // eyedropper
+          case 'h': setTool(B_HAND); break;                   // hand / pan
           case 'g': grid = !grid;  break;                     // toggle grid
           case 'm': mirror = (mirror + 1) % 3; break;         // cycle mirror mode
         }
@@ -820,7 +905,7 @@ class PixArt : public Pico8 {
           netMsg = "CLEARED"; msgTtl = 60;
         } else {
           clearArmed = true; clearTtl = 90;
-          netMsg = "CLEAR AGAIN?"; msgTtl = 90;   // banner text: keep <= ~13 chars (sprint starts at x=30, SCRW=128)
+          netMsg = "CLEAR AGAIN?"; msgTtl = 90;   // banner text: keep <= 16 chars (centred 8px glyphs, SCRW=128)
         }
         break;
       case B_SAVE:  if (netPhase == 0 && dlPhase == 0 && impPhase == IMP_IDLE) { netOp = 0; netPhase = 1; } break;
@@ -847,8 +932,11 @@ class PixArt : public Pico8 {
   }
 
   void _update() override {
-    pollKeys();
-    if (fxTtl > 0) --fxTtl;                 // fade the copy/paste press feedback
+    // keys wait for the host like taps do (see syncPending); drain, don't queue,
+    // so nothing typed before the sheet arrived gets applied on top of it
+    if (syncPending()) { for (int g = 0; B8_HIF_KB_LEN > 0 && g < 32; ++g) (void)B8_HIF_KB_RX; }
+    else               pollKeys();
+    if (fxTtl > 0) --fxTtl;                // fade the copy/paste press feedback
     if (msgTtl > 0) --msgTtl;               // fade the save-result banner
     if (clearTtl > 0 && --clearTtl == 0) clearArmed = false;  // Clear confirm window lapsed
 
@@ -871,24 +959,21 @@ class PixArt : public Pico8 {
 
     // PNG import: after B_IMPORT (or the hosted startup pull) arms
     // upload::Begin(), drain the host's reply across frames; when the whole
-    // file has arrived, decode + remap it. A hosted startup pull is silent
-    // unless it fails -- the page opening its own file is not news.
+    // file has arrived, decode + remap it. A hosted startup pull reports through
+    // finishPull() instead -- the page opening its own file is not news, and a
+    // failed one is retried before anything is said.
     if (impPhase == IMP_FILE) {
       int n = 0;
       const upload::State st = upload::Poll(g_imp, sizeof(g_imp), &n);
-      if (st == upload::DONE) {
-        const int r = doImport(n);
-        if (r != 1 || !impSilent) {
-          netMsg = (r == 1) ? "IMPORTED" : (r == -2) ? "TOO BIG (<=128)" : "IMPORT FAILED";
+      if (st == upload::DONE || st == upload::CANCELLED || st == upload::ERROR) {
+        const int r = (st == upload::DONE) ? doImport(n, !impSilent) : 0;
+        if (impSilent) {
+          finishPull(r == 1);
+        } else {
+          netMsg = (r == 1) ? "IMPORTED" : (r == -2) ? "TOO BIG (<=128)"
+                 : (st == upload::CANCELLED) ? "CANCELLED" : "IMPORT FAILED";
           msgTtl = 90;
         }
-        impPhase = IMP_IDLE; impSilent = false;
-        dirtyTtl = 0;                    // just took the page's copy: not dirty
-      } else if (st == upload::CANCELLED) {
-        if (!impSilent) { netMsg = "CANCELLED"; msgTtl = 90; }
-        impPhase = IMP_IDLE; impSilent = false;
-      } else if (st == upload::ERROR) {
-        netMsg = "IMPORT FAILED"; msgTtl = 90;
         impPhase = IMP_IDLE; impSilent = false;
       }
     }
@@ -900,76 +985,122 @@ class PixArt : public Pico8 {
     const bool drag  = ms->is_dragging;
     const bool press = drag && !prevDrag;
 
+    if (syncPending()) {            // hosted: hold input until the page's sheet is in
+      if (hostKnown) ++pullWait;
+      prevDrag = drag;
+      return;
+    }
     if (help) {                     // HELP overlay is modal: no editing; a tap exits
       if (press) help = false;
       prevDrag = drag;
       return;
     }
 
-    if (drag) {
-      if (my < EDIT_H) {                        // inside the edit area
-        if (overview) {
-          // view-only: tap or drag moves the viewport box, snapped to 16px tiles
-          vx = clampi((mx / GRID_PX) * GRID_PX, 0, VMAX);
-          vy = clampi((my / GRID_PX) * GRID_PX, 0, VMAX);
-        } else {
-          const int cx = clampi(vx + mx / DOT, 0, CANVAS - 1);
-          const int cy = clampi(vy + my / DOT, 0, CANVAS - 1);
-          switch (tool) {
-            case B_PEN:
-              if (press) beginStroke();
-              paint(cx, cy);                          // + mirror reflection when on
-              break;
-            case B_FILL:                              // paint bucket: fill on tap only
-              if (press && canvas[cy][cx] != (uint8_t)sel) {
-                beginStroke();
-                floodFill(cx, cy, canvas[cy][cx]);
-              }
-              break;
-            case B_EYE:
-              if (press) sel = canvas[cy][cx];
-              break;
-            case B_HAND:
-              if (press) { grabCX = vx + mx / DOT; grabCY = vy + my / DOT; }
-              else { vx = clampi(grabCX - mx / DOT, 0, VMAX);
-                     vy = clampi(grabCY - my / DOT, 0, VMAX); }
-              break;
-            // Rect/Circle: press anchors the shape's first corner and snapshots
-            // the pre-shape canvas (beginStroke); every subsequent frame of the
-            // same drag restores just that snapshot's 16x16 window and re-stamps
-            // the shape at the current point, so the shape live-previews as the
-            // finger moves instead of stacking repeated stamps. The stamp left by
-            // the last frame before release becomes the committed result -- no
-            // separate commit step needed, same as Pen's stroke.
-            case B_RECT:
-              if (press) { beginStroke(); shapeSX = cx; shapeSY = cy; }
-              restoreShapeWindow();
-              drawRectShape(shapeSX, shapeSY, cx, cy, rectFill);
-              break;
-            case B_CIRC:
-              if (press) { beginStroke(); shapeSX = cx; shapeSY = cy; }
-              restoreShapeWindow();
-              drawCircShape(shapeSX, shapeSY, cx, cy, circFill);
-              break;
-          }
+    // A drag edits the canvas only if it STARTED there: a press that began on
+    // the palette or toolbar and slid up onto the canvas never set up a stroke
+    // (no pre-edit snapshot, no shape anchor, no Hand grab point).
+    const bool inEdit = mx >= 0 && mx < SCRW && my >= 0 && my < EDIT_H;
+    if (press) stroke = inEdit;
+    if (drag && stroke) {
+      if (overview) {
+        // view-only: tap or drag moves the viewport box, snapped to 16px tiles
+        vx = clampi((mx / GRID_PX) * GRID_PX, 0, VMAX);
+        vy = clampi((my / GRID_PX) * GRID_PX, 0, VMAX);
+      } else {
+        // The pointer is captured, so a drag can leave the edit area -- even
+        // the screen (negative coords) -- while the stroke goes on. Clamp to
+        // the visible window, not just the canvas: everything below (mirror
+        // reflection, shape preview restore, flood-fill bounds) assumes
+        // cx-vx and cy-vy are 0..VIEW-1.
+        const int cx = clampi(vx + mx / DOT, vx, vx + VIEW - 1);
+        const int cy = clampi(vy + my / DOT, vy, vy + VIEW - 1);
+        switch (tool) {
+          case B_PEN:
+            if (press) beginEdit();
+            if (inEdit) paint(cx, cy);              // + mirror reflection when on;
+            break;                                  // off-canvas: don't smear the edge
+          case B_FILL:                              // paint bucket: fill on tap only
+            if (press && canvas[cy][cx] != (uint8_t)sel) {
+              beginEdit();
+              floodFill(cx, cy, canvas[cy][cx]);
+            }
+            break;
+          case B_EYE:
+            if (press) sel = canvas[cy][cx];
+            break;
+          case B_HAND:
+            if (press) { grabCX = vx + mx / DOT; grabCY = vy + my / DOT; }
+            else { vx = clampi(grabCX - mx / DOT, 0, VMAX);
+                   vy = clampi(grabCY - my / DOT, 0, VMAX); }
+            break;
+          // Rect/Circle: press anchors the shape's first corner and snapshots
+          // the pre-shape canvas (beginEdit); every subsequent frame of the
+          // same drag restores just that snapshot's 16x16 window and re-stamps
+          // the shape at the current point, so the shape live-previews as the
+          // finger moves instead of stacking repeated stamps. The stamp left by
+          // the last frame before release becomes the committed result
+          // (endStroke on release), same as Pen's stroke.
+          case B_RECT:
+            if (press) { beginEdit(); shapeSX = cx; shapeSY = cy; }
+            restoreShapeWindow();
+            drawRectShape(shapeSX, shapeSY, cx, cy, rectFill);
+            break;
+          case B_CIRC:
+            if (press) { beginEdit(); shapeSX = cx; shapeSY = cy; }
+            restoreShapeWindow();
+            drawCircShape(shapeSX, shapeSY, cx, cy, circFill);
+            break;
         }
-      } else if (press) {                       // discrete tap on the UI panel
-        if (my >= PAL_Y && my < PAL_Y + PAL_H && mx >= 0 && mx < SCRW) {
-          const int col = clampi(mx / PAL_SW, 0, PAL_COLS - 1);
-          const int row = (my - PAL_Y) / PAL_SW;   // 0 (top) or 1 (bottom)
-          sel = clampi(row * PAL_COLS + col, 0, 15);
-          if (tool != B_RECT && tool != B_CIRC)     // picking a color implies "draw",
-            tool = B_PEN;                            // but leave an active shape tool alone
-        } else {                                   // toolbar buttons (positions from btnPos)
-          for (int id = 0; id < B_N; ++id) {
-            if (btnHidden(id)) continue;
-            int bx, by; btnPos(id, bx, by);
-            if (mx >= bx && mx < bx + ICON && my >= by && my < by + ICON) { dispatch(id); break; }
-          }
+      }
+    } else if (press) {                       // discrete tap on the UI panel
+      if (my >= PAL_Y && my < PAL_Y + PAL_H && mx >= 0 && mx < SCRW) {
+        const int col = clampi(mx / PAL_SW, 0, PAL_COLS - 1);
+        const int row = (my - PAL_Y) / PAL_SW;   // 0 (top) or 1 (bottom)
+        sel = clampi(row * PAL_COLS + col, 0, 15);
+        if (tool != B_RECT && tool != B_CIRC)     // picking a color implies "draw",
+          tool = B_PEN;                            // but leave an active shape tool alone
+      } else {                                   // toolbar buttons (positions from btnPos)
+        for (int id = 0; id < B_N; ++id) {
+          if (btnHidden(id)) continue;
+          int bx, by; btnPos(id, bx, by);
+          if (mx >= bx && mx < bx + ICON && my >= by && my < by + ICON) { dispatch(id); break; }
         }
       }
     }
+    if (!drag) endStroke();         // release: commit the stroke as one undo step
     prevDrag = drag;
+    if (overview && sheetDirty) uploadSheet();   // after every edit of this frame
+  }
+
+  // OVERVIEW shows all 128x128 pixels at once. Drawn as one rectfill per
+  // same-colour run, a dithered or noisy sheet is up to 16384 PPU commands a
+  // frame -- far past the 4MHz budget, and at 4 words each, past the 16K-word
+  // command buffer pico8 draws into (an assert, i.e. a crash). Instead the
+  // canvas is packed to 4bpp and loaded into VRAM bank SHEET_BANK whenever it
+  // has changed, and _draw() blits it as a single 128x128 sprite. Same
+  // sequence as pico8 lsp() (which refuses to reload a bank); it runs from
+  // _update(), between frames, and blocks for one vsync -- paid only on the
+  // frames that change the canvas while OVERVIEW is up, which are discrete
+  // taps (paste, cut, flip, undo, load), never a drag.
+  void uploadSheet(){
+    for (int y = 0; y < CANVAS; ++y)
+      for (int x = 0; x < CANVAS; x += 2)          // even x = high nibble (cf. sget)
+        sheet[(y << 6) + (x >> 1)] = (uint8_t)((canvas[y][x] << 4) | canvas[y][x + 1]);
+    static u32 buf[16];
+    static b8PpuCmd cmd;
+    b8PpuCmdSetBuff(&cmd, buf, sizeof(buf));
+    b8PpuLoadimg* li = b8PpuLoadimgAlloc(&cmd);
+    li->cpuaddr  = sheet;
+    li->srcxtile = 0;  li->srcytile = 0;  li->srcwtile = CANVAS >> 3;
+    li->dstxtile = (SHEET_BANK & 3) << 4;
+    li->dstytile = (SHEET_BANK >> 2) << 4;
+    li->trnwtile = CANVAS >> 3;  li->trnhtile = CANVAS >> 3;
+    b8PpuFlush* fl = b8PpuFlushAlloc(&cmd);
+    fl->img = 1;
+    b8PpuHaltAlloc(&cmd);
+    b8PpuExec(&cmd);
+    b8PpuVsyncWait();
+    sheetDirty = false;
   }
 
   void drawIcon(int x, int y, const uint16_t* bits, Color fg){
@@ -1010,17 +1141,7 @@ class PixArt : public Pico8 {
     cls(BLACK);
 
     if (overview) {
-      // whole canvas at 1:1, horizontal runs coalesced (skip black bg)
-      for (int y = 0; y < CANVAS; ++y) {
-        int x = 0;
-        while (x < CANVAS) {
-          const int c = canvas[y][x];
-          int x2 = x;
-          while (x2 < CANVAS && canvas[y][x2] == c) ++x2;
-          if (c != 0) rectfill(x, y, x2, y + 1, (Color)c);  // cols x..x2-1
-          x = x2;
-        }
-      }
+      sprb(SHEET_BANK, 0, 0, 0, CANVAS >> 3, CANVAS >> 3);  // whole canvas at 1:1 (see uploadSheet)
     } else {
       // 16x16 slice zoomed by DOT
       for (int gy = 0; gy < VIEW; ++gy)
@@ -1155,17 +1276,21 @@ class PixArt : public Pico8 {
     // net status banner, drawn on top of the edit area: "SAVING..."/"LOADING..."
     // while the blocking op is pending, then the result for msgTtl frames.
     // A hosted background sync (silent download / status poll / startup pull)
-    // deliberately shows nothing: it is not an operation the user started.
+    // deliberately shows nothing: it is not an operation the user started. The
+    // one exception is a startup pull slow enough that the held input would
+    // read as a hang -- that gets "OPENING..." once it passes OPENING_SHOW.
+    const bool opening = syncPending() && pullWait > OPENING_SHOW;
     const bool busyShown = (netPhase != 0) || (dlPhase != 0 && !dlSilent)
-                        || (impPhase == IMP_FILE && !impSilent);
+                        || (impPhase == IMP_FILE && !impSilent) || opening;
     if (busyShown || msgTtl > 0) {
-      const char* t = (netPhase != 0) ? (netOp == 0 ? "SAVING..." : "LOADING...")
+      const char* t = opening ? "OPENING..."
+                    : (netPhase != 0) ? (netOp == 0 ? "SAVING..." : "LOADING...")
                     : (dlPhase  != 0 && !dlSilent)  ? "DOWNLOAD..."
                     : (impPhase == IMP_FILE && !impSilent) ? "IMPORT..."
                     : netMsg;
       rectfill(0, 54, SCRW, 74, BLACK);
       rect(0, 54, SCRW, 74, WHITE);
-      sprint(30, 60, WHITE, t);
+      sprint((SCRW - (int)strlen(t) * 8) / 2, 60, WHITE, t);  // centred: 16 chars fit
     }
   }
 };
