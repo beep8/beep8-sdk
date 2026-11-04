@@ -187,6 +187,8 @@ characters; anything past the right edge is drawn off-screen and silently lost, 
 just looks truncated. Check `x + strlen(text) * 8 <= resw()`, counting what `%d`/`%s` expand
 to rather than the length of the format string.
 
+Non-ASCII text is not supported by `print()`/`sprint()`: bytes outside 0x20..0x7f render as `?` (one `?` per UTF-8 character), `\r` is ignored and `\t` is drawn as a single space; the rest of the string is still drawn.
+
 ## Text — background layer (`print`)
 
 Rendered as 8×8 background tiles using palette colors. Persists across frames without

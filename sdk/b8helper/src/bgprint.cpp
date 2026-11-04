@@ -67,6 +67,18 @@ static void bgprint_clear_all( DriverPriv* dp ){
   }
 }
 
+// Map a raw byte to what gets drawn: returns -1 to skip it.
+// Bytes outside 0x20..0x7f become '?', '\r' is ignored, '\t' is one space,
+// and a UTF-8 multibyte sequence collapses to a single '?'.
+static int sanitize_char( unsigned char c ){
+  if( c >= 0x80 ) return ( c >= 0xC0 ) ? '?' : -1;  // lead byte -> '?', continuation -> skip
+  if( c == '\n' || c == 0x1b ) return c;            // newline / ESC sequences
+  if( c == '\r' ) return -1;
+  if( c == '\t' ) return ' ';
+  if( c < 0x20 ) return '?';
+  return c;
+}
+
 static ssize_t bgprint_write(File* filep,const char *buffer, size_t len) {
   DriverPriv* dp = (DriverPriv*)filep->d_priv;
   if( dp->_idx_slot < 0 ){
@@ -94,7 +106,8 @@ static ssize_t bgprint_write(File* filep,const char *buffer, size_t len) {
   const u8 fnt_ytile = fontdata::dstytile();
 
   for( ; nn<len ; ++nn ){
-    const char character = buffer[ nn ];
+    const int character = sanitize_char( (unsigned char)buffer[ nn ] );
+    if( character < 0 ) continue;
     EscapeOut eout = dp->_esc_decoder.Stream( (s32)character );
     switch( eout._Ope) {
       case  ESO_NONE: break;
@@ -111,10 +124,7 @@ static ssize_t bgprint_write(File* filep,const char *buffer, size_t len) {
         }
 
         const u16 ascii = (u16)eout._code - 0x20;
-        if( ascii >= 0x60 ){
-          set_errno( EIO );
-          return -1;
-        }
+        if( ascii >= 0x60 ) break;  // unreachable after sanitize_char; just skip
 
         const s16 xt = dp->_x_locate & xmask;
         const s16 yt = dp->_y_locate & ymask;
@@ -169,7 +179,7 @@ int bgprint_ioctl( File* filep, unsigned int cmd, void* arg) {
       pp->wtile = dp->_ctx._w_pow2;
       pp->htile = dp->_ctx._h_pow2;
       pp->cpuaddr = dp->_ctx.cpuaddr;
-      pp->vwrap = B8_PPU_BG_WRAP_CLAMP;
+      pp->uwrap = B8_PPU_BG_WRAP_CLAMP;
       pp->vwrap = B8_PPU_BG_WRAP_REPEAT;
     }break;
     case bgprint::GET_INFO:{
