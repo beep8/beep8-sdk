@@ -94,6 +94,7 @@ static  Vec       _camera_prev;
 static  s16       _otz = MAX_OTZ>>1;  
 static  Rect      _clip_cur;
 static  Rect      _clip_prev;
+static  bool      _clip_pending = false;  // clip() called outside _draw(): emit at the next _draw()
 static  SprCursor _spr_cursor_prev;
 static  BgCursor  _bg_cursor_prev;
 static  FILE*     _fp_sprprint;
@@ -295,6 +296,7 @@ static  void  _reset(){
   b8PpuGetResolution((u32*)&_reso_w ,(u32*)&_reso_h );
   _clip_cur.SetXYWH(0,0,_reso_w,_reso_h);
   _clip_prev = _clip_cur;
+  _clip_pending = false;
   _spr_cursor_prev.Reset();
   _bg_cursor_prev.Reset();
   memset(_sprite_flags, 0, sizeof(_sprite_flags));
@@ -421,6 +423,16 @@ void  Pico8::run(){
     b8PpuClearOT( &_ppu_cmd , &_ot[0], &_ot_prev[0], MAX_OTZ );
     clear_jmp_prev( &_ppu_cmd );
     _during_draw = true;
+    if( _clip_pending ){
+      // clip() was called from _init()/_update(), where there is no command
+      // buffer to write into; apply it ahead of everything this frame draws.
+      b8PpuScissor* pp = b8PpuScissorAllocZPB( &_ppu_cmd, OTZ_CLEAR );
+      pp->x = _clip_cur.x;
+      pp->y = _clip_cur.y;
+      pp->w = _clip_cur.w;
+      pp->h = _clip_cur.h;
+      _clip_pending = false;
+    }
     _draw();
 
     {
@@ -450,6 +462,9 @@ void  Pico8::run(){
 }
 
 void lsp(u8 bank,const uint8_t* srcimg){
+  // lsp() borrows the frame's command buffer, so inside _draw() it would throw
+  // away everything drawn so far.
+  MUST( !_during_draw , DURING_DRAWING );
   _ASSERT( bank < MAX_SPR_BANK , "invalid bank" );
   _ASSERT( sprite_sheets[ bank ] == 0 , "sprite_sheets is already used" );
 
@@ -730,14 +745,20 @@ int   getz(){
 
 const Rect& clip(const Rect& rc ){
   _clip_prev = _clip_cur;
+  _clip_cur = rc;
+
+  if( !_during_draw ){
+    // No frame is being built yet (_init()/_update()): remember it, and run()
+    // emits it at the start of the next _draw() -- the same feel as camera().
+    _clip_pending = true;
+    return _clip_prev;
+  }
 
   b8PpuScissor* pp = b8PpuScissorAllocZPB( &_ppu_cmd, _otz);
   pp->x = rc.x;
   pp->y = rc.y;
   pp->w = rc.w;
   pp->h = rc.h;
-
-  _clip_cur = rc;
   return _clip_prev;
 }
 
@@ -769,8 +790,6 @@ static const u32 vangle_table[] = {
 };
 
 static  void  _circ_r1(fx8 x,fx8 y,Color col){
-  x -= 1;
-  y -= 1;
   const fx8 one(1);
   pset(x-one, y     ,col);
   pset(x+one, y     ,col);
@@ -932,19 +951,19 @@ const SprCursor& scursor(int x,int y,Color color,int z) {
   return  _spr_cursor_prev; 
 }
 
-void sprint(std::string_view format, ...){
+void sprint(const char* format, ...){
   va_list args;
   va_start(args, format);
-  vfprintf(_fp_sprprint, format.data(), args);
+  vfprintf(_fp_sprprint, format, args);
   va_end(args);
 }
 
-void sprint(int x, int y, Color color, std::string_view format, ...){
+void sprint(int x, int y, Color color, const char* format, ...){
   scursor(x,y,color);
 
   va_list args;
   va_start(args, format);
-  vfprintf(_fp_sprprint, format.data(), args);
+  vfprintf(_fp_sprprint, format, args);
   va_end(args);
 }
 
@@ -1008,6 +1027,10 @@ u8  fget(u8 sprite_index,u8 flag_index,u8 sprite_pattern_bank ){
 
 void  mapsetup(BgTiles wtile, BgTiles htile, std::optional<BgTilesPtr> tiles , u8 uwrap, u8 vwrap, BgIndex index ){
   MUST(index < BG_MAX, INVALID_PARAM);
+  // The PPU caps a BG layer at B8_PPU_MAX_WTILE x B8_PPU_MAX_HTILE (64x64); a
+  // BgTiles cast up from a bigger integer would be undefined behaviour there.
+  MUST(wtile >= TILES_8 && wtile <= B8_PPU_MAX_WTILE && std::has_single_bit( static_cast< uint32_t >( wtile ) ), INVALID_PARAM);
+  MUST(htile >= TILES_8 && htile <= B8_PPU_MAX_HTILE && std::has_single_bit( static_cast< uint32_t >( htile ) ), INVALID_PARAM);
   BgConfig& cfg = _bg_config[ index ];
   if( !tiles.has_value() ) {
     cfg.tiles = std::make_shared<std::vector<b8PpuBgTile>>(wtile * htile , b8PpuBgTile{} );
@@ -1107,6 +1130,7 @@ u32 btn( Button button , u8 player ){
     case  BUTTON_DOWN:  return  pad0 & B8_HIF_PAD_STATUS_DOWN   ? true : false;
     case  BUTTON_O:     return  pad0 & B8_HIF_PAD_STATUS_BTN_Z  ? true : false;
     case  BUTTON_X:     return  pad0 & B8_HIF_PAD_STATUS_BTN_X  ? true : false;
+    case  BUTTON_MOUSE_LEFT:  return  (_mouse_status.btn_status & LEFT) ? true : false;
     default:break;
   }
 
