@@ -145,12 +145,14 @@ void spr(int n, fx8 x = 0, fx8 y = 0, u8 w = 1, u8 h = 1,
          bool flip_x = false, bool flip_y = false, u8 selpal = 0);       // bank 0 only, n in [0,255]
 void sprb(u8 bank, int n, fx8 x = 0, fx8 y = 0, u8 w = 1, u8 h = 1,
           bool flip_x = false, bool flip_y = false, u8 selpal = 0);      // any bank 0-15
-void lsp(u8 bank, const uint8_t* srcimg);       // load 8192-byte (4bpp 128x128) sheet into bank
+void lsp(u8 bank, const uint8_t* srcimg);       // load 8192-byte (4bpp 128x128) sheet into bank 0-13
 Color sget(u8 x, u8 y, u8 bank = 0);            // read sprite-sheet pixel color (bank 0-13)
 ```
 
 `selpal` selects one of the palettes configured with `setpal()`/`pal()`. `spr()` is limited
-to bank 0; use `sprb()` for other banks. `lsp()` is blocking; the bank must be free.
+to bank 0; use `sprb()` for other banks. `lsp()` is blocking, the bank must be free, and it
+must not be called from `_draw()`. It accepts banks 0-13 only (14 and 15 hold the font), and
+bank 13 is `tiles::BANK` — leave it alone if the app uses `<tiles.h>`.
 
 ---
 
@@ -227,8 +229,9 @@ void map(s16 upix, s16 vpix, BgIndex index = BG_0);       // draw layer at pixel
 void mapdraw(s16 upix, s16 vpix, BgIndex index = BG_0);   // alias of map()
 ```
 
-`BgTiles` is a power-of-two enum: `TILES_8`, `TILES_16`, … `TILES_32768`. Call `mapsetup()`
-before `map()`.
+`BgTiles` is a power-of-two enum: `TILES_8`, `TILES_16`, `TILES_32`, `TILES_64`. 64 is the
+PPU's limit on each axis (`B8_PPU_MAX_WTILE` / `B8_PPU_MAX_HTILE`); `mapsetup()` rejects
+anything else with `INVALID_PARAM`. Call `mapsetup()` before `map()`.
 
 Tile access:
 
@@ -315,6 +318,9 @@ s32 stat(int index);   // PICO-8 compat: 32=mouse X (int), 33=mouse Y (int), 34=
 ```
 
 Prefer `mousex()`/`mousey()`/`mousestatus()`; `stat()` exists only for PICO-8 compatibility.
+The one BEEP-8 index is `stat(1000)`: the number of 32-bit words of this frame's PPU command
+buffer used so far (16384 in all) — read it at the end of `_draw()` to see how close a frame
+comes to the limit. Every other index returns 0.
 
 These describe a single pointer: the most recently begun touch that is still down, or the
 mouse. A one-finger game needs nothing else on either phone or desktop.
@@ -408,8 +414,10 @@ Sound is not part of `pico8.h`; it lives in its own header and needs no assets.
 #include <sound.h>
 ```
 
-Nothing has to be initialised and nothing has to be ticked — `Pico8::run()` advances the
-sequencer once per frame, and the APU is only touched once a game actually asks for a sound.
+Nothing has to be initialised and nothing has to be ticked. The first call that asks for a
+sound resets the APU and starts a small sequencer thread, clocked by the APU's own 120 Hz
+interrupt rather than by the game loop (`Pico8::run()` does not touch sound at all) — so a slow
+frame does not drag the tempo. A game that never calls into `<sound.h>` never touches the APU.
 
 `<sound.h>` owns every APU channel. Do not call `b8Apu*` or write `B8_APU_*` registers while
 using it; the low-level driver in `<b8/apu.h>` is for tools that want raw register control
