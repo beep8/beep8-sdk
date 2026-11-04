@@ -22,7 +22,9 @@ int getpid(void) {
 
 static  int _clock_id_conv( clockid_t clk_id , u32* os_clk_id ){
   switch( clk_id ){
-    case  CLOCK_REALTIME_COARSE:
+    case  CLOCK_REALTIME:
+      // CLOCK_REALTIME_COARSE is #defined to CLOCK_REALTIME in b8/syscall.h,
+      // so this case covers it too (listing both would be a duplicate case).
       *os_clk_id = B8_OS_CLOCKID_REALTIME;
       return 0;
 

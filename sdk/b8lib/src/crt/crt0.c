@@ -611,9 +611,21 @@ int _kill(int pid, int sig){
   return -1;  // Always fails
 }
 
+// Backs newlib's gettimeofday() and time(): the host wall clock via
+// CLOCK_REALTIME (boot epoch + monotonic time, see os.c). No time zones: UTC.
+extern int clock_gettime(clockid_t clk_id, struct timespec* tp);   // b8/syscall.h
 int _gettimeofday(struct timeval * tv, struct timezone * tz){
-  (void)tv; (void)tz;
-  return -1;  // Always fails
+  if( tv ){
+    struct timespec ts;
+    if( clock_gettime( CLOCK_REALTIME, &ts ) < 0 ) return -1;   // errno set
+    tv->tv_sec  = ts.tv_sec;
+    tv->tv_usec = (suseconds_t)( ts.tv_nsec / 1000 );
+  }
+  if( tz ){
+    tz->tz_minuteswest = 0;
+    tz->tz_dsttime     = 0;
+  }
+  return 0;
 }
 
 void _exit(int status){

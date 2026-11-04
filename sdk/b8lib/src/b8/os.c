@@ -149,7 +149,7 @@ struct _Tcb {
   u8        mode_when_saved;  // MODE_SVC or MODE_IRQ
   u8        scheduling_policy;
   u16       irq;
-  b8OsUsec  wake_up_time;
+  u64       wake_up_cycle;  // TWF_TIMER / sem_timedwait: due when _CycCnt >= this
 };
 
 struct _Semaphore {
@@ -211,8 +211,6 @@ static  List*       _WaitingTasksList;
 static  List*       _ZombieTasksList;
 static  b8OsConfig  _Config;
 static  size_t      _UpStackPool;
-static  b8OsUsec    _AccumelatedTime;
-static  u64         _UsPerCpuCycleFixed8;
 static  u16         _IrqTimer;
 static  u16         _IrqDispatched;
 // Bit n is set when IRQ n arrived while no thread was blocked waiting for it
@@ -221,10 +219,18 @@ static  u16         _IrqDispatched;
 // instead of blocking, so the interrupt is delivered late rather than lost.
 // Repeated arrivals while pending coalesce into one.
 static  u32         _IrqPending;
+/*
+  Time base. There is exactly one clock: _CycCnt, the CPU cycles elapsed
+  since boot (accumulated from B8_DWT_CYCCNT at every scheduling event).
+    CLOCK_MONOTONIC = _CycCnt (+ the cycles since the last event)
+    CLOCK_REALTIME  = _UnixEpochTimeMicroseconds + CLOCK_MONOTONIC
+  Every deadline (usleep/sleep, sem_timedwait) is converted once, when the
+  thread starts waiting, into an absolute _CycCnt value, so the scheduler
+  tick only compares integers and clock_gettime(CLOCK_REALTIME) agrees with
+  sem_timedwait() to the microsecond.
+*/
 static  u64         _CycCnt;
-static  u64         _UnixEpochTimeMilliseconds;
-static  u64         _UnixEpochTimeCycles;
-static  b8OsUsec    _UnixEpochTimeMicroseconds;
+static  b8OsUsec    _UnixEpochTimeMicroseconds;   // wall-clock time at boot
 static  u32         _ClockResolutionNs;
 static  u8          _IsRunning = 0;
 
@@ -254,6 +260,12 @@ static  void*   _b8OsKernelMalloc( size_t byte_ ){
   _UpMemoryPool += byte_;
   KPANIC( _UpMemoryPool <= CONFIG_BYTESIZE_OF_HEAP  , "out of memory" );
   return &_MemoryPool[ up ];
+}
+
+// Microseconds -> CPU cycles, split so the multiply can't overflow u64.
+static  u64   _b8OsUsecToCycles( b8OsUsec us ){
+  const u64 f = _Config.CpuCyclesPerSec;
+  return (us / 1000000) * f + ((us % 1000000) * f) / 1000000;
 }
 
 static  void*   _b8OsStackAlloc( size_t byte_ ){
@@ -474,7 +486,7 @@ static  void  TcbClear( Tcb* tcb ){
   tcb->mode_when_saved = 0x00;
   tcb->irq = B8_OS_NOT_USING_IRQ;
   tcb->waiting_for = TWF_NOTHING;
-  tcb->wake_up_time = 0;
+  tcb->wake_up_cycle = 0;
 }
 
 static  b8OsBridgeUsr2Svc*  TcbGetBridgeAddr( Tcb* tcb ){
@@ -585,7 +597,7 @@ static  void  _b8OsSemaphoreGetValue( b8OsSid sid , int* value ){
   *value = sem->semcount;
 }
 
-static  void  _b8OsSemaphoreWait( b8OsSid sid , u8 wait_type , b8OsUsec wake_up_time ){
+static  void  _b8OsSemaphoreWait( b8OsSid sid , u8 wait_type , u64 wake_up_cycle ){
   Semaphore* sem = _b8OsGetSemaphore( sid );
   if( NULL == sem ){
     _b8OsSetError(-EINVAL);
@@ -593,7 +605,7 @@ static  void  _b8OsSemaphoreWait( b8OsSid sid , u8 wait_type , b8OsUsec wake_up_
   }
 
   Tcb* tcb_cur = _b8OsGetCurrentTcb();
-  tcb_cur->wake_up_time = wake_up_time;
+  tcb_cur->wake_up_cycle = wake_up_cycle;
   if( sem->semcount > 0 ){
     sem->semcount--;
     tcb_cur->sid_wait = B8_OS_INVALID_SID;
@@ -731,8 +743,6 @@ int  b8OsReset( b8OsConfig* cfg_ ){
   b8SysPutNum( cfg_->CpuCyclesPerSec );
   b8SysPuts( " Hz\n" );
 
-  _UsPerCpuCycleFixed8 = (256*1000000) / cfg_->CpuCyclesPerSec;
-
   _ClockResolutionNs = (u32)((u64)1000000000 / cfg_->CpuCyclesPerSec);
   KPANIC( _ClockResolutionNs >= 1 , "Not support 1GHz" );
 
@@ -745,9 +755,9 @@ int  b8OsReset( b8OsConfig* cfg_ ){
   memset( b8OsUsrContext , 0 , sizeof(b8OsUsrContext ) );
   _Config = *cfg_;
 
-  _Config.ArchDriverGetClockTime( &_UnixEpochTimeMilliseconds );
-  _UnixEpochTimeMicroseconds = _UnixEpochTimeMilliseconds * 1000;
-  _UnixEpochTimeCycles = (_UnixEpochTimeMilliseconds/1000) * _Config.CpuCyclesPerSec;
+  u64 epoch_ms = 0;
+  _Config.ArchDriverGetClockTime( &epoch_ms );    // host wall clock, ms
+  _UnixEpochTimeMicroseconds = epoch_ms * 1000;   // keeps the sub-second part
 
   Cast cast;
   cast.data._p32 = _Config.StackTop;
@@ -775,7 +785,6 @@ int  b8OsReset( b8OsConfig* cfg_ ){
   _WaitingTasksList = NewList( N_MAX_THREAD );
   _ZombieTasksList = NewList( N_MAX_THREAD );
 
-  _AccumelatedTime = 0;
   _IrqPending = 0;
   ret = cfg_->ArchDriverOnStartCycleCnt();
   if( ret < 0 ) return ret;
@@ -916,7 +925,7 @@ static  void _B8_OS_SYSCALL_SEM_POST(void){
 }
 
 static  void _B8_OS_SYSCALL_SEM_WAIT(void){
-  b8OsUsec wake_up_time = 0xffffffffffffffff;
+  u64 wake_up_cycle = 0xffffffffffffffff;   // plain wait: never times out
   const b8OsSid sid = b8OsSysCallArgs[1];
   const u32 wait_type = b8OsSysCallArgs[2];
   if( wait_type == B8_OS_SEM_TIMEDWAIT ){
@@ -927,10 +936,14 @@ static  void _B8_OS_SYSCALL_SEM_WAIT(void){
       _b8OsSwitchBackToUsr();
     }
 
+    // Absolute CLOCK_REALTIME deadline -> absolute _CycCnt.
     const u64 sec = (u64)b8OsSysCallArgs[3];
-    wake_up_time = sec*1000000 + nsec/1000;
+    const b8OsUsec deadline_us = sec*1000000 + nsec/1000;
+    wake_up_cycle =
+      ( deadline_us <= _UnixEpochTimeMicroseconds ) ? 0 :
+      _b8OsUsecToCycles( deadline_us - _UnixEpochTimeMicroseconds );
   }
-  _b8OsSemaphoreWait( sid , wait_type , wake_up_time );
+  _b8OsSemaphoreWait( sid , wait_type , wake_up_cycle );
   _b8OsGiveBridgeToUsr();
   _b8OsSwitchBackToUsr();
 }
@@ -971,11 +984,22 @@ static  void  _B8_OS_SYSCALL_CLOCK_GETTIME(void){
   u32 cyccnt;
   _Config.ArchDriverGetCycle( &cyccnt );
   static  const u64 ns = 1000000000UL;
-  const u64 BaseCycle = (clkid == B8_OS_CLOCKID_REALTIME) ? _UnixEpochTimeCycles : 0;
-  const u64 _CurCycCnt = BaseCycle + _CycCnt + (u64)cyccnt;
+  const u64 f = _Config.CpuCyclesPerSec;
+  const u64 cyc = _CycCnt + (u64)cyccnt;          // CLOCK_MONOTONIC
+  u64 sec  = cyc / f;
+  u64 nsec = ((cyc % f) * ns) / f;
+  if( clkid == B8_OS_CLOCKID_REALTIME ){
+    // REALTIME = boot epoch + MONOTONIC (same base as sem_timedwait).
+    sec  += _UnixEpochTimeMicroseconds / 1000000;
+    nsec += (_UnixEpochTimeMicroseconds % 1000000) * 1000;
+    if( nsec >= ns ){
+      nsec -= ns;
+      sec++;
+    }
+  }
   b8OsBridgeUsr2Svc* bridge = TcbGetBridge( _CurrentPid );
-  bridge->tv_sec = _CurCycCnt / _Config.CpuCyclesPerSec;
-  bridge->tv_nsec = (u32) (((_CurCycCnt % _Config.CpuCyclesPerSec) * ns) / _Config.CpuCyclesPerSec);
+  bridge->tv_sec  = sec;
+  bridge->tv_nsec = (u32)nsec;
 
   _b8OsGiveBridgeToUsr();
 }
@@ -1144,7 +1168,7 @@ static  b8OsPid _b8OsWakeUpExpiredThreads( void ){
 
     u8 expired = 0;
     if( tcb->waiting_for == TWF_SEMAPHORE ){
-      if( _UnixEpochTimeMicroseconds + _AccumelatedTime >= tcb->wake_up_time ){
+      if( _CycCnt >= tcb->wake_up_cycle ){
         // sem_timedwait() timed out: give back the count it reserved.
         Semaphore* sem = _b8OsGetSemaphore( tcb->sid_wait );
         KPANIC( sem , "invalid sid_wait" );
@@ -1154,7 +1178,7 @@ static  b8OsPid _b8OsWakeUpExpiredThreads( void ){
         expired = 1;
       }
     } else if( tcb->waiting_for == TWF_TIMER ){
-      if( _AccumelatedTime >= tcb->wake_up_time ) expired = 1;
+      if( _CycCnt >= tcb->wake_up_cycle ) expired = 1;
     }
 
     if( expired ){
@@ -1171,8 +1195,6 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
   u32 cyccnt;
   _Config.ArchDriverGetCycleAndClear( &cyccnt );
   _CycCnt += (u64)cyccnt;
-  const b8OsUsec  dt = ((u64)cyccnt * _UsPerCpuCycleFixed8 )>>8;
-  _AccumelatedTime += dt;
 
   Tcb* tcb_cur = _b8OsGetCurrentTcb();
   KPANIC(tcb_cur ,"invalid tcb_cur" );
@@ -1223,7 +1245,7 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
 
   } else if( rs->req & REQ_SCHEDULE_YIELD_TIME ){
     Tcb* tcb_yield = _b8OsWaitCurrentPid( TWF_TIMER );
-    tcb_yield->wake_up_time = _AccumelatedTime + rs->sleep_time;
+    tcb_yield->wake_up_cycle = _CycCnt + _b8OsUsecToCycles( rs->sleep_time );
 
   // wake up a task that is waiting for semaphore.
   } else if( rs->req & REQ_SCHEDULE_AWAKE_THREAD_WAITING_FOR_SEMAPHORE ){
