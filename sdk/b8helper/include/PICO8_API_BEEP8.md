@@ -56,6 +56,13 @@ int main() {
 >
 > `cursor()`, `print()`, `scursor()` and `sprint()` are *not* subject to this — they write to a
 > text stream rather than the PPU command buffer.
+>
+> `clip()` is legal anywhere, like `camera()`. Inside `_draw()` it takes effect immediately (on
+> the depth `setz()` has selected); called from `_init()` or `_update()` the rectangle is kept and
+> applied at the start of the next `_draw()`, ahead of everything that frame draws.
+>
+> `lsp()` is the reverse case: it borrows the frame's command buffer, so it must **not** be
+> called from `_draw()` — there it fails with `DURING_DRAWING` (`PICO-8 API ERROR : 5`).
 
 ## Enums
 
@@ -82,8 +89,9 @@ int main() {
 `LEFT` (1<<0), `RIGHT` (1<<1, reserved).
 
 ### `Error`
-`NO_ERROR`, `NOT_DURING_DRAWING`, `INVALID_PARAM`, `NOT_INITIALIZED`, `EMPTY_SPAN`. Retrieve
-via `seterr()`/error handling internally; most functions no-op on invalid parameters.
+`NO_ERROR` (0), `NOT_DURING_DRAWING` (1), `INVALID_PARAM` (2), `NOT_INITIALIZED` (3),
+`EMPTY_SPAN` (4), `DURING_DRAWING` (5). The first error stops the app and is printed as
+`PICO-8 API ERROR : <n>`; most functions no-op on invalid parameters.
 
 ---
 
@@ -294,6 +302,8 @@ u32  btnr(Button button, u8 player = 0);               // frames since released 
 ```
 
 Only player 0 is supported. `btn()` with no argument returns a bitmask (bit N = `BUTTON_N`).
+`btn(BUTTON_MOUSE_LEFT)` is nonzero while a finger is down or the left mouse button is held —
+the same state as `mousestatus() & LEFT`.
 
 Mouse / touch:
 
@@ -366,6 +376,9 @@ u32 rndu();                    // full 32-bit
 void srand(u32 seed);          // seed the generator
 template<class T> const T& rndt(std::span<const T>);   // random element of a container/array
 ```
+
+All of these draw from one generator, so `pico8::srand(seed)` makes every one of them —
+`rndt()` included — repeat the same sequence.
 
 > **Passing a plain `int` to these needs care.** libc's own `srand`, `sqrt` and `sin` are
 > visible in every app — `<pico8.h>` pulls the standard headers in — so they take part in

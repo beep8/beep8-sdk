@@ -188,7 +188,8 @@ namespace pico8 {
     NOT_DURING_DRAWING, ///< Attempt to perform drawing outside of a valid drawing context.
     INVALID_PARAM,      ///< An invalid parameter was passed to a function.
     NOT_INITIALIZED,
-    EMPTY_SPAN
+    EMPTY_SPAN,
+    DURING_DRAWING,     ///< A call that must not be made from _draw() (lsp()) was made there.
   };
   void  seterr( Error error );
 
@@ -483,8 +484,9 @@ namespace pico8 {
    * natively support a banked layout, this function manages VRAM in a 4x4 bank grid of 128x128 pixel 
    * sheets, with bank values from 0 to 15.
    * 
-   * Note: Banks 14 and 15 are reserved for system use (e.g., font data).
-   * Please do not specify them.
+   * Note: Banks 14 and 15 are reserved for system use (e.g., font data), so lsp() accepts
+   * banks 0 to 13 only. Bank 13 is also where `tiles::Load()` (<tiles.h>) puts the
+   * ready-made tile set, so leave it alone in an app that uses <tiles.h>.
    *
    * The bank layout is structured as follows:
    * ```
@@ -496,12 +498,14 @@ namespace pico8 {
    *
    * This layout allows 16 banks, each representing a 128x128 section of the VRAM grid.
    * 
-   * @param bank The bank index (0 to 15) specifying the destination bank in the VRAM.
+   * @param bank The bank index (0 to 13) specifying the destination bank in the VRAM.
    *             This index indicates which 128x128 portion of VRAM to populate.
    * @param srcimg Pointer to the source image data, which must be exactly 8192 bytes (4bpp, 128x128).
    *               The function transfers this data into the VRAM bank specified by `bank`.
    *
-   * @pre `bank` must be in the range [0, 15].
+   * @pre `bank` must be in the range [0, 13].
+   * @pre Must not be called from `_draw()`: lsp() reuses the frame's PPU command buffer, so
+   *      it fails with `DURING_DRAWING` there. Call it from `_init()` (or `_update()`).
    * @pre `srcimg` must point to an image buffer of size 8192 bytes (4bpp, 128x128).
    * @pre The specified `bank` must not be in use (`sprite_sheets[bank] == 0`).
    *
@@ -728,6 +732,9 @@ namespace pico8 {
    * @note This function is affected by the depth (z-coordinate) set by a prior call to setz().
    *       If no explicit depth is provided in drawing functions, the depth value set by setz()
    *       will be used and persist until changed by another call to setz().
+   * @note Inside `_draw()` the new rectangle takes effect immediately. Called from `_init()`
+   *       or `_update()` it is remembered and applied at the start of the next `_draw()`
+   *       (ahead of everything that frame draws, so setz() does not matter then).
    */
   const Rect& clip(fx8 x, fx8 y, fx8 w, fx8 h);
 
@@ -744,6 +751,9 @@ namespace pico8 {
    * @note This function is affected by the depth (z-coordinate) set by a prior call to setz().
    *       If no explicit depth is provided in drawing functions, the depth value set by setz()
    *       will be used and persist until changed by another call to setz().
+   * @note Inside `_draw()` the new rectangle takes effect immediately. Called from `_init()`
+   *       or `_update()` it is remembered and applied at the start of the next `_draw()`
+   *       (ahead of everything that frame draws, so setz() does not matter then).
    */
   const Rect& clip(const Rect& rc);
 
@@ -758,6 +768,9 @@ namespace pico8 {
    * @note This function is affected by the depth (z-coordinate) set by a prior call to setz().
    *       If no explicit depth is provided in drawing functions, the depth value set by setz()
    *       will be used and persist until changed by another call to setz().
+   * @note Inside `_draw()` the new rectangle takes effect immediately. Called from `_init()`
+   *       or `_update()` it is remembered and applied at the start of the next `_draw()`
+   *       (ahead of everything that frame draws, so setz() does not matter then).
    */
   const Rect& clip();
 
@@ -865,7 +878,7 @@ namespace pico8 {
    *
    * @see scursor()
    */
-  void sprint(const std::string_view format, ...);
+  void sprint(const char* format, ...) __attribute__((format(printf, 1, 2)));
 
   /**
    * @brief Prints formatted text at a specified position and color using sprites.
@@ -889,7 +902,7 @@ namespace pico8 {
    * @see scursor()
    * @see sprint()
    */
-  void sprint(int x, int y, Color color, std::string_view format, ...);
+  void sprint(int x, int y, Color color, const char* format, ...) __attribute__((format(printf, 4, 5)));
 
   /**
    * @brief Represents the cursor state for background-based text rendering.
@@ -1053,16 +1066,7 @@ namespace pico8 {
     TILES_8   = 1<<3,
     TILES_16  = 1<<4,
     TILES_32  = 1<<5,
-    TILES_64  = 1<<6,
-    TILES_128 = 1<<7,
-    TILES_256 = 1<<8,
-    TILES_512 = 1<<9,
-    TILES_1024= 1<<10,
-    TILES_2048= 1<<11,
-    TILES_4096= 1<<12,
-    TILES_8192= 1<<13,
-    TILES_16384= 1<<14,
-    TILES_32768= 1<<15,
+    TILES_64  = 1<<6,   // B8_PPU_MAX_WTILE / B8_PPU_MAX_HTILE: the PPU's limit per axis
   };
   using BgTilesPtr = std::shared_ptr<std::vector<b8PpuBgTile>>;
 
@@ -1079,8 +1083,8 @@ namespace pico8 {
    * If the `tiles` argument is not provided, a new vector of `b8PpuBgTile` will be created with 
    * a size matching the specified width (`wtile`) and height (`htile`).
    *
-   * @param wtile The width of the background in tiles (must be a power of 2).
-   * @param htile The height of the background in tiles (must be a power of 2).
+   * @param wtile The width of the background in tiles (TILES_8 .. TILES_64; 64 is the PPU limit).
+   * @param htile The height of the background in tiles (TILES_8 .. TILES_64; 64 is the PPU limit).
    * @param tiles An optional shared pointer to a vector of `b8PpuBgTile` tiles. 
    *              If not provided, a new tile vector is allocated.
    * @param uwrap Specifies the horizontal wrapping behavior. The possible values are:
@@ -1258,6 +1262,9 @@ namespace pico8 {
    *         - Bit 3: BUTTON_DOWN
    *         - Bit 4: BUTTON_O
    *         - Bit 5: BUTTON_X
+   *         - Bit 6: BUTTON_MOUSE_LEFT
+   *         `btn(BUTTON_MOUSE_LEFT)` is nonzero while a finger is down or the left mouse
+   *         button is held -- the same state as `mousestatus() & MouseBtn::LEFT`.
    * 
    * @note This implementation currently supports only player 0. For player 1 and above, this function will return false.
    * 
@@ -1341,6 +1348,11 @@ namespace pico8 {
    *               sub-pixel precision.
    * - `stat(34)`: Returns 1 if the left mouse button is pressed. Use 
    *               `mousestatus()` for full mouse button status in BEEP-8.
+   * - `stat(1000)`: BEEP-8 extension -- the number of 32-bit words of the frame's PPU
+   *               command buffer used so far (16384 words in all). Read it at the end of
+   *               `_draw()` to see how close a frame comes to the limit.
+   * 
+   * Any other index returns 0.
    * 
    * @param index The index of the system information to retrieve. Use 32, 33, or 34 
    *              only for legacy PICO-8 compatibility. BEEP-8 provides clearer 
@@ -1749,6 +1761,7 @@ namespace pico8 {
    * @return const T& A reference to the randomly chosen element, or a dummy value if empty.
    *
    * @note This function does not modify the original data.
+   * @note It draws from the same generator as rnd(), so `pico8::srand()` makes it reproducible.
    *
    * @usage
    * ### Example 1: C++ Fixed-Size Array (C-style array)
@@ -1797,7 +1810,7 @@ namespace pico8 {
   const T& rndt(std::span<const T> sp) {
       static const T dummy_value{};
       if (sp.empty()) return dummy_value;
-      std::size_t index = qmod( std::rand() , sp.size() );
+      std::size_t index = qmod( rndu() , sp.size() );  // pico8's own generator: srand() makes it reproducible
       return sp[index];
   }
 
