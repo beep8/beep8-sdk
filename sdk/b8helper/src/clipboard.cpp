@@ -26,6 +26,7 @@ static  int     clipboard_open( File* filep){
   if( dw->_sig != SIG_DRV ) return -1;
   if( dw->_lock ) return -2;
 
+  dw->_lock = true;
   filep->f_priv = new FileWork;
   return 0;
 }
