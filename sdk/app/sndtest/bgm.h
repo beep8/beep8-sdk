@@ -2080,4 +2080,4 @@ static const BgmDef BGM_DEFS[] = {
       /*C*/ "[ [ v9 o6 d+16 r16 d+16 r16 ]4 ]4 "
   } },
 };
-static const int BGM_COUNT = (int)( sizeof(BGM_DEFS) / sizeof(BGM_DEFS[0]) );
+static const int BGM_DEF_COUNT = (int)( sizeof(BGM_DEFS) / sizeof(BGM_DEFS[0]) );
