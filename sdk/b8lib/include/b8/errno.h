@@ -42,8 +42,12 @@ typedef enum  {
  * Error codes are based on those defined in sys/errno.h.
  * 
  * The error code is maintained per thread, meaning this function sets the error code for the thread that invokes it.
+ * `set_errno(0)` is the only way to clear it (see get_errno()).
  * 
- * If the function fails to set the error code, it returns -1. Otherwise, it returns 0 to indicate success.
+ * If the function fails to set the error code (negative `errcode`), it sets EINVAL and returns -1.
+ * Otherwise, it returns 0. Note that the return value is NOT the error code, so
+ * `return set_errno(EINVAL);` returns 0 (success) to the caller; write
+ * `set_errno(EINVAL); return -1;` instead.
  * 
  * @param errcode The error code to set (0 for no error, positive for error).
  * @return 0 on success, -1 on failure.
@@ -58,6 +62,16 @@ extern int set_errno(int errcode);
  * Error codes are based on those defined in sys/errno.h.
  * 
  * The error code is maintained per thread, and this function retrieves the error code for the thread that invokes it.
+ * 
+ * Like POSIX `errno`, it is sticky: it holds the error of the most recent call
+ * that failed and is NOT reset by later calls that succeed. Check it only
+ * right after a call reported failure (e.g. a sem_* function returned -1), or
+ * clear it with set_errno(0) before the calls you want to watch.
+ * 
+ * This is the b8 OS errno (shared by b8lib, pthread_*, sem_*, clock_* and the
+ * stdio/file layer in crt0). It is separate from newlib's `errno`
+ * (`_REENT->_errno`), which is what newlib's own functions (strtol(),
+ * malloc()/_sbrk, ...) set; the two are not synchronized.
  * 
  * @return The current error code (0 for no error, positive for error).
  */

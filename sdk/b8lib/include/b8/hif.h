@@ -156,7 +156,7 @@ typedef struct _b8HifEvents {
  * It safely copies the events from the internal buffer to the user-provided buffer.
  *
  * @param result A pointer to a `b8HifEvents` structure where the events will be stored.
- * @return 0 on success; a negative error code on failure.
+ * @return 0 on success; -1 on failure (errno is set, see b8/errno.h).
  *
  * @retval 0       Success.
  * @retval -EINVAL Invalid argument (e.g., `result` is NULL).

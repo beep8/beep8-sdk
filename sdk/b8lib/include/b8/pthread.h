@@ -20,7 +20,12 @@
  *   - pthread_attr_getdetachstate
  *   - pthread_attr_setdetachstate
  *
- * - The following functions are not supported in this OS environment and always return -ERRNOSYS:
+ * Return values follow POSIX: every function that returns int returns 0 on success
+ * or the (positive) error number itself on failure, e.g. EINVAL or EAGAIN.
+ * pthread_* do not report failure through a -1 return. (sem_* in semaphore.h,
+ * by contrast, return -1 and set errno -- also as POSIX specifies.)
+ *
+ * - The following functions are not supported in this OS environment and always return ENOSYS:
  *   - pthread_getschedparam
  *   - pthread_setschedparam
  *   - pthread_detach
@@ -90,7 +95,8 @@ typedef struct _b8_pthread_attr_t {
  * @param attr A pointer to the thread attributes object that specifies attributes for the new thread. If NULL, default attributes are used.
  * @param startroutine The routine that the new thread will execute.
  * @param arg The argument passed to the start routine.
- * @return 0 on success, or an error code on failure.
+ * @return 0 on success, or a positive error number on failure (EINVAL, EAGAIN = no free
+ *         thread slot, ENOMEM = stack pool exhausted). `*thread` is written only on success.
  */
 extern int pthread_create(
   pthread_t* thread,
@@ -105,7 +111,7 @@ extern int pthread_create(
  * This function is part of the POSIX standard and is used to yield the processor from the calling thread to another thread,
  * allowing other threads to run. This function works correctly in this OS environment.
  *
- * @return 0 on success, or an error code on failure.
+ * @return 0 (it cannot fail).
  */
 extern int pthread_yield(void);
 
@@ -247,12 +253,12 @@ extern int pthread_attr_getschedparam(const pthread_attr_t *attr, struct sched_p
  * @brief Retrieves the scheduling policy and parameters of the specified thread.
  *
  * This function is part of the POSIX standard. However, in this specific environment,
- * it is not supported and will always return -ERRNOSYS.
+ * it is not supported and will always return ENOSYS.
  *
  * @param thread The thread whose scheduling parameters are to be retrieved.
  * @param policy A pointer to an integer where the policy will be stored.
  * @param param A pointer to a struct sched_param where the scheduling parameters will be stored.
- * @return -ERRNOSYS as this function is not supported in this environment.
+ * @return ENOSYS as this function is not supported in this environment.
  */
 extern int pthread_getschedparam(pthread_t thread, int* policy, struct sched_param* param);
 
@@ -260,12 +266,12 @@ extern int pthread_getschedparam(pthread_t thread, int* policy, struct sched_par
  * @brief Sets the scheduling policy and parameters of the specified thread.
  *
  * This function is part of the POSIX standard. However, in this specific environment,
- * it is not supported and will always return -ERRNOSYS.
+ * it is not supported and will always return ENOSYS.
  *
  * @param thread The thread whose scheduling parameters are to be set.
  * @param policy The new scheduling policy.
  * @param param A pointer to a struct sched_param containing the new scheduling parameters.
- * @return -ERRNOSYS as this function is not supported in this environment.
+ * @return ENOSYS as this function is not supported in this environment.
  */
 extern int pthread_setschedparam(pthread_t thread, int policy, const struct sched_param* param);
 
@@ -310,10 +316,10 @@ extern  void pthread_exit(pthread_addr_t value);
  *
  * This function is part of the POSIX standard and is used to detach a thread, allowing its resources
  * to be automatically reclaimed upon termination. However, in this OS environment, this function is not supported
- * and always returns -ERRNOSYS.
+ * and always returns ENOSYS.
  *
  * @param thread The thread to be detached.
- * @return -ERRNOSYS indicating that this function is not supported.
+ * @return ENOSYS indicating that this function is not supported.
  */
 extern int pthread_detach(pthread_t thread);
 
@@ -321,11 +327,11 @@ extern int pthread_detach(pthread_t thread);
  * @brief Waits for the specified thread to terminate.
  *
  * This function is part of the POSIX standard and is used to wait for a thread to terminate and optionally
- * retrieve its exit status. However, in this OS environment, this function is not supported and always returns -ERRNOSYS.
+ * retrieve its exit status. However, in this OS environment, this function is not supported and always returns ENOSYS.
  *
  * @param thread The thread to wait for.
  * @param value A pointer to a location where the exit status of the thread will be stored.
- * @return -ERRNOSYS indicating that this function is not supported.
+ * @return ENOSYS indicating that this function is not supported.
  */
 extern int pthread_join(pthread_t thread, pthread_addr_t *value);
 
@@ -333,10 +339,10 @@ extern int pthread_join(pthread_t thread, pthread_addr_t *value);
  * @brief Cancels the specified thread.
  *
  * This function is part of the POSIX standard and is used to request the cancellation of a thread. However, in this OS environment,
- * this function is not supported and always returns -ERRNOSYS.
+ * this function is not supported and always returns ENOSYS.
  *
  * @param thread The thread to be canceled.
- * @return -ERRNOSYS indicating that this function is not supported.
+ * @return ENOSYS indicating that this function is not supported.
  */
 extern int pthread_cancel(pthread_t thread);
 
@@ -344,11 +350,11 @@ extern int pthread_cancel(pthread_t thread);
  * @brief Sets the cancelability type of the calling thread.
  *
  * This function is part of the POSIX standard and is used to set the cancelability type (deferred or asynchronous) of the calling thread.
- * However, in this OS environment, this function is not supported and always returns -ERRNOSYS.
+ * However, in this OS environment, this function is not supported and always returns ENOSYS.
  *
  * @param type The new cancelability type.
  * @param oldtype A pointer to an integer where the previous cancelability type will be stored.
- * @return -ERRNOSYS indicating that this function is not supported.
+ * @return ENOSYS indicating that this function is not supported.
  */
 extern int pthread_setcanceltype(int type, int *oldtype);
 

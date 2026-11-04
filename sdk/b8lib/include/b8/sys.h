@@ -93,7 +93,7 @@ extern u32 b8SysGetCpuClock(void);
  * This function sets up an IRQ wait handler for the specified IRQ.
  * 
  * @param irq The IRQ number to set up.
- * @return 0 on success; an error code on failure.
+ * @return 0 on success; -1 on failure (errno is set, see b8/errno.h).
  */
 extern int b8SysSetupIrqWait(u32 irq);
 

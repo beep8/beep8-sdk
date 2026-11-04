@@ -55,8 +55,10 @@ int pthread_create(
     policy,
     attr->irq_no
   );
+  // POSIX: pthread_* return the error number itself (positive), 0 on success.
+  if( bridge->result < 0 ) return - bridge->result;
   *thread = bridge->ret_pid;
-  return  - bridge->errcode;
+  return  0;
 }
 
 int pthread_attr_init(pthread_attr_t* attr){
@@ -223,7 +225,7 @@ int  pthread_join(pthread_t thread, pthread_addr_t *value){
 
 int pthread_yield(void){
   b8OsBridgeUsr2Svc* bridge = b8OsSysCall( B8_OS_SYSCALL_SCHED_YIELD,0,0,0,0,0,0);
-  return  - bridge->errcode;
+  return  - bridge->result;
 }
 
 pthread_t pthread_self(void){
