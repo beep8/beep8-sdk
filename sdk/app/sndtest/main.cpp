@@ -142,7 +142,7 @@ struct Sel {
 
 class App : public Pico8 {
 public:
-  Sel bgm = Sel( BGM_COUNT );
+  Sel bgm = Sel( BGM_DEF_COUNT );
   Sel sfx = Sel( SFX_COUNT );
 
   int  focus       = 0;               // 0 = the BGM selector, 1 = the SE one
