@@ -674,6 +674,10 @@ static  int  _b8OsThreadCreate(
   if( NULL == StackAddr){
     StackAddr = _b8OsStackAlloc( StackSize );
     if( NULL == StackAddr ){
+      // Give the TCB slot back: it was never linked into any list.
+      TcbClear( tcb );
+      tcb->pid = B8_OS_INVALID_PID;
+      *ppid = B8_OS_INVALID_PID;
       return  _b8OsSetError(-ENOMEM);
     }
   }

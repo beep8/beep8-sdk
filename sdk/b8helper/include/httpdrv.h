@@ -24,6 +24,14 @@
  * fread() blocks the calling thread until the response arrives, yielding each
  * poll so the host fetch can progress. Call it from a worker thread (b8 OS
  * pthread) if the game must keep running while the request is in flight.
+ *
+ * Create that worker ONCE and keep it alive, feeding it requests (e.g. a
+ * request slot guarded by a semaphore), rather than starting a new thread per
+ * request. b8 OS never reclaims a thread, its stack or a semaphore -- not even
+ * after the start routine returns -- and there are only 32 thread slots
+ * (several taken by the system) and a 64 KB stack pool, so a thread-per-request
+ * design fails with EAGAIN / ENOMEM after a few dozen requests. See the
+ * "Resource limits" section of b8/pthread.h.
  */
 #pragma once
 namespace http {

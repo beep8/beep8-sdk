@@ -44,6 +44,28 @@
  *   - pthread_attr_getinheritsched
  *   - pthread_attr_setaffinity_np
  *   - pthread_attr_getaffinity_np
+ *
+ * Resource limits -- threads are never reclaimed:
+ *   - At most 32 threads exist over the whole run of the ROM (TCB slots).
+ *     The system itself takes several: the idle thread, the main thread, the
+ *     touch-input (HIF) receiver and one helper per IRQ set up with
+ *     b8SysSetupIrqWait() (always UNDF and VBLK; APUS when sound.h /
+ *     b8ApuReset() is used, one per b8TmrSetup() channel), plus the sound.h
+ *     sequencer thread. Expect roughly 25 slots left for the app.
+ *   - Thread stacks come from a fixed 64 KB pool (allocated in 8-byte steps):
+ *     main thread 8 KB, HIF receiver 4 KB, each IRQ helper 2 KB, and
+ *     pthread_attr_init()'s default 1 KB (0x400) per app thread. A stack
+ *     passed in with pthread_attr_setstack() does not use the pool.
+ *   - Nothing is ever given back. A thread whose start routine returns is
+ *     parked as a zombie but keeps its slot and its stack; pthread_exit()
+ *     never returns and frees nothing; pthread_join(), pthread_detach() and
+ *     pthread_cancel() are not implemented (ENOSYS).
+ *   - When a limit is hit pthread_create() returns EAGAIN (no free slot) or
+ *     ENOMEM (stack pool exhausted).
+ *   So create the threads you need once at start-up and keep them running
+ *   (for example a long-lived worker fed through a semaphore). Never start a
+ *   thread per request, per object or per level: that runs out after a few
+ *   dozen creations. The same applies to semaphores (see b8/semaphore.h).
  */
 #pragma once
 
@@ -305,7 +327,8 @@ extern int pthread_attr_getschedpolicy(const pthread_attr_t *attr, int *policy);
  * This function is part of the POSIX standard and allows for the termination of the calling thread.
  * However, in this specific OS environment, thread termination is not supported. While the function
  * can be called, it will only put the thread into an indefinite wait state, and the thread will not
- * be released or cleaned up.
+ * be released or cleaned up: its slot (one of 32) and its stack stay in use for the rest of the run.
+ * Returning from the start routine behaves the same way. See "Resource limits" at the top of this file.
  *
  * @param value The exit status of the thread.
  */
