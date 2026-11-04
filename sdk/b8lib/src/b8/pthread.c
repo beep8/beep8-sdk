@@ -27,11 +27,18 @@ int pthread_create(
   pthread_startroutine_t startroutine,
   pthread_addr_t arg
 ){
+  // attr == NULL means "default attributes" (POSIX), i.e. what
+  // pthread_attr_init() sets up: 1 KB stack from the pool, RR, no IRQ.
+  pthread_attr_t default_attr;
   if( !attr ){
+    pthread_attr_init( &default_attr );
+    attr = &default_attr;
+  }
+  if( !startroutine ){
     return  EINVAL;
   }
 
-  int policy = SCHED_RR;
+  int policy = B8_OS_SCHED_RR;
   switch( attr->policy ){
     case  SCHED_FIFO:
       policy = B8_OS_SCHED_FIFO;
@@ -57,7 +64,7 @@ int pthread_create(
   );
   // POSIX: pthread_* return the error number itself (positive), 0 on success.
   if( bridge->result < 0 ) return - bridge->result;
-  *thread = bridge->ret_pid;
+  if( thread ) *thread = bridge->ret_pid;
   return  0;
 }
 
@@ -69,7 +76,7 @@ int pthread_attr_init(pthread_attr_t* attr){
   attr->stacksize = 0x400;
   attr->policy = 0;
   attr->detachstate = 0;
-  attr->priority = SCHED_RR;
+  attr->priority = 0;   // sched_param.sched_priority (ignored by the scheduler)
   attr->irq_no = B8_OS_NOT_USING_IRQ;
   return  0;
 }

@@ -27,7 +27,7 @@
  *     VBLK, plus APUS / timers when used) and the ones inside sound.h.
  *   - sem_destroy() is not implemented (it fails with ENOSYS) and a
  *     semaphore's slot is never freed, so every sem_init() consumes one for
- *     good. When none are left, sem_init() fails (returns -1).
+ *     good. When none are left, sem_init() fails with errno ENOSPC.
  *   Create semaphores once (e.g. as statics initialised at start-up). Never
  *   sem_init() per object, per request or per frame, and never call
  *   sem_init() again on a semaphore that is already initialised.
@@ -64,7 +64,8 @@ typedef struct _sem_t {
  * @param sem A pointer to the semaphore to initialize.
  * @param pshared A flag indicating whether the semaphore is shared between processes.
  * @param value The initial value of the semaphore (at most SEM_VALUE_MAX).
- * @return 0 on success; -1 on error (errno: EINVAL).
+ * @return 0 on success; -1 on error (errno: EINVAL for a bad value, ENOSPC when all
+ *         64 semaphore slots are in use).
  */
 extern int sem_init(sem_t* sem, int pshared, unsigned int value);
 

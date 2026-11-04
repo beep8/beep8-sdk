@@ -114,7 +114,9 @@ typedef struct _b8_pthread_attr_t {
  * This function works correctly in this OS environment.
  *
  * @param thread A pointer to the thread identifier that will be returned.
- * @param attr A pointer to the thread attributes object that specifies attributes for the new thread. If NULL, default attributes are used.
+ * @param attr A pointer to the thread attributes object that specifies attributes for the new thread.
+ *             If NULL, default attributes are used (those set by pthread_attr_init(): a 1 KB
+ *             stack from the pool, round-robin scheduling, not bound to an IRQ).
  * @param startroutine The routine that the new thread will execute.
  * @param arg The argument passed to the start routine.
  * @return 0 on success, or a positive error number on failure (EINVAL, EAGAIN = no free
@@ -199,9 +201,17 @@ extern int pthread_attr_getstacksize(const pthread_attr_t *attr, size_t *stacksi
  * This function is part of the POSIX standard and is used to set the stack address and size
  * attributes in a thread attributes object. This function works correctly in this OS environment.
  *
+ * As in POSIX, `stackaddr` is the LOWEST address of a buffer of `stacksize` bytes
+ * (e.g. `static u8 stk[0x800]; pthread_attr_setstack(&attr, stk, sizeof(stk));`).
+ * The thread's stack grows down from `stackaddr + stacksize` (rounded down to 8 bytes);
+ * the OS keeps a small per-thread block (b8OsBridgeUsr2Svc) at the very top of it.
+ * The buffer must stay valid for the thread's whole life -- i.e. for the rest of the
+ * run, since threads are never reclaimed -- so use static storage, not a local array.
+ * Such a stack does not consume the 64 KB stack pool.
+ *
  * @param attr A pointer to the thread attributes object.
- * @param stackaddr The stack address to be set.
- * @param stacksize The stack size to be set.
+ * @param stackaddr Lowest address of the stack buffer.
+ * @param stacksize Size of the stack buffer in bytes (at least PTHREAD_STACK_MIN).
  * @return 0 on success, or an error code on failure.
  */
 extern int pthread_attr_setstack(pthread_attr_t *attr, void *stackaddr, long stacksize);
