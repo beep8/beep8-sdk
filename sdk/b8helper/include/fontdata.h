@@ -72,8 +72,8 @@
  * @note This module depends on the b8/ppu.h header for PPU-related definitions and operations.
  */
 
-#include <b8/ppu.h>
 #pragma once
+#include <b8/ppu.h>
 namespace fontdata {
   extern  void  load(
     u8 dstxtile_ = B8_PPU_MAX_WTILE - 2*16,

@@ -398,7 +398,7 @@ struct Rect{
   fx8 MiddlePointX(){
     fx8 ww(w);
     ww.asr(1);
-    return x + w;
+    return x + ww;
   }
 
   Rect( fx8 x_ , fx8 y_ , fx8 w_ , fx8 h_ ){

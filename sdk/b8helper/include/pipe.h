@@ -61,6 +61,8 @@
 
 #pragma once
 #include <cstddef>
+#include <cstdio>
+#include <string>
 #include <vector>
 #include <memory>
 #include <b8/type.h>

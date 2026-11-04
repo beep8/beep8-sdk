@@ -33,8 +33,8 @@
  *   fprintf(fp_bgprint,"\e[2J" );
  * }
  */
-#include <b8/ppu.h>
 #pragma once
+#include <b8/ppu.h>
 namespace bgprint {
   enum EnCmd{
     SET_SLOT_CONTEXT,
