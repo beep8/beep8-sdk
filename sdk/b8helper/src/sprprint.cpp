@@ -106,6 +106,18 @@ int sprprint_close( File* filep ){
   return 0;
 }
 
+// Map a raw byte to what gets drawn: returns -1 to skip it.
+// Bytes outside 0x20..0x7f become '?', '\r' is ignored, '\t' is one space,
+// and a UTF-8 multibyte sequence collapses to a single '?'.
+static int sanitize_char( unsigned char c ){
+  if( c >= 0x80 ) return ( c >= 0xC0 ) ? '?' : -1;  // lead byte -> '?', continuation -> skip
+  if( c == '\n' || c == 0x1b ) return c;            // newline / ESC sequences
+  if( c == '\r' ) return -1;
+  if( c == '\t' ) return ' ';
+  if( c < 0x20 ) return '?';
+  return c;
+}
+
 static ssize_t sprprint_write(File* filep,const char *buffer, size_t len) {
   // Check if buffer is NULL or length is zero
   if (buffer == NULL || len == 0) {
@@ -122,7 +134,9 @@ static ssize_t sprprint_write(File* filep,const char *buffer, size_t len) {
 
   size_t nn=0;
   for( ; nn<len && buffer[nn] != '\0' ; ++nn ){
-    const EscapeOut& eout = dp->_esc_decoder.Stream( (s32)buffer[ nn ] );
+    const int ch = sanitize_char( (unsigned char)buffer[ nn ] );
+    if( ch < 0 ) continue;
+    const EscapeOut& eout = dp->_esc_decoder.Stream( (s32)ch );
     switch( eout._Ope) {
       case  ESO_NONE: break;
       case  ESO_ONE_CHAR:{
@@ -133,7 +147,7 @@ static ssize_t sprprint_write(File* filep,const char *buffer, size_t len) {
         }
 
         const u16 ascii = (u16)eout._code - 0x20;
-        if( ascii >= 0x60 ) return len;
+        if( ascii >= 0x60 ) break;
 
         if( 
           dp->_xpix_locate > -8     &&
