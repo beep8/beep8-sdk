@@ -423,43 +423,41 @@ static  void* _b8OsCommonEntryPoint( void* arg ){
   return NULL;
 }
 
-static  int _b8OsSetErrorInBridge( s16 errcode, b8OsPid pid ){
+// The bridge sits at the top of each thread's stack and the thread's SP
+// starts right below it, so its size must keep that SP 8-byte aligned.
+_Static_assert( (sizeof(b8OsBridgeUsr2Svc) & 7) == 0 , "b8OsBridgeUsr2Svc must be a multiple of 8 bytes" );
+
+/*
+  Record the outcome of the syscall `pid` is currently in.
+    errcode == 0 : success. Only the per-call result is touched; the sticky
+                   errno keeps whatever the last error was (POSIX: a
+                   successful call never clears errno).
+    errcode <  0 : failure (-errno). Sets the per-call result and overwrites
+                   the sticky errno, so errno always holds the latest error.
+  Returns errcode.
+*/
+static  int _b8OsSetErrorInBridge( s32 errcode, b8OsPid pid ){
   b8OsBridgeUsr2Svc* bridge = TcbGetBridge( pid );
-
-  if( errcode == B8_OS_OK ){
-    bridge->errcode = B8_OS_OK;
-    return bridge->errcode;
-  }
-
-  if( bridge->errcode == B8_OS_OK ){
+  bridge->result = errcode;
+  if( errcode != B8_OS_OK ){
     bridge->errcode = errcode;
   }
-  return bridge->errcode;
+  return errcode;
 }
 
-static  int _b8OsSetError( s16 errcode ){
+static  int _b8OsSetError( s32 errcode ){
   KPANIC( _b8OsGetCPSRMode() == SVC_MODE , "it must be svc mode" );
   KPANIC( errcode <= 0 , "errcode must be negative or zero" );
 
-  b8OsBridgeUsr2Svc* bridge = TcbGetBridge( _CurrentPid );
-
-  if( errcode == B8_OS_OK ){
-    bridge->errcode = B8_OS_OK;
-    _b8OsGiveBridgeToUsr();
-    return bridge->errcode;
-  } else {
+  if( errcode != B8_OS_OK ){
     b8SysPuts( "errcode=" );
     b8SysPutNum( errcode );
     b8SysPutCR();
-    KPANIC( errcode < 0 , "unknown err code" );
   }
 
-  if( bridge->errcode == B8_OS_OK ){
-    bridge->errcode = errcode;
-  }
-
+  _b8OsSetErrorInBridge( errcode , _CurrentPid );
   _b8OsGiveBridgeToUsr();
-  return bridge->errcode;
+  return errcode;
 }
 
 static  void  TcbClear( Tcb* tcb ){
@@ -685,6 +683,7 @@ static  int  _b8OsThreadCreate(
   bridge->signature = B8_OS_BRIDGE_USR2SVC_SIGNATURE;
   bridge->pid = *ppid;
   bridge->errcode = B8_OS_OK;
+  bridge->result  = B8_OS_OK;
   bridge->ret_pid = B8_OS_INVALID_PID;
   bridge->ret_sid = B8_OS_INVALID_SID;
   bridge->ret_semcount = 0;
@@ -838,6 +837,9 @@ static  void  _B8_OS_SYSCALL_SCHED_SLEEP(void){
 }
 
 static  void _B8_OS_SYSCALL_THREAD_CREATE(void){
+  // Never hand back a pid left over from an earlier pthread_create().
+  TcbGetBridge( _CurrentPid )->ret_pid = B8_OS_INVALID_PID;
+
   const size_t StackSize = (size_t)b8OsSysCallArgs[2];
   if( StackSize < 0x200 ){
     _b8OsSetError(-EINVAL);
@@ -845,8 +847,8 @@ static  void _B8_OS_SYSCALL_THREAD_CREATE(void){
     return;
   }
 
-  b8OsPid pid;
-  _b8OsThreadCreate(
+  b8OsPid pid = B8_OS_INVALID_PID;
+  const int ret = _b8OsThreadCreate(
     &pid,
     _b8OsCastU32( b8OsSysCallArgs[1] ), // void*  StackAddr
     (size_t)b8OsSysCallArgs[2],         // size_t StackSize
@@ -856,8 +858,9 @@ static  void _B8_OS_SYSCALL_THREAD_CREATE(void){
     b8OsSysCallArgs[6]                  // u32    IrqNo
   );
 
+  // On failure _b8OsThreadCreate() has already recorded the error.
   b8OsBridgeUsr2Svc* bridge = TcbGetBridge( _CurrentPid );
-  bridge->ret_pid = pid;
+  bridge->ret_pid = ( ret == B8_OS_OK ) ? pid : B8_OS_INVALID_PID;
   _b8OsGiveBridgeToUsr();
 }
 
@@ -870,8 +873,10 @@ static  void _B8_OS_SYSCALL_EXIT(void){
 }
 
 static  void _B8_OS_SYSCALL_SET_ERRNO(void){
-  const int errcode = b8OsSysCallArgs[1];
-  _b8OsSetError( errcode );
+  // The one place that writes the sticky errno directly (so 0 clears it).
+  const s32 errcode = (s32)b8OsSysCallArgs[1];   // -errno, or 0
+  KPANIC( errcode <= 0 , "errcode must be negative or zero" );
+  TcbGetBridge( _CurrentPid )->errcode = errcode;
   _b8OsGiveBridgeToUsr();
   _b8OsSwitchBackToUsr();
 }
@@ -882,6 +887,11 @@ static  void _B8_OS_SYSCALL_GET_ERRNO(void){
 }
 
 static  void _B8_OS_SYSCALL_SEM_INIT(void){
+  if( b8OsSysCallArgs[2] > SEM_VALUE_MAX ){
+    TcbGetBridge( _CurrentPid )->ret_sid = B8_OS_INVALID_SID;
+    _b8OsSetError(-EINVAL);
+    return;
+  }
   const b8OsSid sid = _b8OsAllocSemaphore( b8OsSysCallArgs[2] );
   b8OsBridgeUsr2Svc* bridge = TcbGetBridge( _CurrentPid );
   bridge->ret_sid = sid;
@@ -985,6 +995,9 @@ static  const B8_OS_SYSCALL_FUNC  _b8OsSysCallTbl[ B8_OS_SYSCALL_MAX ] = {
 
 // Called only from bootloader.s / __svc_dispatch:
 void  _b8OsSvcDispatch(void){
+  // Each syscall starts with a clean per-call result; the sticky errno
+  // (bridge->errcode) is left alone.
+  TcbGetBridge( _CurrentPid )->result = B8_OS_OK;
   _b8OsGiveBridgeToUsrByPid( _CurrentPid );
   const b8OsSysCallNum syscall = b8OsSysCallArgs[ 0 ];
   if( syscall >= B8_OS_SYSCALL_MAX ){

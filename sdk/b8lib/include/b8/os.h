@@ -195,15 +195,30 @@ typedef enum {
   ERREND
 } b8OsSysErrNo;
 
+/*
+  Per-thread block shared between a thread and the kernel. It lives at the top
+  of the thread's stack (the thread's SP starts just below it), so its size
+  must stay a multiple of 8 to keep the stack 8-byte aligned.
+
+  result vs errcode:
+    result  : outcome of the syscall that just returned to this thread.
+              The kernel resets it to 0 on every syscall entry, then writes
+              -errno if that call fails. User-side shims return based on it.
+    errcode : the thread's errno, stored negated (-errno). Sticky: it holds
+              the most recent error and is NOT cleared by a later successful
+              call. Only B8_OS_SYSCALL_SET_ERRNO (set_errno()) writes it
+              directly, which is how it can be reset to 0.
+*/
 typedef struct _b8OsBridgeUsr2Svc{
   u32       signature;
   b8OsPid   pid;
   b8OsPid   ret_pid;
   b8OsSid   ret_sid;
   int       ret_semcount;
+  s32       result;       // 0 or -errno of the last syscall (reset per syscall)
   u64       tv_sec;
   u32       tv_nsec;
-  s32       errcode;
+  s32       errcode;      // -errno, sticky (last error)
 } b8OsBridgeUsr2Svc;
 extern  b8OsBridgeUsr2Svc* b8OsGetBridge(void);
 

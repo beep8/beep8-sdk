@@ -3,7 +3,8 @@
 
 int b8TmrSetup( u32 tmr_ch , u32 cycval ){
   if( tmr_ch >= B8_TMR_NUM ){
-    return  set_errno( EINVAL );
+    set_errno( EINVAL );
+    return  -1;
   }
 
   int ret = b8SysSetupIrqWait( B8_IRQ_TMR0 + tmr_ch );
@@ -19,7 +20,8 @@ int b8TmrSetup( u32 tmr_ch , u32 cycval ){
 
 int b8TmrWait( u32 tmr_ch  ){
   if( tmr_ch >= B8_TMR_NUM ){
-    return  set_errno( EINVAL );
+    set_errno( EINVAL );
+    return  -1;
   }
 
   int ret = b8SysIrqWait( B8_IRQ_TMR0 + tmr_ch );

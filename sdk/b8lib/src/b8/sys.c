@@ -94,15 +94,7 @@ int b8SysIrqWait( u32 irq ){
 
   sem_t* sem = &(_sem_irq_sync[ irq ]);
 
-  int sval=0;
-  int ret = sem_getvalue(sem, &sval );
-  if( ret < 0 ){
-    set_errno( -ret );
-    return -1;
-  }
-  if( sval > 1 )  printf( "sval=%d\n" , sval );
-
-  return sem_wait( sem );
+  return sem_wait( sem );   // 0, or -1 with errno set
 }
 
 int b8SysIrqClearAndWait(u32 irq){
@@ -131,10 +123,7 @@ int   b8SysSetupIrqWait( u32 irq ){
   }
 
   int ret = sem_init( &_sem_irq_sync[ irq ] , 0, 0);
-  if( ret < 0 ){
-    set_errno( -ret );
-    return -1;
-  }
+  if( ret < 0 ) return -1;    // errno already set
 
   pthread_attr_t attr;
   pthread_attr_init(&attr);
@@ -147,7 +136,7 @@ int   b8SysSetupIrqWait( u32 irq ){
   } else { 
     ret = pthread_create( &_irq_thread[irq] , &attr, _b8SysIrqThread, &_sem_irq_sync[ irq ] );
   }
-  if( ret > 0 ){
+  if( ret != 0 ){             // pthread_create() returns the errno value
     set_errno( ret );
     return -1;
   }

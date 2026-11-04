@@ -14,6 +14,12 @@
  * - `sem_post`: Post (signal) an unnamed semaphore
  * - `sem_getvalue`: Get the current value of an unnamed semaphore
  * 
+ * Return values follow POSIX: each function returns 0 on success, or -1 on
+ * failure with the error number stored in errno (read it with get_errno(),
+ * see b8/errno.h) -- e.g. EINVAL for an invalid semaphore, EAGAIN from
+ * sem_trywait() when the count is 0, ETIMEDOUT from sem_timedwait().
+ * (pthread_* in pthread.h, by contrast, return the error number directly.)
+ * 
  * Note that named semaphores are not supported in this implementation. Functions 
  * related to named semaphores, such as `sem_open`, `sem_close`, and `sem_unlink`, 
  * are declared but not implemented and will return errors if used.
@@ -45,8 +51,8 @@ typedef struct _sem_t {
  * 
  * @param sem A pointer to the semaphore to initialize.
  * @param pshared A flag indicating whether the semaphore is shared between processes.
- * @param value The initial value of the semaphore.
- * @return 0 on success; -1 on error.
+ * @param value The initial value of the semaphore (at most SEM_VALUE_MAX).
+ * @return 0 on success; -1 on error (errno: EINVAL).
  */
 extern int sem_init(sem_t* sem, int pshared, unsigned int value);
 
@@ -71,8 +77,10 @@ extern int sem_wait(sem_t* sem);
  * by `__abstime` elapses.
  * 
  * @param sem A pointer to the semaphore to wait on.
- * @param __abstime A pointer to a `timespec` structure specifying the timeout.
- * @return 0 on success; -1 on error or timeout.
+ * @param __abstime A pointer to a `timespec` structure specifying the timeout, as an
+ *        absolute CLOCK_REALTIME time (e.g. clock_gettime(CLOCK_REALTIME) + delta).
+ * @return 0 on success; -1 on error or timeout (errno: ETIMEDOUT on timeout, EINVAL
+ *         if tv_nsec is out of range).
  */
 extern int sem_timedwait(sem_t* sem, const struct timespec* __abstime);
 
@@ -85,7 +93,7 @@ extern int sem_timedwait(sem_t* sem, const struct timespec* __abstime);
  * decrementing the semaphore.
  * 
  * @param sem A pointer to the semaphore to wait on.
- * @return 0 on success; -1 if the semaphore could not be locked immediately.
+ * @return 0 on success; -1 if the semaphore could not be locked immediately (errno: EAGAIN).
  */
 extern int sem_trywait(sem_t* sem);
 

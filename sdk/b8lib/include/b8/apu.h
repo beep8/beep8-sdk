@@ -184,7 +184,7 @@ extern u32 b8ApuGetNoteFreq(s16 keynum);
  * @brief Block until the next APU sync interrupt (@ref B8_IRQ_APUS).
  *
  * Requires that the sync IRQ has been enabled (done by @ref b8ApuReset).
- * @return 0 on success; a negative error code on failure.
+ * @return 0 on success; -1 on failure (errno is set, see b8/errno.h).
  */
 extern int b8ApuSyncWait(void);
 

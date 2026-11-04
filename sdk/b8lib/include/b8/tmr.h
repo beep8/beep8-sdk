@@ -44,7 +44,7 @@ extern  "C" {
  * 
  * @param tmr_ch The timer channel to set up.
  * @param cycval The cycle value for the timer.
- * @return 0 on success; an error code on failure.
+ * @return 0 on success; -1 on failure (errno is set, see b8/errno.h).
  */
 extern int b8TmrSetup(u32 tmr_ch, u32 cycval);
 
@@ -55,7 +55,7 @@ extern int b8TmrSetup(u32 tmr_ch, u32 cycval);
  * until the timer interrupt occurs.
  * 
  * @param tmr_ch The timer channel to wait for.
- * @return 0 on success; an error code on failure.
+ * @return 0 on success; -1 on failure (errno is set, see b8/errno.h).
  */
 extern int b8TmrWait(u32 tmr_ch);
 
