@@ -584,7 +584,7 @@ static  b8OsSid _b8OsAllocSemaphore(int value){
     ++_AccSemaphore;
     return sem->sid;
   }
-  _b8OsSetError(-EINVAL);
+  _b8OsSetError(-ENOSPC);   // all N_MAX_SEMAPHORE slots used (never reclaimed)
   return  B8_OS_INVALID_SID;
 }
 
@@ -684,6 +684,7 @@ static  int  _b8OsThreadCreate(
   tcb->start_routine = StartRoutine;
   tcb->arg = Arg;
   if( NULL == StackAddr){
+    // _b8OsStackAlloc() returns the TOP (one past the highest byte).
     StackAddr = _b8OsStackAlloc( StackSize );
     if( NULL == StackAddr ){
       // Give the TCB slot back: it was never linked into any list.
@@ -692,7 +693,17 @@ static  int  _b8OsThreadCreate(
       *ppid = B8_OS_INVALID_PID;
       return  _b8OsSetError(-ENOMEM);
     }
+  } else {
+    // pthread_attr_setstack() follows POSIX: StackAddr is the LOWEST address
+    // of a StackSize-byte buffer. The stack grows down from its top, which
+    // is rounded down to 8 bytes (AAPCS stack alignment).
+    Cast cast;
+    cast.data._p32 = StackAddr;
+    cast.data._u32 += (u32)StackSize;
+    cast.data._u32 &= ~(u32)7;
+    StackAddr = cast.data._p32;
   }
+  // The bridge occupies the top of the stack; SP starts right below it.
   StackAddr -= sizeof( b8OsBridgeUsr2Svc );
   tcb->stack_addr = StackAddr;
   tcb->stack_size = StackSize;

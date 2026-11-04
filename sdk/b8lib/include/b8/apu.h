@@ -175,7 +175,8 @@ extern u32 b8ApuHzToFreq(u32 hz);
  * Key numbers are one-per-semitone with @ref B8_APU_KEY_A0 = A0 (27.5 Hz) and
  * @ref B8_APU_KEY_A4 = A4 (440 Hz).
  *
- * @param keynum Key number (may be 0 or larger; the practical range is ~0..87).
+ * @param keynum Key number (the practical range is ~0..87). Values below 0 are
+ *        clamped to 0 (A0) and values above 239 to 239.
  * @return The value to write to @ref B8_APU_FREQ.
  */
 extern u32 b8ApuGetNoteFreq(s16 keynum);

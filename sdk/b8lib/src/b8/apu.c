@@ -84,6 +84,11 @@ u32 b8ApuGetNoteFreq( s16 keynum ){
     38447, 40719, 43166, 45700, 48409, 51292,
     54351, 57584, 60992, 64662, 68506, 72613
   };
+  /* Clamp: a negative key would make keynum % 12 negative and index
+     tonetbl[] out of range; above 239 the octave shift below would
+     overflow u32 (72613 << 15 still fits, << 16 does not). */
+  if( keynum < 0 )   keynum = 0;
+  if( keynum > 239 ) keynum = 239;
   const s16 base_octave = B8_APU_KEY_A4 / 12;  /* = 4 */
   const s16 octave = keynum / 12;
   const s16 mod    = keynum % 12;

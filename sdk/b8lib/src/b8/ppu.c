@@ -132,6 +132,7 @@ b8PpuScissor* b8PpuScissorAllocZPB( b8PpuCmd* cmd_ , u32 otz_ ){
 b8PpuBg* b8PpuBgAlloc( b8PpuCmd* cmd_ ){
   b8PpuBg* pp = (b8PpuBg*)cmd_->sp;
   cmd_->sp = (u32*)(pp+1);
+  CHKOVL();
   pp->code = B8_PPU_CMD_BG;
   pp->vwrap = pp->uwrap = B8_PPU_BG_WRAP_CLAMP;
   return pp;
