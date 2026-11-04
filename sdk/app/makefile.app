@@ -85,7 +85,7 @@ INCLUDES += $(B8HELPER_INC)
 include	$(B8LIB_TOP)/makefile.top
 
 LIBDIR=
-LIBS += -lnosys -lm
+LIBS += -lm
 
 # Static archives resolve left to right, so b8helper -- which calls into b8lib --
 # must be listed FIRST: an object pulled out of libb8helper.a can only satisfy its

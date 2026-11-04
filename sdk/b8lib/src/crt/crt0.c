@@ -433,8 +433,14 @@ int fs_register_driver(
   mode_t mode,
   void* priv
 ){
-  int id_driver = _id_driver++;
-  _fs_set_driver( id_driver, path, fops, mode, priv );
+  if( _id_driver >= N_MAX_FS_DRIVER ){
+    set_errno( ENOSYS );
+    return -1;
+  }
+  const int id_driver = _id_driver;
+  const int ret = _fs_set_driver( id_driver, path, fops, mode, priv );
+  if( ret < 0 ) return ret;
+  ++_id_driver;
   return 0;
 }
 
@@ -499,12 +505,7 @@ static  ssize_t stdin_read(File* filep, char* buffer, size_t buflen){
     }
   }
 
-  if( 0 == up ){
-    buffer[0] = EOF;
-    return 1;
-  }
-
-  return up;
+  return up;  // 0 == no input (EOF per read() convention)
 }
 
 static const file_operations stdin_fops =
@@ -667,6 +668,11 @@ int _open_r(struct _reent *r, const char *buf, int flags, int mode) {
       return -1;
     }
 
+    if( pfile->used ){
+      set_errno( EBUSY );  // same path is already open
+      return -1;
+    }
+
     pfile->f_priv = 0;
     pfile->d_priv = driver->_priv;
     pfile->used   = 1;
@@ -675,12 +681,15 @@ int _open_r(struct _reent *r, const char *buf, int flags, int mode) {
     if( driver->_fops->open ){
       int ret = (*driver->_fops->open)(pfile);
       if( ret < 0 ){
+        pfile->used   = 0;
+        pfile->f_priv = 0;
         set_errno( -ret );
         return -1;
       }
     }
     return fd;
   }
+  set_errno( ENOENT );
   return -1;
 }
 
