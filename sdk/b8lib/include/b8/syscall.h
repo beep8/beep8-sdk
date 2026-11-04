@@ -7,6 +7,12 @@
  * getting and setting clock time, as well as for suspending execution for a specified 
  * duration.
  * 
+ * Clocks:
+ * - `CLOCK_REALTIME`: Wall-clock time (UNIX epoch), taken from the host (browser)
+ *   clock at boot with millisecond precision and advanced by the CPU cycle counter
+ *   from then on, i.e. boot time + CLOCK_MONOTONIC. sem_timedwait() deadlines and
+ *   newlib's time() / gettimeofday() use this same clock.
+ *
  * Macros provided:
  * - `CLOCK_REALTIME_COARSE`: Alias for `CLOCK_REALTIME`
  * - `CLOCK_MONOTONIC`: Monotonic clock, which cannot be set and represents monotonic time since some unspecified starting point
