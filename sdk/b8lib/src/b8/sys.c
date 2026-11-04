@@ -67,6 +67,15 @@ static  u32       _irq_use_map = 0x00000000;
 static  sem_t     _sem_irq_sync[ B8_IRQ_NUM_OF_INTERRUPTS ] = {0};
 static  pthread_t _irq_thread  [ B8_IRQ_NUM_OF_INTERRUPTS ] = {0};
 
+/*
+  One of these per IRQ set up with b8SysSetupIrqWait(). It is a SCHED_IRQ
+  thread, so pthread_yield() blocks it until its IRQ fires. If the IRQ fires
+  while this thread is still between pthread_yield() calls (e.g. its
+  sem_post() handed the CPU straight to the waiter), the kernel keeps it as
+  pending and the next pthread_yield() returns immediately, so the event is
+  delivered late instead of being lost (several arrivals in that window
+  coalesce into one).
+*/
 static  void* _b8SysIrqThread( void* arg ){
   sem_t* sem_irq = (sem_t*)arg;
   while(1){

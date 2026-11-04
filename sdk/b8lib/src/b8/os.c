@@ -215,6 +215,12 @@ static  b8OsUsec    _AccumelatedTime;
 static  u64         _UsPerCpuCycleFixed8;
 static  u16         _IrqTimer;
 static  u16         _IrqDispatched;
+// Bit n is set when IRQ n arrived while no thread was blocked waiting for it
+// (its IRQ thread was still busy handing the previous one on). The next
+// pthread_yield() of that IRQ thread consumes the bit and returns at once
+// instead of blocking, so the interrupt is delivered late rather than lost.
+// Repeated arrivals while pending coalesce into one.
+static  u32         _IrqPending;
 static  u64         _CycCnt;
 static  u64         _UnixEpochTimeMilliseconds;
 static  u64         _UnixEpochTimeCycles;
@@ -766,6 +772,7 @@ int  b8OsReset( b8OsConfig* cfg_ ){
   _ZombieTasksList = NewList( N_MAX_THREAD );
 
   _AccumelatedTime = 0;
+  _IrqPending = 0;
   ret = cfg_->ArchDriverOnStartCycleCnt();
   if( ret < 0 ) return ret;
 
@@ -1042,22 +1049,6 @@ static  b8OsPid _b8OsPickupThreadYield( void ){
   return  B8_OS_INVALID_PID;
 }
 
-static  b8OsPid _b8OsPickupThreadWaitingForTimer( void ){
-  Node* it;
-  for(
-    it =  ListBegin( _WaitingTasksList ) ;
-    it != ListEnd( _WaitingTasksList )   ;
-    it =  it->_next
-  ){
-    Tcb* tcb = _b8OsGetTcb( it->pid );
-    KPANIC(tcb,"not found");
-    if( tcb->waiting_for != TWF_TIMER ) continue;
-    if( _AccumelatedTime < tcb->wake_up_time ) continue;
-    return it->pid;
-  }
-  return  B8_OS_INVALID_PID;
-}
-
 static  b8OsPid _b8OsPickupThreadWaitingForSemaphore( b8OsSid sid ){
   Node* it;
   for(
@@ -1070,22 +1061,6 @@ static  b8OsPid _b8OsPickupThreadWaitingForSemaphore( b8OsSid sid ){
     if( tcb->waiting_for != TWF_SEMAPHORE ) continue;
     if( tcb->sid_wait != sid )  continue;
     tcb->sid_wait = B8_OS_INVALID_SID;
-    return it->pid;
-  }
-  return  B8_OS_INVALID_PID;
-}
-
-static  b8OsPid _b8OsPickupThreadWaitingForSemaphoreTimeOut( void ){
-  Node* it;
-  for(
-    it =  ListBegin( _WaitingTasksList ) ;
-    it != ListEnd( _WaitingTasksList )   ;
-    it =  it->_next
-  ){
-    Tcb* tcb = _b8OsGetTcb( it->pid );
-    KPANIC(tcb,"not found");
-    if( tcb->waiting_for != TWF_SEMAPHORE ) continue;
-    if( _UnixEpochTimeMicroseconds + _AccumelatedTime < tcb->wake_up_time )  continue;
     return it->pid;
   }
   return  B8_OS_INVALID_PID;
@@ -1129,7 +1104,8 @@ static  void  _b8OsSwitchPidAndBackToUsr( b8OsPid pid_pickup ){
   // It won't get here
 }
 
-static  void  _b8OsAwakePid( b8OsPid pid ){
+// Move `pid` from the waiting list to the back of the ready list.
+static  void  _b8OsMakeReady( b8OsPid pid ){
   Tcb* tcb_wakeup = _b8OsGetTcb( pid );
   KPANIC( tcb_wakeup , "invalid tcb_wakeup" );
   tcb_wakeup->waiting_for = TWF_NOTHING;
@@ -1138,9 +1114,51 @@ static  void  _b8OsAwakePid( b8OsPid pid ){
   ListErase( _ReadyTasksList   , pid );
 
   ListPushBack( _ReadyTasksList , pid );
+}
 
+static  void  _b8OsAwakePid( b8OsPid pid ){
+  _b8OsMakeReady( pid );
   _b8OsSwitchPidAndBackToUsr( pid );
   // It won't get here.
+}
+
+/*
+  Timer tick: make ready EVERY thread whose usleep()/sleep() or
+  sem_timedwait() deadline has passed -- not just the first one found, so
+  threads due at the same tick all wake on that tick. Returns the first
+  thread woken (the caller switches to it), or B8_OS_INVALID_PID.
+*/
+static  b8OsPid _b8OsWakeUpExpiredThreads( void ){
+  b8OsPid pid_first = B8_OS_INVALID_PID;
+  Node* it = ListBegin( _WaitingTasksList );
+  while( it != ListEnd( _WaitingTasksList ) ){
+    Node* const next = it->_next;   // _b8OsMakeReady() unlinks `it`
+    const b8OsPid pid = it->pid;
+    it = next;
+    Tcb* tcb = _b8OsGetTcb( pid );
+    KPANIC(tcb,"not found");
+
+    u8 expired = 0;
+    if( tcb->waiting_for == TWF_SEMAPHORE ){
+      if( _UnixEpochTimeMicroseconds + _AccumelatedTime >= tcb->wake_up_time ){
+        // sem_timedwait() timed out: give back the count it reserved.
+        Semaphore* sem = _b8OsGetSemaphore( tcb->sid_wait );
+        KPANIC( sem , "invalid sid_wait" );
+        sem->semcount++;
+        tcb->sid_wait = B8_OS_INVALID_SID;
+        _b8OsSetErrorInBridge( -ETIMEDOUT , pid );
+        expired = 1;
+      }
+    } else if( tcb->waiting_for == TWF_TIMER ){
+      if( _AccumelatedTime >= tcb->wake_up_time ) expired = 1;
+    }
+
+    if( expired ){
+      _b8OsMakeReady( pid );
+      if( pid_first == B8_OS_INVALID_PID ) pid_first = pid;
+    }
+  }
+  return pid_first;
 }
 
 static  void  _b8OsProcessScheduler(ReqSchedule* rs){
@@ -1165,35 +1183,18 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
       _b8OsAwakePid( pid_pickup );
       // It won't get here
     }
+    // Nobody is blocked on it right now (its IRQ thread has not got back to
+    // pthread_yield() yet). Remember it instead of dropping it.
+    if( _IrqDispatched < B8_IRQ_NUM_OF_INTERRUPTS ){
+      _IrqPending |= ( 1u << _IrqDispatched );
+    }
   }
 
   if( rs->req & REQ_SCHEDULE_REGULAR ){
-    // Check if there is any pid waiting for semaphore.
-    {
-      b8OsPid pid_pickup = _b8OsPickupThreadWaitingForSemaphoreTimeOut();
-      if( pid_pickup != B8_OS_INVALID_PID ){
-        Tcb* tcb = _b8OsGetTcb( pid_pickup );
-        KPANIC( tcb , "invalid tcb" );
-
-        Semaphore* sem = _b8OsGetSemaphore( tcb->sid_wait );
-        sem->semcount++;
-        tcb->sid_wait = B8_OS_INVALID_SID;
-
-        _b8OsSetErrorInBridge( -ETIMEDOUT , pid_pickup );
-        _b8OsGiveBridgeToUsrByPid( pid_pickup );
-
-        _b8OsAwakePid( pid_pickup );
-        // It won't get here
-      }
-    }
-
-    // Check if there is any pid waiting for timer.
-    {
-      b8OsPid pid_pickup = _b8OsPickupThreadWaitingForTimer();
-      if( pid_pickup != B8_OS_INVALID_PID ){
-        _b8OsAwakePid( pid_pickup );
-        // It won't get here
-      }
+    const b8OsPid pid_pickup = _b8OsWakeUpExpiredThreads();
+    if( pid_pickup != B8_OS_INVALID_PID ){
+      _b8OsSwitchPidAndBackToUsr( pid_pickup );
+      // It won't get here
     }
   }
 
@@ -1202,10 +1203,19 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
 
   // yield
   } else if( rs->req & REQ_SCHEDULE_YIELD ){
-    _b8OsWaitCurrentPid(
-      _b8OsGetTcb( _CurrentPid )->irq == B8_OS_NOT_USING_IRQ ?
-      TWF_YIELD : TWF_IRQ
-    );
+    if( tcb_cur->irq == B8_OS_NOT_USING_IRQ ){
+      _b8OsWaitCurrentPid( TWF_YIELD );
+    } else {
+      // IRQ thread: if its IRQ already arrived while it was busy, consume
+      // that and return to it at once rather than waiting for the next one.
+      const u32 bit = 1u << tcb_cur->irq;   // irq < 32: checked by _b8OsIrqAttach
+      if( _IrqPending & bit ){
+        _IrqPending &= ~bit;
+        _b8OsSwitchPidAndBackToUsr( _CurrentPid );
+        // It won't get here
+      }
+      _b8OsWaitCurrentPid( TWF_IRQ );
+    }
 
   } else if( rs->req & REQ_SCHEDULE_YIELD_TIME ){
     Tcb* tcb_yield = _b8OsWaitCurrentPid( TWF_TIMER );
