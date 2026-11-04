@@ -5,8 +5,8 @@
 #include <string.h>
 #include <stdlib.h>
 
-// Production cloudsave server. The dbg server is :9086.
-#define CS_BASE "https://beep8.org:8086"
+// Logical URL; the host bridge (vhttp.js) resolves it to :8086 (prod) or :9086 (dbg mirror).
+#define CS_BASE "beep8://cloudsave"
 
 // Stay well under the 8KB SCI FIFO that carries both the request URL and the
 // response body, in both directions (see js.b8/Sci.js: FIFO length = 8*1024).

@@ -5,8 +5,8 @@
 #include <string.h>
 #include <stdlib.h>
 
-// Production score server. The dbg server is :9083.
-#define LB_BASE "https://beep8.org:8083"
+// Logical URL; the host bridge (vhttp.js) resolves it to :8083 (prod) or :9083 (dbg mirror).
+#define LB_BASE "beep8://score"
 
 static int http_get( const char* url, char* buf, int buflen ){
   http::Reset();                       // idempotent: register /http on first use

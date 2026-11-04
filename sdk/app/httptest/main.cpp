@@ -25,8 +25,8 @@ enum EnOtz {
 static  u32   _ot[ MAX_OTZ ];
 static  u32   _ot_prev[ MAX_OTZ ];
 
-// dbg score server (prod would be :8083). 9083 must be reachable from the browser.
-static const char* HTTP_URL = "https://beep8.org:9083/score?game=1d-pacman";
+// Logical URL: vhttp.js resolves beep8://score to :8083 (prod) or :9083 (dbg mirror).
+static const char* HTTP_URL = "beep8://score/score?game=1d-pacman";
 
 int main(int argc,char* argv[]){
   (void)argc; (void)argv;
