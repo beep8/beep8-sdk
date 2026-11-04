@@ -17,6 +17,15 @@
  *   fclose(fp);
  * @endcode
  *
+ * Logical host names: a URL of the form `beep8://<service>/<path>` is resolved by
+ * the host bridge (vhttp.js) to the real `https://beep8.org:<port>/<path>`, so one
+ * ROM works on both the production player and the .dbg mirror:
+ *   - beep8://score/...      -> :8083 (prod) / :9083 (dbg)    leaderboard server
+ *   - beep8://cloudsave/...  -> :8086 (prod) / :9086 (dbg)    cloudsave server
+ * dbg is chosen when the player page itself is served from port 9443; every
+ * other origin (including localhost) uses the production ports. Plain https://
+ * URLs are passed through unchanged.
+ *
  * GET only for now; the response body is returned verbatim. HTTP status and
  * headers are intentionally not exposed (signal ok/reason in the JSON body);
  * a hard transport failure surfaces as fopen()==NULL or a zero-length read.

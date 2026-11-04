@@ -18,7 +18,16 @@ using namespace std;
 #define HTTP_RES_EOF  (0xff)
 #define SIG_DRV       (0x48545450) // 'HTTP'
 #define POLL_USEC     (1000)       // yield granularity while waiting for the host
-#define TIMEOUT_SPINS (8000)       // give up if no byte arrives (host absent/down)
+#define TIMEOUT_MS    (8000)       // give up if no byte arrives (host absent/down): real ms
+#define DRAIN_MS      (2000)       // close(): max real ms spent draining an unread response
+
+// Real-time clock in ms. usleep() sleeps to the next OS tick (100Hz), so counting
+// spins would stretch the timeout ~10x; measure with the monotonic clock instead.
+static  u32 now_ms(){
+  struct timespec ts;
+  clock_gettime( CLOCK_MONOTONIC, &ts );
+  return (u32)( ts.tv_sec * 1000 + ts.tv_nsec / 1000000 );
+}
 
 struct DriverWork {
   u32   _sig  = SIG_DRV;
@@ -58,7 +67,7 @@ static  ssize_t http_read( File* filep, char* buffer, size_t buflen ){
   if( pw->_eof ) return 0;
 
   size_t got   = 0;
-  int    spins = 0;
+  u32    t0    = now_ms();
   while( got < buflen ){
     while( got < buflen && B8_FIFO_SCI_RX_LEN( SCI_CH_HTTP ) > 0 ){
       u8 b = B8_FIFO_SCI_RX( SCI_CH_HTTP );
@@ -66,7 +75,7 @@ static  ssize_t http_read( File* filep, char* buffer, size_t buflen ){
       buffer[ got++ ] = (char)b;
     }
     if( got > 0 ) break;              // return what we have; stdio calls us again
-    if( ++spins > TIMEOUT_SPINS ){ pw->_eof = true; break; }  // host absent/down
+    if( (u32)( now_ms() - t0 ) > TIMEOUT_MS ){ pw->_eof = true; break; }  // host absent/down
     usleep( POLL_USEC );              // yield: let the frame complete + host fetch
   }
   return (ssize_t)got;
@@ -78,7 +87,8 @@ static  int     http_close( File* filep ){
 
   // Drain to EOF so a partially-read response doesn't poison the next request.
   if( pw->_sent && !pw->_eof ){
-    for( int guard = 0 ; guard < 2000 && !pw->_eof ; ++guard ){
+    u32 t0 = now_ms();
+    while( !pw->_eof && (u32)( now_ms() - t0 ) < DRAIN_MS ){
       while( B8_FIFO_SCI_RX_LEN( SCI_CH_HTTP ) > 0 ){
         if( B8_FIFO_SCI_RX( SCI_CH_HTTP ) == HTTP_RES_EOF ){ pw->_eof = true; break; }
       }
