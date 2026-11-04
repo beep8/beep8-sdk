@@ -20,6 +20,18 @@
  * sem_trywait() when the count is 0, ETIMEDOUT from sem_timedwait().
  * (pthread_* in pthread.h, by contrast, return the error number directly.)
  * 
+ * Resource limits -- semaphores are never reclaimed:
+ *   - At most 64 semaphores can be created over the whole run of the ROM.
+ *     The system uses several of them: the heap lock, the touch-input buffer
+ *     lock, one per IRQ set up with b8SysSetupIrqWait() (always UNDF and
+ *     VBLK, plus APUS / timers when used) and the ones inside sound.h.
+ *   - sem_destroy() is not implemented (it fails with ENOSYS) and a
+ *     semaphore's slot is never freed, so every sem_init() consumes one for
+ *     good. When none are left, sem_init() fails (returns -1).
+ *   Create semaphores once (e.g. as statics initialised at start-up). Never
+ *   sem_init() per object, per request or per frame, and never call
+ *   sem_init() again on a semaphore that is already initialised.
+ * 
  * Note that named semaphores are not supported in this implementation. Functions 
  * related to named semaphores, such as `sem_open`, `sem_close`, and `sem_unlink`, 
  * are declared but not implemented and will return errors if used.
