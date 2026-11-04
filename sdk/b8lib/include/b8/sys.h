@@ -104,6 +104,12 @@ extern int b8SysSetupIrqWait(u32 irq);
  * pending IRQ events that occurred before this call. If you need to discard
  * pending events before waiting, see @see b8SysIrqClearAndWait.
  *
+ * Each IRQ occurrence is posted to a per-IRQ semaphore by a helper thread.
+ * An occurrence that arrives while that helper is still busy with the
+ * previous one is not dropped: the kernel marks it pending and the helper
+ * posts it as soon as it gets back to waiting. Occurrences that pile up in
+ * that window coalesce into one.
+ *
  * @param irq The IRQ number to wait for.
  * @return 0 on success; -1 on failure (errno is set accordingly).
  * @see b8SysIrqClearAndWait
@@ -116,6 +122,12 @@ extern int b8SysIrqWait(u32 irq);
  * This function drains any pending sem_post backlog for the specified IRQ,
  * then waits for the next IRQ event. Use this API when you want to ensure
  * that only the next interrupt will cause the wait to return.
+ *
+ * @note An IRQ that fired while the per-IRQ helper thread was still busy
+ * delivering the previous one is held by the kernel and posted as soon as
+ * that thread runs again (see b8SysIrqWait()). If that happens to fall right
+ * after the drain, the wait can return for an IRQ that fired shortly before
+ * this call.
  *
  * @param irq The IRQ number to clear and wait for.
  * @return 0 on success; -1 on failure (errno is set to EINVAL if irq is invalid).
