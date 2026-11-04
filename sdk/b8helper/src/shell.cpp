@@ -80,7 +80,10 @@ void  CShellObj::Prompt(){
 }
 
 void  CShellObj::vOnStep(){
-    int kcode = getchar();
+  // stdin_read() returns 0 when the keyboard FIFO is empty, which newlib
+  // records as a sticky EOF on stdin. Clear it so the next frame polls again.
+  clearerr( stdin );
+  int kcode = getchar();
   if( EOF  != kcode ){
     Input( kcode );
   }

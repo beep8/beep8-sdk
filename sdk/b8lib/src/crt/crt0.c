@@ -505,7 +505,10 @@ static  ssize_t stdin_read(File* filep, char* buffer, size_t buflen){
     }
   }
 
-  return up;  // 0 == no input (EOF per read() convention)
+  // 0 == no input (EOF per read() convention). newlib then sets the EOF
+  // flag on stdin, so a per-frame poller must clearerr(stdin) before the
+  // next getchar() (see b8helper shell.cpp).
+  return up;
 }
 
 static const file_operations stdin_fops =

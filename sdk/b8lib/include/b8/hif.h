@@ -156,11 +156,8 @@ typedef struct _b8HifEvents {
  * It safely copies the events from the internal buffer to the user-provided buffer.
  *
  * @param result A pointer to a `b8HifEvents` structure where the events will be stored.
- * @return 0 on success; -1 on failure (errno is set, see b8/errno.h).
- *
- * @retval 0       Success.
- * @retval -EINVAL Invalid argument (e.g., `result` is NULL).
- * @retval Other   Error codes as returned by semaphore functions.
+ * @return 0 on success; -1 on failure with errno set (EINVAL when `result`
+ *         is NULL, otherwise whatever the semaphore functions set).
  *
  * @note The function is thread-safe and ensures that the events are copied atomically.
  */
