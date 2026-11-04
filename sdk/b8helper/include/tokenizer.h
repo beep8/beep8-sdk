@@ -28,6 +28,7 @@
  *  @author Your Name
  *  @date 2024
  */
+#pragma once
 #include <cstr.h>
 #include <vector>
 #include <map>

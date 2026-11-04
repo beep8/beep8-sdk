@@ -29,45 +29,6 @@ static  bool  _is_colliding( const Rect& rc1, const Rect& rc2);
 static  Xorshift32 xors;
 
 
-// TODO: remove tester
-static  void test_esc(FILE *fp) {
-return;
-  static int tt=0;
-  pico8::sprint(11, tt, RED, "Red(x=50 y=%d)\n",tt);
-  pico8::sprint(tt, 50, BLUE, "Blue(x=%d, y=50)\n",tt);
-  ++tt;
-  return;
-   
-  fprintf( fp, "\e[%d;%dH",32,22);
-  fprintf(fp, "\e[0mreset\n");
-
-  static int cnt = 0;
-  ++cnt;
-  //if( cnt > 45) return;
-
-  fprintf(fp, "\e[1;37;41mA_WHITE / A_RED\n");    // 白い文字、赤い背景
-  fprintf(fp, "\e[1;30;47mA_BLACK / A_WHITE\n");  // 黒い文字、白い背景
-  fprintf(fp, "\e[1;31;40mA_RED / A_BLACK\n");    // 赤い文字、黒い背景
-  fprintf(fp, "\e[1;32;44mA_GREEN / A_BLUE\n");   // 緑の文字、青い背景
-  fprintf(fp, "\e[1;33;45mA_YELLOW / A_MAGENTA\n"); // 黄色の文字、マゼンタ背景
-  fprintf(fp, "\e[1;34;43mA_BLUE / A_YELLOW\n");  // 青い文字、黄色の背景
-  fprintf(fp, "\e[1;35;42mA_MAGENTA / A_GREEN\n"); // マゼンタ文字、緑の背景
-  fprintf(fp, "\e[1;36;46mA_CYAN / A_CYAN\n");    // シアンの文字、シアンの背景
-  fprintf(fp, "\e[1;90;41mA_BRIGHT_BLACK / A_RED\n"); // 明るい黒文字、赤背景
-  fprintf(fp, "\e[1;97;100mA_BRIGHT_WHITE / A_BRIGHT_BLACK\n"); // 明るい白文字、明るい黒背景
-
-  // 前景色と背景色の組み合わせを短縮表記でテスト
-  fprintf(fp, "\e[57;72mWhite/Purple\n"); // 前景: White, 背景: Dark Purple
-  fprintf(fp, "\e[59;73mOrange/Green\n"); // 前景: Orange, 背景: Dark Green
-  fprintf(fp, "\e[60;74mYellow/Brown\n"); // 前景: Yellow, 背景: Brown
-  fprintf(fp, "\e[61;75mGreen/DarkGrey\n"); // 前景: Green, 背景: Dark Grey
-  fprintf(fp, "\e[62;76mBlue/LightGrey\n"); // 前景: Blue, 背景: Light Grey
-  fprintf(fp, "\e[63;77mLavender/White\n"); // 前景: Lavender, 背景: White
-  fprintf(fp, "\e[64;78mPink/Red\n"); // 前景: Pink, 背景: Red
-  fprintf(fp, "\e[65;79mPeach/Orange\n"); // 前景: Light Peach, 背景: Orange
-  fprintf(fp, "\e[50;71mBlack/Blue\n"); // 前景: Black, 背景: Dark Blue
-  fprintf(fp, "\e[51;70mDarkBlue/Black\n"); // 前景: Dark Blue, 背景: Black
-}
 
 }
 
@@ -468,8 +429,6 @@ void  Pico8::run(){
       epc._otz = OTZ_BG_TEXT;
       bgprint::Export(_fp_bgprint, epc);
     }
-
-    test_esc( _fp_sprprint );
 
     _during_draw = false;
     if( has_error() ) break;
@@ -1341,106 +1300,5 @@ Color sget(u8 x, u8 y , u8 bank ){
   const u8 dot = *( pix + ((y<<6)+(x>>1)) );
   return x&1 ? static_cast< Color >( dot&0xf ) : static_cast< Color >( dot>>4 );
 }
-struct LargeStruct {
-  int data[256];
-  int x=100;
-};
-
-// TODO: remove tester
-class Tester{
-  public:
-    Tester(){
-      for ( int i = 0 ; i < 100 ; ++i) {
-        static  const int tbl[] = {10, 20, 30, 40, 50};
-        int val = rndt(tbl);
-        WATCH( val );
-      }
-
-      for ( int i = 0 ; i < 100 ; ++i) {
-        static  const LargeStruct tbl[] ={
-          LargeStruct{.x=1},
-          LargeStruct{.x=2},
-          LargeStruct{.x=3}
-        };
-        const LargeStruct& ls = rndt(tbl);
-        WATCH( ls.x );
-      }
-
-      assert(mid(fx8(1), fx8(2), fx8(3)) == fx8(2));
-      assert(mid(fx8(3), fx8(2), fx8(1)) == fx8(2));
-      assert(mid(fx8(1), fx8(3), fx8(2)) == fx8(2));
-
-      assert(mid(fx8(2), fx8(2), fx8(3)) == fx8(2));
-      assert(mid(fx8(3), fx8(3), fx8(2)) == fx8(3));
-      assert(mid(fx8(1), fx8(2), fx8(2)) == fx8(2));
-
-      assert(mid(fx8(5), fx8(5), fx8(5)) == fx8(5));
-
-      assert(mid(fx8(-1), fx8(0), fx8(1)) == fx8(0));
-      assert(mid(fx8(-3), fx8(-2), fx8(-1)) == fx8(-2));
-      assert(mid(fx8(-1), fx8(-2), fx8(0)) == fx8(-1));
-
-      assert(mid(fx8(1.1), fx8(2.2), fx8(3.3)) == fx8(2.2));
-      assert(mid(fx8(3.3), fx8(1.1), fx8(2.2)) == fx8(2.2));
-
-      assert(sgn(fx8(5)) == fx8(1));
-      assert(sgn(fx8(0.5)) == fx8(1));
-
-      assert(sgn(fx8(0)) == fx8(1));
-
-      assert(sgn(fx8(-3)) == fx8(-1));
-      assert(sgn(fx8(-0.7)) == fx8(-1));
-
-      assert(sqrt(fx8(4)) == fx8(2));
-      assert(sqrt(fx8(9)) == fx8(3));
-      assert(sqrt(fx8(2.25)) == fx8(1.50));
-
-      assert(sqrt(fx8(0)) == fx8(0));
-
-      assert(sqrt(fx8(-1)) == fx8(0));
-      assert(sqrt(fx8(-2.25)) == fx8(0));
-
-      assert(cel(fx8(2.1)) == fx8(3));
-      assert(cel(fx8(2.9)) == fx8(3));
-      assert(cel(fx8(0.5)) == fx8(1));
-
-      assert(cel(fx8(-2.1)) == fx8(-2));
-      assert(cel(fx8(-2.9)) == fx8(-2));
-      assert(cel(fx8(-0.5)) == fx8(0));
-
-      assert(cel(fx8(3)) == fx8(3));
-      assert(cel(fx8(-4)) == fx8(-4));
-      assert(cel(fx8(0)) == fx8(0));
-
-      srand(42);
-
-      fx8 max_val = fx8(10);
-      for (int i = 0; i < 100; ++i) {
-          fx8 result = rndi(max_val);
-          assert(result >= fx8(0));
-          assert(result < max_val);
-      }
-
-      fx8 min_val = fx8(1.5);
-      max_val = fx8(5.75);
-      for (int i = 0; i < 100; ++i) {
-          fx8 result = rndf(min_val, max_val);
-          assert(result >= min_val);
-          assert(result <= max_val);
-      }
-
-      srand(42);
-      fx8 result1 = rndi(max_val);
-      fx8 result2 = rndi(max_val);
-
-      srand(42);
-      fx8 expected1 = rndi(max_val);
-      fx8 expected2 = rndi(max_val);
-
-      assert(result1 == expected1);
-      assert(result2 == expected2);
-    }
-};
-//static  Tester  _tester;
 
 } // namespace pico8

@@ -501,6 +501,7 @@ struct WorkDec {
   u8   _dec_data[ N_MAX ];
 
   u16 NewBranch(){
+    if( _gen_idx_branch >= N_MAX ) return IDX_NIL;  // corrupt input: table overflow
     const u16 idx = _gen_idx_branch++;
     _left    [ idx ] =
     _right   [ idx ] = IDX_NIL;
@@ -568,6 +569,10 @@ CHuffmanDecoder::DecodeResult  CHuffmanDecoder::Decode(){
       u16* idx = (0==((_huffman_code>>nc)&1)) ? &left[ idx_cur ] : &right[ idx_cur ];
       if( IDX_NIL == *idx ){
         idx_cur = work->NewBranch();
+        if( IDX_NIL == idx_cur ){
+          delete work;
+          return CHuffmanDecoder::DECODE_INVALID_DATA;
+        }
         *idx = idx_cur;
       } else {
         idx_cur = *idx;
@@ -600,6 +605,10 @@ CHuffmanDecoder::DecodeResult  CHuffmanDecoder::Decode(){
       idx_cur = idx_root;
     } else {
       idx_cur = (0 == sb.PopBits()) ? work->_left[ idx_cur ] : work->_right[ idx_cur ];
+      if( IDX_NIL == idx_cur ){  // walked off the tree: corrupt input
+        delete work;
+        return CHuffmanDecoder::DECODE_INVALID_DATA;
+      }
     }
   }
   delete work;

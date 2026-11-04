@@ -1,5 +1,5 @@
-#include <b8/ppu.h>
 #pragma once
+#include <b8/ppu.h>
 /**
  * @namespace sprprint
  * @brief This namespace contains functions and structures for managing sprite printing and positioning using the BEEP-8 PPU.

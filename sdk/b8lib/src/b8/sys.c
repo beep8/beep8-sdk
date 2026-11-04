@@ -42,15 +42,15 @@ void  b8SysPutNum( s32 data ){
 
   if( data < 0 ){
     b8SysPuts( "-" );
-    data = -data;
   }
 
+  u32 udata = ( data < 0 ) ? (u32)0 - (u32)data : (u32)data;  // safe for INT_MIN
   char buff[16];
   buff[15] = 0x00;
   u8 up = 14;
-  while( data > 0){
-    buff[ up-- ] = '0' + (data%10);
-    data /= 10;
+  while( udata > 0){
+    buff[ up-- ] = '0' + (udata%10);
+    udata /= 10;
   }
   b8SysPuts( &buff[up+1] );
 }
