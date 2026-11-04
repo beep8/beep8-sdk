@@ -32,6 +32,13 @@ CObj::CObj(){
 }
 
 CObj::~CObj(){
+  // Safe for a direct `delete` too: unregister so CObjHolder_Reset() never
+  // double-deletes, and release the handle if it is still alive.
+  _list_all_cobj[ _id_cobj & (N_COBJ_LIST-1) ].remove( this );
+  if( _hObj != HANDLE_NULL && Handle_IsAlive( _hObj ) ){
+    Handle_Remove( _hObj );
+  }
+  _hObj = HANDLE_NULL;
 }
 
 void  CObjHolder_Reset(){
@@ -43,12 +50,10 @@ void  CObjHolder_Reset(){
   }
 
   for( ii=0 ; ii < N_COBJ_LIST ; ++ii ){
-    list< CObj* >::iterator it = _list_all_cobj[ ii ].begin();
-    while( it != _list_all_cobj[ ii ].end() ){
-      delete *it;
-      ++it;
+    // ~CObj() unlinks itself from the list, so always take the front.
+    while( !_list_all_cobj[ ii ].empty() ){
+      delete _list_all_cobj[ ii ].front();
     }
-    _list_all_cobj[ ii ].clear();
   }
 }
 
@@ -69,6 +74,12 @@ void  CObjHolder_Remove( HObj hObj ){
 
   CObj* obj = static_cast< CObj* >( Handle_GetPointer( hObj ) );
   _list_hobjs[ obj->GetPriority() ].remove( hObj );
+
+  // Unregister only: the caller still owns the object and must delete it.
+  // Release the handle and the global registration here so neither leaks.
+  Handle_Remove( hObj );
+  obj->SetHandle( HANDLE_NULL );
+  _list_all_cobj[ obj->GetId() & (N_COBJ_LIST-1) ].remove( obj );
 }
 
 void  CObjHolder_Enum( std::vector< HObj >& dest_ , u32 prio_ , u32 type_id_ ){
@@ -77,6 +88,7 @@ void  CObjHolder_Enum( std::vector< HObj >& dest_ , u32 prio_ , u32 type_id_ ){
   list< HObj >& lst = _list_hobjs[ prio_ ];
   for( it = lst.begin() ; it != lst.end() ; ++it){
     CObj* obj = static_cast< CObj* >( Handle_GetPointer( *it ) );
+    if( !obj ) continue;
     if( false ==  obj->IsTypeOf( type_id_ ) ) continue;
     dest_.push_back( *it );
   }
@@ -126,10 +138,10 @@ void  CObjHolder_Step( b8PpuCmd* cmd_ ){
     it = lst.begin();
     while( it != lst.end() ){
       CObj* obj = static_cast< CObj* >( Handle_GetPointer( *it ) );
-      if( obj->IsReqKill() ){
-        Handle_Remove( *it );
-        _list_all_cobj[ obj->GetId() & (N_COBJ_LIST-1) ].remove( obj );
-        delete obj;
+      if( !obj ){                 // already deleted directly by the user
+        it = lst.erase( it );
+      } else if( obj->IsReqKill() ){
+        delete obj;               // ~CObj() releases the handle + global entry
         it = lst.erase( it );
       } else {
         ++it;

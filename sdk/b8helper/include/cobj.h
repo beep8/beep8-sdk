@@ -27,7 +27,9 @@
  *     CObjHolder_Step(cmd);
  * }
  * 
- * // Remove and delete the object
+ * // Unregister only (releases the handle); the caller still owns and deletes obj.
+ * // Alternatively obj->ReqKill() lets CObjHolder_Step() delete it. A plain
+ * // `delete obj` is also safe: ~CObj() unregisters itself.
  * CObjHolder_Remove(hObj);
  * delete obj;
  * @endcode
@@ -152,6 +154,7 @@ class CObj{
 
 extern  void  CObjHolder_Reset();
 extern  HObj  CObjHolder_Entry( CObj* obj , u32 priority );
+/// Unregister obj from the holder and release its handle. Does NOT delete obj.
 extern  void  CObjHolder_Remove( HObj hObj );
 extern  void  CObjHolder_Enum( std::vector< HObj >& dest_ , u32 prio_ , u32 type_id_ );
 extern  void  CObjHolder_Step( b8PpuCmd* cmd_ );
