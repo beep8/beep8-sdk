@@ -167,8 +167,9 @@ struct _Tcb {
   u16       irq;
   u8        irq_pending_streak; // IRQ thread: pending IRQs consumed back-to-back (see REQ_SCHEDULE_YIELD)
   u8        irq_delivering;     // IRQ thread: woken for an IRQ, not back in pthread_yield() yet
-  u8        turn_interrupted;   // its turn was interrupted; it resumes with turn_used (TODO 140)
+  u8        turn_interrupted;   // its turn was interrupted (TURN_*); it resumes with turn_used (TODO 140/141)
   u32       turn_used;          // cycles of that turn already used when it was interrupted
+  u64       turn_interrupted_at;// _CycCnt then (TURN_SHARED charges the time since to the turn)
   b8OsSid   irq_cancel_sid;     // IRQ thread: swallow its next post to this sid (B8_OS_SYSCALL_IRQ_CLEAR)
   u64       wake_up_cycle;  // TWF_TIMER / sem_timedwait: due when _CycCnt >= this
   void*     stack_pool_top;   // top of the block taken from the stack pool, NULL for a caller-supplied stack
@@ -270,6 +271,10 @@ static  u32         _IrqPending;
   nested interruptions each keep their own record.
 */
 #define OS_TICK_HZ          (100)
+// Tcb.turn_interrupted
+#define TURN_RUNNING        (0)   // not interrupted
+#define TURN_OWN            (1)   // by an IRQ thread / a sleeper: their time is not charged
+#define TURN_SHARED         (2)   // by the thread its sem_post() woke: charged (TODO 141)
 static  u64         _TurnStart;
 static  u32         _TurnMinCycles;
 /*
@@ -1370,9 +1375,14 @@ static  void  _b8OsSwitchPidAndBackToUsr( b8OsPid pid_pickup ){
   if( pid_pickup != _CurrentPid ){
     // A new turn, unless it was interrupted and is now resuming the rest of
     // it (TODO 140).
-    if( tcb_cur->turn_interrupted ){
-      _TurnStart = _CycCnt - tcb_cur->turn_used;
-      tcb_cur->turn_interrupted = 0;
+    if( tcb_cur->turn_interrupted != TURN_RUNNING ){
+      u64 used = tcb_cur->turn_used;
+      if( tcb_cur->turn_interrupted == TURN_SHARED ){
+        used += _CycCnt - tcb_cur->turn_interrupted_at;
+        if( used > _TurnMinCycles ) used = _TurnMinCycles;
+      }
+      _TurnStart = _CycCnt - used;
+      tcb_cur->turn_interrupted = TURN_RUNNING;
     } else {
       _TurnStart = _CycCnt;
     }
@@ -1419,7 +1429,9 @@ static  void  _b8OsAwakePid( b8OsPid pid ){
   soon as the IRQ thread is done (_b8OsInterruptTurn()); if nobody is
   waiting on the IRQ, it simply carries on. Only the timer tick ends a turn,
   and only one that has lasted _TurnMinCycles; a sleeper woken by a tick
-  that does not end the turn interrupts it the same way. Before TODO 140 a
+  that does not end the turn interrupts it the same way, and so does a
+  waiter woken by the running thread's sem_post() (TODO 141; that one is
+  charged to the poster's turn, see _b8OsInterruptTurn()). Before TODO 140 a
   thread given the CPU just before a VBLANK or a tick lost its turn after a
   few cycles: a new thread created and yielded to by main often had main
   run again before its first line (osreclaim T9: late 27..28 of 1000).
@@ -1471,18 +1483,27 @@ static  void  _b8OsMoveToFrontOfReady( b8OsPid pid ){
 
 /*
   The running thread is interrupted, not done: it resumes its turn next,
-  with only the cycles it had used so far counted against it (capped at
+  with the cycles it had used so far counted against it (capped at
   _TurnMinCycles -- past that the turn is over at the next tick anyway, and
   the cap keeps it in a u32).
+
+  `how`: TURN_OWN (an IRQ thread's wake-up, a sleeper woken on a tick) does
+  not charge it for the time the interrupting thread runs; those come at a
+  hardware-bounded rate. TURN_SHARED (the thread its own sem_post() woke,
+  TODO 141) does: a post is software and can be repeated at will, so the
+  poster and the thread it woke share ONE turn -- otherwise a thread that
+  only posts and a waiter that does the work could keep the CPU from every
+  other thread for as long as they liked.
 */
-static  void  _b8OsInterruptTurn( void ){
+static  void  _b8OsInterruptTurn( u8 how ){
   if( _CurrentPid == _IdlePid ) return;
   _b8OsMoveToFrontOfReady( _CurrentPid );
   Tcb* tcb = _b8OsGetTcb( _CurrentPid );
   KPANIC( tcb , "invalid _CurrentPid" );
   const u64 used = _CycCnt - _TurnStart;
   tcb->turn_used = used < _TurnMinCycles ? (u32)used : _TurnMinCycles;
-  tcb->turn_interrupted = 1;
+  tcb->turn_interrupted = how;
+  tcb->turn_interrupted_at = _CycCnt;
 }
 
 // The running thread gets a fresh turn without a switch (a yield nobody else
@@ -1630,7 +1651,7 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
       _b8OsGetTcb( pid_pickup )->irq_delivering = 1;
       // The interrupted thread's turn is not over: it runs next, as soon as
       // the IRQ thread blocks or yields (TODO 140).
-      _b8OsInterruptTurn();
+      _b8OsInterruptTurn( TURN_OWN );
       _b8OsAwakePid( pid_pickup );
       // It won't get here
     }
@@ -1658,7 +1679,7 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
       _CurrentPid != _IdlePid && ( _CycCnt - _TurnStart ) < _TurnMinCycles;
     const b8OsPid pid_pickup = _b8OsWakeUpExpiredThreads();
     if( pid_pickup != B8_OS_INVALID_PID ){
-      if( keep_turn ) _b8OsInterruptTurn();
+      if( keep_turn ) _b8OsInterruptTurn( TURN_OWN );
       // It gets its turn now, so it goes behind the other sleepers woken on
       // this same tick -- keeps index 1 = longest waiting (TODO 137).
       _b8OsMoveToBackOfReady( pid_pickup );
@@ -1729,6 +1750,10 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
 
   // wake up a task that is waiting for semaphore.
   } else if( rs->req & REQ_SCHEDULE_AWAKE_THREAD_WAITING_FOR_SEMAPHORE ){
+    // The woken thread runs at once; the poster's turn is not over -- it
+    // carries on as soon as that thread blocks or yields, the two sharing
+    // the poster's turn (TODO 141; before, the poster lost its turn).
+    _b8OsInterruptTurn( TURN_SHARED );
     _b8OsAwakePid( _b8OsPickupThreadWaitingForSemaphore( rs->sid ) );
     // It won't get here
 
