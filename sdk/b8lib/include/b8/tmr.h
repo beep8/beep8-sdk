@@ -26,10 +26,11 @@
  * @endcode
  *
  * Channels: apps get TMR0..TMR2 (`B8_TMR_NUM` = 3; any other `tmr_ch` is EINVAL).
- * The hardware has a fourth timer, TMR3 (`B8_IRQ_TMR3`), but b8os owns it as its
- * scheduler tick (`OS_TMR_CH 3` in crt0.c): b8TmrSetup() can't reach it, and a
- * SCHED_IRQ thread created with `irq_no = B8_IRQ_TMR3` (or b8SysSetupIrqWait()
- * on it) always fails with EINVAL.
+ * The hardware has a fourth timer, but b8os owns the OS tick channel
+ * (`B8_TMR_OS_TICK_CH` in b8/register.h, currently TMR3 = `B8_IRQ_TMR3`) as its
+ * scheduler tick: b8TmrSetup() can't reach it, and a SCHED_IRQ thread created
+ * with `irq_no = B8_IRQ_TMR0 + B8_TMR_OS_TICK_CH` (or b8SysSetupIrqWait() on
+ * it) always fails with EINVAL.
  *
  * For more detailed information, please refer to the BEEP-8 data sheet.
  */

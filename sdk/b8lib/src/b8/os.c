@@ -20,7 +20,11 @@
 #if N_MAX_THREAD > (1<<PID_SLOT_BITS)
 #error N_MAX_THREAD does not fit in the pid slot field.
 #endif
-#if N_MAX_SEMAPHORE > (1<<14)
+// sid layout: 14-bit semaphore slot index | 18-bit generation (see _b8OsAllocSemaphore).
+#define SID_SLOT_BITS   (14)
+#define SID_SLOT_MASK   ((1u<<SID_SLOT_BITS)-1)
+#define SID_GEN_MASK    (0xffffffffu>>SID_SLOT_BITS)
+#if N_MAX_SEMAPHORE > (1<<SID_SLOT_BITS)
 #error N_MAX_SEMAPHORE does not fit in the sid slot field.
 #endif
 
@@ -651,7 +655,7 @@ static  void  SemaphoreClear( Semaphore* sem ){
 
 static  Semaphore*  _b8OsGetSemaphore( b8OsSid sid ){
   if( sid == B8_OS_INVALID_SID ) return NULL;
-  const u32 idx = sid & 0x3fff;
+  const u32 idx = sid & SID_SLOT_MASK;
   if( idx >= N_MAX_SEMAPHORE ) return NULL;   // forged / garbage sem_t
   if( _Semaphores[ idx ].sid != sid ) return NULL;
   return &_Semaphores[ idx ];
@@ -666,13 +670,14 @@ static  b8OsSid _b8OsAllocSemaphore(int value){
     sem->semcount = value;
     // Slots are reused after sem_destroy(), so the generation in the upper
     // bits keeps a stale sem_t from matching. Never let the sid wrap to 0.
-    // sid = (18-bit generation << 14) | slot. Left as is (TODO 135): 2^18
-    // sem_init()s before a generation repeats, and only a use-after-destroy
+    // sid = (generation << SID_SLOT_BITS) | slot. The 18-bit generation is
+    // left as is (TODO 135): 2^18 sem_init()s before a generation repeats,
+    // and only a use-after-destroy
     // bug can hold a stale sem_t -- unlike a pthread_t, which an app keeps
     // legitimately while it can't know the (detached) thread has finished.
-    _AccSemaphore &= 0x3ffff;
+    _AccSemaphore &= SID_GEN_MASK;
     if( _AccSemaphore == 0 ) _AccSemaphore = 1;
-    sem->sid = (_AccSemaphore<<14) | (u32)nn;
+    sem->sid = (_AccSemaphore<<SID_SLOT_BITS) | (u32)nn;
     ++_AccSemaphore;
     return sem->sid;
   }
