@@ -85,6 +85,18 @@
  * everything before the start routine returns or calls pthread_exit(), on
  * every path, including early error returns.
  *
+ * Scheduling: one round robin over every runnable thread, whatever the
+ * policy/priority attributes say. pthread_yield(), the 100 Hz timer tick and
+ * blocking (sem_wait(), usleep(), ...) all hand the CPU to the runnable
+ * thread that has gone longest without it -- a thread just created, one just
+ * woken and one that yielded take their turn alike (TODO 137; before, a
+ * yield only went to other yielding threads, so a new thread or the helper
+ * behind b8PpuVsyncWait() could wait until a tick picked it). pthread_yield()
+ * returns at once only when no other thread is runnable. Exceptions, for
+ * latency: a thread woken by sem_post() or by its IRQ runs immediately
+ * (preempting the poster / the interrupted thread), and so does the first
+ * thread whose usleep()/timeout expires at a tick.
+ *
  * SCHED_IRQ threads: `attr.irq_no` must name an IRQ nobody else waits on.
  * TMR3 (`B8_IRQ_TMR3`) is the b8os scheduler tick (`OS_TMR_CH 3`), so a
  * SCHED_IRQ thread on it always gets EINVAL; apps have TMR0..TMR2 (b8/tmr.h).
@@ -155,7 +167,9 @@ extern int pthread_create(
  * @brief Yields the processor to another thread.
  *
  * This function is part of the POSIX standard and is used to yield the processor from the calling thread to another thread,
- * allowing other threads to run. This function works correctly in this OS environment.
+ * allowing other threads to run. The caller goes behind every other runnable thread (including ones that have
+ * never run yet) and continues once each of them has had a turn; with nothing else runnable it returns at once.
+ * See "Scheduling" at the top of this file.
  *
  * @return 0 (it cannot fail).
  */

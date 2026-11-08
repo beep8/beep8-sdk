@@ -75,8 +75,8 @@ static  pthread_t _irq_thread  [ B8_IRQ_NUM_OF_INTERRUPTS ] = {0};
   pending and the next pthread_yield() returns without waiting for another
   one, so the event is delivered late instead of being lost (several
   arrivals in that window coalesce into one). It returns at once only once
-  in a row; a second consecutive pending IRQ first lets threads parked in
-  pthread_yield() run (os.c, REQ_SCHEDULE_YIELD).
+  in a row; a second consecutive pending IRQ first lets every other ready
+  thread run (os.c, REQ_SCHEDULE_YIELD).
 */
 static  void* _b8SysIrqThread( void* arg ){
   sem_t* sem_irq = (sem_t*)arg;
