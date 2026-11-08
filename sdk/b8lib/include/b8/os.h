@@ -158,6 +158,15 @@ typedef enum {
   */
   B8_OS_SYSCALL_CLOCK_SETTIME,
 
+  /*
+    in:
+      [0] = B8_OS_SYSCALL_SEM_DESTROY
+      [1] = b8OsSid SemaphoreID
+    Frees the semaphore's slot. EINVAL for an unknown sid, EBUSY while a
+    thread is blocked on it.
+  */
+  B8_OS_SYSCALL_SEM_DESTROY,
+
   /* --- */
   B8_OS_SYSCALL_MAX,
 } b8OsSysCallNum;

@@ -45,8 +45,8 @@
  *   - pthread_attr_setaffinity_np
  *   - pthread_attr_getaffinity_np
  *
- * Resource limits -- threads are never reclaimed:
- *   - At most 32 threads exist over the whole run of the ROM (TCB slots).
+ * Resource limits:
+ *   - At most 32 threads can exist at the same time (TCB slots).
  *     The system itself takes several: the idle thread, the main thread, the
  *     touch-input (HIF) receiver and one helper per IRQ set up with
  *     b8SysSetupIrqWait() (always UNDF and VBLK; APUS when sound.h /
@@ -56,16 +56,21 @@
  *     main thread 8 KB, HIF receiver 4 KB, each IRQ helper 2 KB, and
  *     pthread_attr_init()'s default 1 KB (0x400) per app thread. A stack
  *     passed in with pthread_attr_setstack() does not use the pool.
- *   - Nothing is ever given back. A thread whose start routine returns is
- *     parked as a zombie but keeps its slot and its stack; pthread_exit()
- *     never returns and frees nothing; pthread_join(), pthread_detach() and
- *     pthread_cancel() are not implemented (ENOSYS).
+ *   - A thread that finishes -- its start routine returns, or it calls
+ *     pthread_exit() -- is reclaimed at once: its slot is free for the next
+ *     pthread_create() and a pool stack goes back to the pool, where the next
+ *     thread asking for that size (or less) reuses it. So a short-lived worker
+ *     can be started and finished over and over (e.g. one per frame).
+ *     pthread_join(), pthread_detach() and pthread_cancel() are not
+ *     implemented (ENOSYS): every thread behaves as detached, so hand any
+ *     result back through memory + a semaphore, and don't keep using a
+ *     pthread_t after its thread has finished.
+ *   - Recycled pool blocks are not merged or split, so mixing many stack
+ *     sizes can still exhaust the pool; prefer one or two sizes.
  *   - When a limit is hit pthread_create() returns EAGAIN (no free slot) or
  *     ENOMEM (stack pool exhausted).
- *   So create the threads you need once at start-up and keep them running
- *   (for example a long-lived worker fed through a semaphore). Never start a
- *   thread per request, per object or per level: that runs out after a few
- *   dozen creations. The same applies to semaphores (see b8/semaphore.h).
+ *   The same applies to semaphores: sem_destroy() frees one (see
+ *   b8/semaphore.h).
  */
 #pragma once
 
@@ -205,9 +210,9 @@ extern int pthread_attr_getstacksize(const pthread_attr_t *attr, size_t *stacksi
  * (e.g. `static u8 stk[0x800]; pthread_attr_setstack(&attr, stk, sizeof(stk));`).
  * The thread's stack grows down from `stackaddr + stacksize` (rounded down to 8 bytes);
  * the OS keeps a small per-thread block (b8OsBridgeUsr2Svc) at the very top of it.
- * The buffer must stay valid for the thread's whole life -- i.e. for the rest of the
- * run, since threads are never reclaimed -- so use static storage, not a local array.
- * Such a stack does not consume the 64 KB stack pool.
+ * The buffer must stay valid until the thread has finished (the OS never frees it),
+ * so use static storage, not a local array. Such a stack does not consume the 64 KB
+ * stack pool.
  *
  * @param attr A pointer to the thread attributes object.
  * @param stackaddr Lowest address of the stack buffer.
@@ -334,13 +339,13 @@ extern int pthread_attr_getschedpolicy(const pthread_attr_t *attr, int *policy);
 /**
  * @brief Terminates the calling thread.
  *
- * This function is part of the POSIX standard and allows for the termination of the calling thread.
- * However, in this specific OS environment, thread termination is not supported. While the function
- * can be called, it will only put the thread into an indefinite wait state, and the thread will not
- * be released or cleaned up: its slot (one of 32) and its stack stay in use for the rest of the run.
- * Returning from the start routine behaves the same way. See "Resource limits" at the top of this file.
+ * This function is part of the POSIX standard and terminates the calling thread; it does
+ * not return. The thread's slot (one of 32) and its pool stack are freed at once and can be
+ * reused by the next pthread_create(). Returning from the start routine does the same.
+ * Locks/semaphores the thread holds are NOT released. See "Resource limits" at the top of
+ * this file.
  *
- * @param value The exit status of the thread.
+ * @param value The exit status of the thread (ignored: pthread_join() is not supported).
  */
 extern  void pthread_exit(pthread_addr_t value);
 

@@ -216,7 +216,10 @@ int pthread_attr_getdetachstate(
 
 void pthread_exit(pthread_addr_t value){
   (void)value;
-  while(1) b8OsSysCall( B8_OS_SYSCALL_SCHED_SLEEP,0,0xffffffff,0,0,0,0 );
+  // The kernel frees this thread's TCB slot and pool stack and never
+  // schedules it again, so the syscall does not return.
+  b8OsSysCall( B8_OS_SYSCALL_EXIT,0,0,0,0,0,0 );
+  while(1){}
 }
 
 int  pthread_cancel(pthread_t thread){
