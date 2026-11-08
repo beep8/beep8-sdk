@@ -167,6 +167,8 @@ struct _Tcb {
   u16       irq;
   u8        irq_pending_streak; // IRQ thread: pending IRQs consumed back-to-back (see REQ_SCHEDULE_YIELD)
   u8        irq_delivering;     // IRQ thread: woken for an IRQ, not back in pthread_yield() yet
+  u8        turn_interrupted;   // its turn was interrupted; it resumes with turn_used (TODO 140)
+  u32       turn_used;          // cycles of that turn already used when it was interrupted
   b8OsSid   irq_cancel_sid;     // IRQ thread: swallow its next post to this sid (B8_OS_SYSCALL_IRQ_CLEAR)
   u64       wake_up_cycle;  // TWF_TIMER / sem_timedwait: due when _CycCnt >= this
   void*     stack_pool_top;   // top of the block taken from the stack pool, NULL for a caller-supplied stack
@@ -260,15 +262,16 @@ static  u32         _IrqPending;
   the CPU just before the tick keeps it until the next one, so being given a
   turn always means getting to run for a while, not for a few cycles until a
   tick that happened to be due. _TurnStart is when the running thread's turn
-  began (set in _b8OsSwitchPidAndBackToUsr()). A thread interrupted by an
-  IRQ thread or by a sleeper woken on a tick that does not end its turn is
-  recorded in _ResumePid / _ResumeStart and carries on with the same turn.
+  began (set in _b8OsSwitchPidAndBackToUsr() / _b8OsNewTurnForSelf()). A
+  thread interrupted by an IRQ thread or by a sleeper woken on a tick that
+  does not end its turn keeps, in its own Tcb (turn_interrupted /
+  turn_used), how much of the turn it had used, and carries on with the rest
+  of it: the time the interrupting thread ran is not charged to it, and
+  nested interruptions each keep their own record.
 */
 #define OS_TICK_HZ          (100)
 static  u64         _TurnStart;
 static  u32         _TurnMinCycles;
-static  b8OsPid     _ResumePid;
-static  u64         _ResumeStart;
 /*
   Time base. There is exactly one clock: _CycCnt, the CPU cycles elapsed
   since boot (accumulated from B8_DWT_CYCCNT at every scheduling event).
@@ -1001,7 +1004,6 @@ int  b8OsReset( b8OsConfig* cfg_ ){
 
   _TurnStart = 0;
   _TurnMinCycles = cfg_->CpuCyclesPerSec / ( 2 * OS_TICK_HZ );
-  _ResumePid = B8_OS_INVALID_PID;
   ret = cfg_->ArchDriverOnStartTimer( OS_TICK_HZ );
   if( ret < 0 ) return ret;
 
@@ -1363,18 +1365,19 @@ static  Tcb*  _b8OsWaitCurrentPid( TcbWaitingFor waiting_for ){
 
 static  void  _b8OsSwitchPidAndBackToUsr( b8OsPid pid_pickup ){
   KPANIC( pid_pickup != B8_OS_INVALID_PID , "no tcb" );
+  Tcb* tcb_cur = _b8OsGetTcb( pid_pickup );
+  KPANIC(tcb_cur,"invalid _CurrentPid" );
   if( pid_pickup != _CurrentPid ){
-    // A new turn, unless it was interrupted and is now resuming (TODO 140).
-    if( pid_pickup == _ResumePid ){
-      _TurnStart = _ResumeStart;
-      _ResumePid = B8_OS_INVALID_PID;
+    // A new turn, unless it was interrupted and is now resuming the rest of
+    // it (TODO 140).
+    if( tcb_cur->turn_interrupted ){
+      _TurnStart = _CycCnt - tcb_cur->turn_used;
+      tcb_cur->turn_interrupted = 0;
     } else {
       _TurnStart = _CycCnt;
     }
   }
   _CurrentPid = pid_pickup;
-  Tcb* tcb_cur = _b8OsGetTcb( _CurrentPid );
-  KPANIC(tcb_cur,"invalid _CurrentPid" );
   if( tcb_cur->status == TS_NOT_YET_INIT ){
     TcbInit( tcb_cur );
   }
@@ -1428,8 +1431,12 @@ static  void  _b8OsAwakePid( b8OsPid pid ){
   back to pthread_yield()) only got a turn when the timer tick happened to
   pick it.
 
-  The list is reordered by relinking nodes (ListUnlink/ListLinkBefore, O(1))
-  rather than ListErase() + ListPushBack(), which both scan the list.
+  Moving a thread that is already on the ready list (to the back on a new
+  turn, to index 1 on an interruption) relinks its node in O(1)
+  (ListUnlink/ListLinkBefore) instead of ListErase() + ListPushBack(); only
+  finding the node may scan, and the running thread is usually the back one.
+  Moving a thread between the waiting and ready lists (_b8OsMakeReady(),
+  _b8OsWaitCurrentPid()) still erases and pushes.
 */
 
 // pid's node on the ready list. The running thread is usually the back one.
@@ -1462,12 +1469,26 @@ static  void  _b8OsMoveToFrontOfReady( b8OsPid pid ){
   ListLinkBefore( _ReadyTasksList , first , node );
 }
 
-// The running thread is interrupted, not done: it resumes its turn next.
+/*
+  The running thread is interrupted, not done: it resumes its turn next,
+  with only the cycles it had used so far counted against it (capped at
+  _TurnMinCycles -- past that the turn is over at the next tick anyway, and
+  the cap keeps it in a u32).
+*/
 static  void  _b8OsInterruptTurn( void ){
   if( _CurrentPid == _IdlePid ) return;
   _b8OsMoveToFrontOfReady( _CurrentPid );
-  _ResumePid   = _CurrentPid;
-  _ResumeStart = _TurnStart;
+  Tcb* tcb = _b8OsGetTcb( _CurrentPid );
+  KPANIC( tcb , "invalid _CurrentPid" );
+  const u64 used = _CycCnt - _TurnStart;
+  tcb->turn_used = used < _TurnMinCycles ? (u32)used : _TurnMinCycles;
+  tcb->turn_interrupted = 1;
+}
+
+// The running thread gets a fresh turn without a switch (a yield nobody else
+// is ready for, or an IRQ thread going straight back to a pending IRQ).
+static  void  _b8OsNewTurnForSelf( void ){
+  _TurnStart = _CycCnt;
 }
 
 /*
@@ -1539,6 +1560,7 @@ static  void  _b8OsYieldToNextReady( void ){
   Node* const node = _b8OsPickNextReady( _CurrentPid );
   _b8OsMoveNodeToBackOfReady( self );
   if( node == NULL ){
+    _b8OsNewTurnForSelf();
     _b8OsSwitchPidAndBackToUsr( _CurrentPid );
     // It won't get here.
   }
@@ -1616,7 +1638,10 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
     // pthread_yield() yet). Remember it instead of dropping it; the IRQ
     // thread picks it up on its own turn, so the interrupted thread just
     // carries on (TODO 140) -- unless that is idle, which must not keep the
-    // CPU from a thread made ready meanwhile.
+    // CPU from a thread made ready meanwhile. Trade-off: an IRQ thread that
+    // is ready but not waiting (preempted mid-handler, or queued TWF_YIELD)
+    // no longer gets the CPU at this IRQ; it waits for the tick that ends
+    // the current turn (at most about one tick later than before).
     if( _IrqDispatched < B8_IRQ_NUM_OF_INTERRUPTS ){
       _IrqPending |= ( 1u << _IrqDispatched );
     }
@@ -1685,6 +1710,7 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
           tcb_cur->irq_pending_streak = 1;
           tcb_cur->irq_delivering = 1;
           _b8OsMoveToBackOfReady( _CurrentPid );   // this is a turn too (TODO 137)
+          _b8OsNewTurnForSelf();                   // ... and a fresh one (TODO 140)
           _b8OsSwitchPidAndBackToUsr( _CurrentPid );
           // It won't get here
         }
