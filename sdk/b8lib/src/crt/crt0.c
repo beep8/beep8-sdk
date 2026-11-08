@@ -188,7 +188,8 @@ static  void  _crt0_memcpy( u32 src , u32 dst , u32 bytesize ){
   }
 }
 
-#define OS_TMR_CH  (3)
+#define OS_TMR_CH  B8_TMR_OS_TICK_CH   // b8/register.h: the one definition
+_Static_assert( OS_TMR_CH >= B8_TMR_NUM , "the OS tick channel must not be one apps can b8TmrSetup()" );
 #define OS_TICK_HZ  (100)
 
 static  int ArchDriverGetTimerIrq(u16* irq){

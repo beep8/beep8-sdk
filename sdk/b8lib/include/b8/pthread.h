@@ -98,8 +98,9 @@
  * thread whose usleep()/timeout expires at a tick.
  *
  * SCHED_IRQ threads: `attr.irq_no` must name an IRQ nobody else waits on.
- * TMR3 (`B8_IRQ_TMR3`) is the b8os scheduler tick (`OS_TMR_CH 3`), so a
- * SCHED_IRQ thread on it always gets EINVAL; apps have TMR0..TMR2 (b8/tmr.h).
+ * The OS tick channel (`B8_TMR_OS_TICK_CH`, currently TMR3 = `B8_IRQ_TMR3`)
+ * drives the b8os scheduler, so a SCHED_IRQ thread on its IRQ always gets
+ * EINVAL; apps have TMR0..TMR2 (b8/tmr.h).
  */
 #pragma once
 

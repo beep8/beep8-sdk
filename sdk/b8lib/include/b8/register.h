@@ -50,7 +50,10 @@ extern  "C" {
 #define B8_INF_CAL_H    _B8_REG( B8_INF_ADDR + 0x14 )
 
 // tmr
-#define B8_TMR_NUM  (3)
+#define B8_TMR_NUM  (3)          // channels apps may use: TMR0..TMR(B8_TMR_NUM-1)
+// The channel b8os runs its scheduler tick on (crt0.c's OS_TMR_CH is this).
+// Never available to apps: b8TmrSetup() and SCHED_IRQ threads get EINVAL.
+#define B8_TMR_OS_TICK_CH  (3)
 #define B8_TMR_ADDR(n)  (0xffff3000 + ((n)<<5))
 #define B8_TMR_CTRL(n)  _B8_REG( B8_TMR_ADDR(n) + 0x0 )
 
