@@ -1390,7 +1390,9 @@ static  b8OsPid _b8OsPickNextReady( void ){
     const b8OsPid pid = it->pid;
     Tcb* tcb = _b8OsGetTcb( pid );
     KPANIC( tcb , "not found" );
-    if( tcb->waiting_for == TWF_YIELD ){
+    if( tcb->waiting_for == TWF_YIELD && tcb->irq == B8_OS_NOT_USING_IRQ ){
+      tcb->waiting_for = TWF_NOTHING;   // only IRQ threads queue as TWF_YIELD; be safe
+    } else if( tcb->waiting_for == TWF_YIELD ){
       const u32 bit = 1u << tcb->irq;
       if( !( _IrqPending & bit ) ){
         ListErase( _ReadyTasksList , pid );
@@ -1487,6 +1489,9 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
   if( rs->req & REQ_SCHEDULE_REGULAR ){
     const b8OsPid pid_pickup = _b8OsWakeUpExpiredThreads();
     if( pid_pickup != B8_OS_INVALID_PID ){
+      // It gets its turn now, so it goes behind the other sleepers woken on
+      // this same tick -- keeps index 1 = longest waiting (TODO 137).
+      _b8OsMoveToBackOfReady( pid_pickup );
       _b8OsSwitchPidAndBackToUsr( pid_pickup );
       // It won't get here
     }
@@ -1529,6 +1534,7 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
           _IrqPending &= ~bit;
           tcb_cur->irq_pending_streak = 1;
           tcb_cur->irq_delivering = 1;
+          _b8OsMoveToBackOfReady( _CurrentPid );   // this is a turn too (TODO 137)
           _b8OsSwitchPidAndBackToUsr( _CurrentPid );
           // It won't get here
         }

@@ -48,8 +48,9 @@ typedef struct
   /// driver couldn't finish cleanly: _close() sets errno = -ret and returns -1,
   /// exactly like open. The slot is released either way (like close(2) on
   /// Linux: the fd is gone even when close() reports an error), so the path
-  /// can always be reopened. A bare -1 (the old "failed" convention) is read
-  /// as EIO, not EPERM, for compatibility -- return -EPERM if you mean it.
+  /// can always be reopened. -1 (the old bare "failed" convention, which is
+  /// also -EPERM) is read as EIO for compatibility, so close() cannot report
+  /// EPERM; return -EACCES or another errno instead.
   int     (*close)( File* filep);
   ssize_t (*read)(  File* filep, char *buffer, size_t buflen); ///< Function pointer to read from a file
   ssize_t (*write)( File* filep, const char *buffer, size_t buflen); ///< Function pointer to write to a file

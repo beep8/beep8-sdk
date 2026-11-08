@@ -729,6 +729,7 @@ int _close( int file) {
     // The driver's negated errno, as _open_r() does -- except a bare -1, which
     // drivers written to the old contract ("<0 = failed") return: that one
     // stays EIO, as close() reported before, rather than turning into EPERM.
+    // (-1 IS -EPERM, so a driver can't report EPERM from close; see crt.h.)
     set_errno( ret == -1 ? EIO : -ret );
     return -1;
   }
