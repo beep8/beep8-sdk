@@ -97,6 +97,14 @@
  * (preempting the poster / the interrupted thread), and so does the first
  * thread whose usleep()/timeout expires at a tick.
  *
+ * Turns (TODO 140): the tick ends a turn only after it has lasted half a tick
+ * period (5 ms), so a thread given the CPU just before a tick keeps it until
+ * the next one -- one pthread_yield() to a newly created thread always lets
+ * that thread really run. A thread interrupted by its IRQ thread's wake-up
+ * (or by a sleeper woken on a tick that does not end its turn) resumes the
+ * same turn as soon as that thread blocks or yields; an IRQ nobody is
+ * waiting on does not interrupt it at all.
+ *
  * SCHED_IRQ threads: `attr.irq_no` must name an IRQ nobody else waits on.
  * The OS tick channel (`B8_TMR_OS_TICK_CH`, currently TMR3 = `B8_IRQ_TMR3`)
  * drives the b8os scheduler, so a SCHED_IRQ thread on its IRQ always gets

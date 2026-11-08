@@ -255,6 +255,21 @@ static  u16         _IrqDispatched;
 // bit (B8_OS_SYSCALL_IRQ_CLEAR) so a stale IRQ can't end that wait at once.
 static  u32         _IrqPending;
 /*
+  Turns (TODO 140). The timer tick ends the running thread's turn only once
+  that turn has lasted _TurnMinCycles (half a tick period): a thread that got
+  the CPU just before the tick keeps it until the next one, so being given a
+  turn always means getting to run for a while, not for a few cycles until a
+  tick that happened to be due. _TurnStart is when the running thread's turn
+  began (set in _b8OsSwitchPidAndBackToUsr()). A thread interrupted by an
+  IRQ thread or by a sleeper woken on a tick that does not end its turn is
+  recorded in _ResumePid / _ResumeStart and carries on with the same turn.
+*/
+#define OS_TICK_HZ          (100)
+static  u64         _TurnStart;
+static  u32         _TurnMinCycles;
+static  b8OsPid     _ResumePid;
+static  u64         _ResumeStart;
+/*
   Time base. There is exactly one clock: _CycCnt, the CPU cycles elapsed
   since boot (accumulated from B8_DWT_CYCCNT at every scheduling event).
   B8_DWT_CYCCNT is free-running and never cleared after boot: each event adds
@@ -370,6 +385,9 @@ static  Node*   ListBegin(List* list);
 static  Node*   ListAllocNode(List* list);
 static  void    ListPushBack(List* list,uint32_t x_ );
 static  Node*   ListErase(List* list,uint32_t x_ );
+static  Node*   ListFind(List* list,uint32_t x_ );
+static  void    ListUnlink(List* list,Node* node );
+static  void    ListLinkBefore(List* list,Node* pos,Node* node );
 static  Node*   ListBack(List* list);
 static  size_t  ListSize(List* list);
 static  List*   NewList( size_t maxnum_ );
@@ -416,24 +434,44 @@ static  void  ListPushBack(List* list,uint32_t x_ ){
 }
 
 static  Node* ListErase(List* list,uint32_t x_ ){
+  Node* it = ListFind( list , x_ );
+  if( it == ListEnd( list ) ) return it;
+  Node* next = it->_next;
+  ListUnlink( list , it );
+  NodeClear( it );
+  return next;
+}
+
+// The node holding x_, or ListEnd().
+static  Node* ListFind(List* list,uint32_t x_ ){
   Node* it;
   for(
     it =  ListBegin( list ) ;
     it != ListEnd( list ) ;
     it = it->_next
   ){
-    if(it->pid != x_ )  continue;
-
-    Node* prev = it->_prev;
-    Node* next = it->_next;
-    prev->_next = next;
-    next->_prev = prev;
-    list->_size--;
-
-    NodeClear( it );
-    return next;
+    if( it->pid == x_ ) break;
   }
-  return it; // = ListEnd()
+  return it;
+}
+
+/*
+  ListUnlink() + ListLinkBefore() move a node inside the list in O(1): the
+  node keeps its slot (no NodeClear(), no ListAllocNode() scan), so the
+  scheduler can reorder _ReadyTasksList without an erase + push back.
+*/
+static  void  ListUnlink(List* list,Node* node ){
+  node->_prev->_next = node->_next;
+  node->_next->_prev = node->_prev;
+  list->_size--;
+}
+
+static  void  ListLinkBefore(List* list,Node* pos,Node* node ){
+  node->_prev = pos->_prev;
+  node->_next = pos;
+  pos->_prev->_next = node;
+  pos->_prev = node;
+  list->_size++;
 }
 
 static  Node*  ListBack(List* list){
@@ -961,7 +999,10 @@ int  b8OsReset( b8OsConfig* cfg_ ){
   ret = _b8OsIrqAttach(_IrqTimer,_b8OsIrqDispatch,NULL);
   if( ret < 0 ) return ret;
 
-  ret = cfg_->ArchDriverOnStartTimer(100);
+  _TurnStart = 0;
+  _TurnMinCycles = cfg_->CpuCyclesPerSec / ( 2 * OS_TICK_HZ );
+  _ResumePid = B8_OS_INVALID_PID;
+  ret = cfg_->ArchDriverOnStartTimer( OS_TICK_HZ );
   if( ret < 0 ) return ret;
 
   cfg_->ArchDriverPicDistributor(1);
@@ -1322,6 +1363,15 @@ static  Tcb*  _b8OsWaitCurrentPid( TcbWaitingFor waiting_for ){
 
 static  void  _b8OsSwitchPidAndBackToUsr( b8OsPid pid_pickup ){
   KPANIC( pid_pickup != B8_OS_INVALID_PID , "no tcb" );
+  if( pid_pickup != _CurrentPid ){
+    // A new turn, unless it was interrupted and is now resuming (TODO 140).
+    if( pid_pickup == _ResumePid ){
+      _TurnStart = _ResumeStart;
+      _ResumePid = B8_OS_INVALID_PID;
+    } else {
+      _TurnStart = _CycCnt;
+    }
+  }
   _CurrentPid = pid_pickup;
   Tcb* tcb_cur = _b8OsGetTcb( _CurrentPid );
   KPANIC(tcb_cur,"invalid _CurrentPid" );
@@ -1360,34 +1410,86 @@ static  void  _b8OsAwakePid( b8OsPid pid ){
   has waited longest -- a newly created thread, a woken one, one preempted
   by the timer tick or one that called pthread_yield() alike.
 
+  One exception keeps a turn from being lost (TODO 140): a thread
+  interrupted by an IRQ is not at the end of its turn. If the IRQ wakes its
+  IRQ thread, the interrupted thread goes back to index 1 so it resumes as
+  soon as the IRQ thread is done (_b8OsInterruptTurn()); if nobody is
+  waiting on the IRQ, it simply carries on. Only the timer tick ends a turn,
+  and only one that has lasted _TurnMinCycles; a sleeper woken by a tick
+  that does not end the turn interrupts it the same way. Before TODO 140 a
+  thread given the CPU just before a VBLANK or a tick lost its turn after a
+  few cycles: a new thread created and yielded to by main often had main
+  run again before its first line (osreclaim T9: late 27..28 of 1000).
+
   Before TODO 137 a pthread_yield()ing thread was parked on the waiting list
   and those parked threads were resumed ahead of every ready thread, so two
   threads looping on pthread_yield() kept the CPU between themselves; a new
   or woken thread (e.g. the IRQ thread behind b8PpuVsyncWait() on its way
   back to pthread_yield()) only got a turn when the timer tick happened to
   pick it.
+
+  The list is reordered by relinking nodes (ListUnlink/ListLinkBefore, O(1))
+  rather than ListErase() + ListPushBack(), which both scan the list.
 */
+
+// pid's node on the ready list. The running thread is usually the back one.
+static  Node* _b8OsReadyNode( b8OsPid pid ){
+  Node* node = ListBack( _ReadyTasksList );
+  if( node->pid != pid ) node = ListFind( _ReadyTasksList , pid );
+  KPANIC( node != ListEnd( _ReadyTasksList ) , "not on the ready list" );
+  return node;
+}
+
+static  void  _b8OsMoveNodeToBackOfReady( Node* node ){
+  Node* const end = ListEnd( _ReadyTasksList );
+  if( node->_next == end ) return;
+  ListUnlink( _ReadyTasksList , node );
+  ListLinkBefore( _ReadyTasksList , end , node );
+}
+
 static  void  _b8OsMoveToBackOfReady( b8OsPid pid ){
   if( pid == _IdlePid ) return;
-  ListErase( _ReadyTasksList , pid );
-  ListPushBack( _ReadyTasksList , pid );
+  _b8OsMoveNodeToBackOfReady( _b8OsReadyNode( pid ) );
+}
+
+// To index 1, right behind idle: `pid` runs next (see above).
+static  void  _b8OsMoveToFrontOfReady( b8OsPid pid ){
+  if( pid == _IdlePid ) return;
+  Node* const node  = _b8OsReadyNode( pid );
+  Node* const first = ListBegin( _ReadyTasksList )->_next;   // index 1
+  if( node == first ) return;
+  ListUnlink( _ReadyTasksList , node );
+  ListLinkBefore( _ReadyTasksList , first , node );
+}
+
+// The running thread is interrupted, not done: it resumes its turn next.
+static  void  _b8OsInterruptTurn( void ){
+  if( _CurrentPid == _IdlePid ) return;
+  _b8OsMoveToFrontOfReady( _CurrentPid );
+  _ResumePid   = _CurrentPid;
+  _ResumeStart = _TurnStart;
 }
 
 /*
-  The ready thread that has waited longest (index 1), or the idle thread.
+  The ready thread that has waited longest (from index 1 on, passing over
+  `skip`), or NULL when there is none (the caller runs idle, or `skip`).
   An IRQ thread queued with TWF_YIELD (REQ_SCHEDULE_YIELD) returns from
   pthread_yield() to deliver its pending IRQ, so the bit is consumed only
   here, when it really gets the CPU -- unless b8SysIrqClearAndWait() has
   cleared it meanwhile: then there is nothing to deliver and it goes back to
   waiting for a fresh IRQ.
 */
-static  b8OsPid _b8OsPickNextReady( void ){
+static  Node* _b8OsPickNextReady( b8OsPid skip ){
   Node* it = ListBegin( _ReadyTasksList );
   KPANIC( it != ListEnd( _ReadyTasksList ) && it->pid == _IdlePid , "invalid idle pid" );
   it = it->_next;
   while( it != ListEnd( _ReadyTasksList ) ){
-    Node* const next = it->_next;   // ListErase() clears `it`
+    Node* const next = it->_next;   // NodeClear() clears `it`
     const b8OsPid pid = it->pid;
+    if( pid == skip ){
+      it = next;
+      continue;
+    }
     Tcb* tcb = _b8OsGetTcb( pid );
     KPANIC( tcb , "not found" );
     if( tcb->waiting_for == TWF_YIELD && tcb->irq == B8_OS_NOT_USING_IRQ ){
@@ -1395,7 +1497,8 @@ static  b8OsPid _b8OsPickNextReady( void ){
     } else if( tcb->waiting_for == TWF_YIELD ){
       const u32 bit = 1u << tcb->irq;
       if( !( _IrqPending & bit ) ){
-        ListErase( _ReadyTasksList , pid );
+        ListUnlink( _ReadyTasksList , it );
+        NodeClear( it );
         ListPushBack( _WaitingTasksList , pid );
         tcb->waiting_for = TWF_IRQ;
         it = next;
@@ -1405,15 +1508,42 @@ static  b8OsPid _b8OsPickNextReady( void ){
       tcb->waiting_for = TWF_NOTHING;
       tcb->irq_delivering = 1;
     }
-    return pid;
+    return it;
   }
-  return _IdlePid;
+  return NULL;
 }
 
 // Give the CPU to the next thread in round-robin order.
 static  void  _b8OsRunNextReady( void ){
-  const b8OsPid pid = _b8OsPickNextReady();
-  _b8OsMoveToBackOfReady( pid );
+  Node* const node = _b8OsPickNextReady( B8_OS_INVALID_PID );
+  if( node == NULL ){
+    _b8OsSwitchPidAndBackToUsr( _IdlePid );
+    // It won't get here.
+  }
+  const b8OsPid pid = node->pid;
+  _b8OsMoveNodeToBackOfReady( node );
+  _b8OsSwitchPidAndBackToUsr( pid );
+  // It won't get here.
+}
+
+/*
+  pthread_yield() of a thread that does not use an IRQ: its turn is over, so
+  it goes behind every other ready thread and the longest waiting one runs
+  (it gets the CPU straight back only when nothing else is ready). Same
+  order as _b8OsMoveToBackOfReady( _CurrentPid ) + _b8OsRunNextReady(), but
+  the thread is moved once, and in the common case (it is already the back
+  one and the next thread is index 1) neither step scans the list.
+*/
+static  void  _b8OsYieldToNextReady( void ){
+  Node* const self = _b8OsReadyNode( _CurrentPid );
+  Node* const node = _b8OsPickNextReady( _CurrentPid );
+  _b8OsMoveNodeToBackOfReady( self );
+  if( node == NULL ){
+    _b8OsSwitchPidAndBackToUsr( _CurrentPid );
+    // It won't get here.
+  }
+  const b8OsPid pid = node->pid;
+  _b8OsMoveNodeToBackOfReady( node );
   _b8OsSwitchPidAndBackToUsr( pid );
   // It won't get here.
 }
@@ -1476,23 +1606,42 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
     b8OsPid pid_pickup = _b8OsPickThreadWaitingForIrq();
     if( pid_pickup != B8_OS_INVALID_PID ){
       _b8OsGetTcb( pid_pickup )->irq_delivering = 1;
+      // The interrupted thread's turn is not over: it runs next, as soon as
+      // the IRQ thread blocks or yields (TODO 140).
+      _b8OsInterruptTurn();
       _b8OsAwakePid( pid_pickup );
       // It won't get here
     }
     // Nobody is blocked on it right now (its IRQ thread has not got back to
-    // pthread_yield() yet). Remember it instead of dropping it.
+    // pthread_yield() yet). Remember it instead of dropping it; the IRQ
+    // thread picks it up on its own turn, so the interrupted thread just
+    // carries on (TODO 140) -- unless that is idle, which must not keep the
+    // CPU from a thread made ready meanwhile.
     if( _IrqDispatched < B8_IRQ_NUM_OF_INTERRUPTS ){
       _IrqPending |= ( 1u << _IrqDispatched );
+    }
+    if( _CurrentPid != _IdlePid ){
+      _b8OsSwitchPidAndBackToUsr( _CurrentPid );
+      // It won't get here
     }
   }
 
   if( rs->req & REQ_SCHEDULE_REGULAR ){
+    // Too short a turn to end here (see _TurnMinCycles): the running thread
+    // keeps it, after any sleeper woken now has run (TODO 140).
+    const u8 keep_turn =
+      _CurrentPid != _IdlePid && ( _CycCnt - _TurnStart ) < _TurnMinCycles;
     const b8OsPid pid_pickup = _b8OsWakeUpExpiredThreads();
     if( pid_pickup != B8_OS_INVALID_PID ){
+      if( keep_turn ) _b8OsInterruptTurn();
       // It gets its turn now, so it goes behind the other sleepers woken on
       // this same tick -- keeps index 1 = longest waiting (TODO 137).
       _b8OsMoveToBackOfReady( pid_pickup );
       _b8OsSwitchPidAndBackToUsr( pid_pickup );
+      // It won't get here
+    }
+    if( keep_turn ){
+      _b8OsSwitchPidAndBackToUsr( _CurrentPid );
       // It won't get here
     }
   }
@@ -1505,7 +1654,8 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
     if( tcb_cur->irq == B8_OS_NOT_USING_IRQ ){
       // Behind every other ready thread (TODO 137); it gets the CPU straight
       // back only when nothing else is ready.
-      _b8OsMoveToBackOfReady( _CurrentPid );
+      _b8OsYieldToNextReady();
+      // It won't get here
     } else {
       /*
         IRQ thread. If its IRQ already arrived while it was busy, consume
@@ -1574,8 +1724,8 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
     _b8OsReleaseTcb( tcb_exit );
   }
 
-  // Round robin over the ready threads (the timer tick and an IRQ nobody
-  // waits on preempt the current thread the same way), else idle.
+  // Round robin over the ready threads (the timer tick preempts the current
+  // thread the same way), else idle.
   _b8OsRunNextReady();
   // It won't get here
 }
