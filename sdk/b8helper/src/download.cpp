@@ -26,7 +26,7 @@ static  int     download_open( File* filep ){
 
 static  int     download_close( File* filep ){
   DriverWork* dw = (DriverWork*)filep->d_priv;
-  if( dw->_sig != SIG_DRV ) return -1;
+  if( dw->_sig != SIG_DRV ) return -EINVAL;
   return 0;
 }
 

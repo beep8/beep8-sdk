@@ -725,7 +725,7 @@ int _close( int file) {
   pfile->used = 0;
   pfile->f_priv = 0;
   if( ret < 0 ){
-    set_errno( EIO );
+    set_errno( -ret );    // the driver's negated errno, as _open_r() does
     return -1;
   }
   return 0;
