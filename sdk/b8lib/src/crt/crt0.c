@@ -210,13 +210,10 @@ static  int ArchDriverOnStartCycleCnt(void){
   return 0;
 }
 
+// B8_DWT_CYCCNT runs free from here on: nothing clears it again, so reading
+// it never loses cycles (TODO 134). os.c accumulates wrap-aware deltas.
 static  void  ArchDriverGetCycle(u32* cyccnt ){
   *cyccnt = B8_DWT_CYCCNT;
-}
-
-static  void  ArchDriverGetCycleAndClear(u32* cyccnt ){
-  *cyccnt = B8_DWT_CYCCNT;
-  B8_DWT_CYCCNT = 0;
 }
 
 static  void  ArchDriverPicDistributor (u8 enable ){
@@ -337,7 +334,6 @@ unsigned int crt0_entry(void){
   cfg.ArchDriverOnStartTimer      = ArchDriverOnStartTimer;
   cfg.ArchDriverOnStartCycleCnt   = ArchDriverOnStartCycleCnt;
   cfg.ArchDriverGetCycle          = ArchDriverGetCycle;
-  cfg.ArchDriverGetCycleAndClear  = ArchDriverGetCycleAndClear;
   cfg.ArchDriverPicDistributor    = ArchDriverPicDistributor;
   cfg.ArchDriverGetClockTime      = ArchDriverGetClockTime;
   int ret = b8OsReset( &cfg );

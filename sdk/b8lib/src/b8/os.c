@@ -241,7 +241,13 @@ static  u32         _IrqPending;
 /*
   Time base. There is exactly one clock: _CycCnt, the CPU cycles elapsed
   since boot (accumulated from B8_DWT_CYCCNT at every scheduling event).
-    CLOCK_MONOTONIC = _CycCnt (+ the cycles since the last event)
+  B8_DWT_CYCCNT is free-running and never cleared after boot: each event adds
+  the 32-bit wrap-aware delta (u32)(now - _CycLast) and moves _CycLast to
+  now, so no cycle is lost however often the scheduler runs (TODO 134; the
+  old read-then-zero dropped the cycles between the read and the write at
+  every event). The delta between two events must stay below 2^32 cycles
+  (~18 min at 4 MHz); the periodic timer tick guarantees that.
+    CLOCK_MONOTONIC = _CycCnt + (u32)(B8_DWT_CYCCNT - _CycLast)
     CLOCK_REALTIME  = _UnixEpochTimeMicroseconds + CLOCK_MONOTONIC
   Every deadline (usleep/sleep, sem_timedwait) is converted once, when the
   thread starts waiting, into an absolute _CycCnt value, so the scheduler
@@ -249,6 +255,7 @@ static  u32         _IrqPending;
   sem_timedwait() to the microsecond.
 */
 static  u64         _CycCnt;
+static  u32         _CycLast;     // B8_DWT_CYCCNT at the last scheduling event
 static  b8OsUsec    _UnixEpochTimeMicroseconds;   // wall-clock time at boot
 static  u32         _ClockResolutionNs;
 static  u8          _IsRunning = 0;
@@ -677,7 +684,7 @@ static  void  _b8OsSemaphoreGetValue( b8OsSid sid , int* value ){
 static  u64   _b8OsNowCycles( void ){
   u32 cyccnt;
   _Config.ArchDriverGetCycle( &cyccnt );
-  return _CycCnt + (u64)cyccnt;
+  return _CycCnt + (u64)(u32)( cyccnt - _CycLast );
 }
 
 static  void  _b8OsSemaphoreWait( b8OsSid sid , u8 wait_type , u64 wake_up_cycle ){
@@ -867,11 +874,11 @@ int  b8OsReset( b8OsConfig* cfg_ ){
   if( NULL == cfg_->ArchDriverOnStartTimer)       return -EINVAL;
   if( NULL == cfg_->ArchDriverOnStartCycleCnt )   return -EINVAL;
   if( NULL == cfg_->ArchDriverGetCycle )          return -EINVAL;
-  if( NULL == cfg_->ArchDriverGetCycleAndClear )  return -EINVAL;
   if( NULL == cfg_->ArchDriverPicDistributor )    return -EINVAL;
   if( NULL == cfg_->ArchDriverGetClockTime )      return -EINVAL;
 
   _CycCnt = 0;
+  _CycLast = 0;     // ArchDriverOnStartCycleCnt() starts the counter at 0
 
   int ret = cfg_->ArchDriverGetTimerIrq( &_IrqTimer );
   if( ret < 0 ) return ret;
@@ -1174,11 +1181,9 @@ static  void  _B8_OS_SYSCALL_CLOCK_GETTIME(void){
   _b8OsChkClockId();
 
   const u32 clkid = b8OsSysCallArgs[1];
-  u32 cyccnt;
-  _Config.ArchDriverGetCycle( &cyccnt );
   static  const u64 ns = 1000000000UL;
   const u64 f = _Config.CpuCyclesPerSec;
-  const u64 cyc = _CycCnt + (u64)cyccnt;          // CLOCK_MONOTONIC
+  const u64 cyc = _b8OsNowCycles();               // CLOCK_MONOTONIC
   u64 sec  = cyc / f;
   u64 nsec = ((cyc % f) * ns) / f;
   if( clkid == B8_OS_CLOCKID_REALTIME ){
@@ -1402,8 +1407,9 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
   if( rs->req == REQ_SCHEDULE_NONE ) return;
 
   u32 cyccnt;
-  _Config.ArchDriverGetCycleAndClear( &cyccnt );
-  _CycCnt += (u64)cyccnt;
+  _Config.ArchDriverGetCycle( &cyccnt );
+  _CycCnt += (u64)(u32)( cyccnt - _CycLast );   // wrap-aware, lossless
+  _CycLast = cyccnt;
 
   Tcb* tcb_cur = _b8OsGetCurrentTcb();
   KPANIC(tcb_cur ,"invalid tcb_cur" );

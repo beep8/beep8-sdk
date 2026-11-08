@@ -262,8 +262,9 @@ typedef struct _b8OsConfig{
   int   (*ArchDriverGetTimerIrq)(u16* irq);
   int   (*ArchDriverOnStartTimer)(u32 hz);
   int   (*ArchDriverOnStartCycleCnt)(void);
+  // Free-running 32-bit cycle counter (B8_DWT_CYCCNT). The OS never writes
+  // it after start-up; it accumulates wrap-aware deltas (TODO 134).
   void  (*ArchDriverGetCycle)(u32* cyccnt );
-  void  (*ArchDriverGetCycleAndClear)(u32* cyccnt );
   void  (*ArchDriverPicDistributor)(u8 enable );
   void  (*ArchDriverGetClockTime)( u64* clock );
 } b8OsConfig;

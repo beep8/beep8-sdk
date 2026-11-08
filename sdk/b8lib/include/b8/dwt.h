@@ -12,4 +12,7 @@
 
 #define B8_DWT_ADDR     (0xffff1000)
 #define B8_DWT_CTRL     _B8_REG(B8_DWT_ADDR + 0x00)
+// Free-running 32-bit CPU cycle counter: zeroed once at boot, then only read.
+// b8os builds CLOCK_MONOTONIC from it (wrap-aware deltas), so apps may take
+// (u32)(B8_DWT_CYCCNT - start) deltas but must never write it.
 #define B8_DWT_CYCCNT   _B8_REG(B8_DWT_ADDR + 0x04)
