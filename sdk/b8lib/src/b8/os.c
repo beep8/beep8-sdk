@@ -149,6 +149,9 @@ struct _Tcb {
   u8        mode_when_saved;  // MODE_SVC or MODE_IRQ
   u8        scheduling_policy;
   u16       irq;
+  u8        irq_pending_streak; // IRQ thread: pending IRQs consumed back-to-back (see REQ_SCHEDULE_YIELD)
+  u8        irq_delivering;     // IRQ thread: woken for an IRQ, not back in pthread_yield() yet
+  b8OsSid   irq_cancel_sid;     // IRQ thread: swallow its next post to this sid (B8_OS_SYSCALL_IRQ_CLEAR)
   u64       wake_up_cycle;  // TWF_TIMER / sem_timedwait: due when _CycCnt >= this
   void*     stack_pool_top;   // top of the block taken from the stack pool, NULL for a caller-supplied stack
   size_t    stack_pool_bytes; // size of that block (given back to _FreeStacks when the thread exits)
@@ -230,9 +233,10 @@ static  u16         _IrqTimer;
 static  u16         _IrqDispatched;
 // Bit n is set when IRQ n arrived while no thread was blocked waiting for it
 // (its IRQ thread was still busy handing the previous one on). The next
-// pthread_yield() of that IRQ thread consumes the bit and returns at once
-// instead of blocking, so the interrupt is delivered late rather than lost.
-// Repeated arrivals while pending coalesce into one.
+// pthread_yield() of that IRQ thread consumes the bit and returns instead of
+// blocking, so the interrupt is delivered late rather than lost. Repeated
+// arrivals while pending coalesce into one. b8SysIrqClearAndWait() drops the
+// bit (B8_OS_SYSCALL_IRQ_CLEAR) so a stale IRQ can't end that wait at once.
 static  u32         _IrqPending;
 /*
   Time base. There is exactly one clock: _CycCnt, the CPU cycles elapsed
@@ -541,6 +545,7 @@ static  void  TcbClear( Tcb* tcb ){
   tcb->wake_up_cycle = 0;
   tcb->stack_pool_top = NULL;
   tcb->stack_pool_bytes = 0;
+  tcb->irq_cancel_sid = B8_OS_INVALID_SID;
 }
 
 static  b8OsBridgeUsr2Svc*  TcbGetBridgeAddr( Tcb* tcb ){
@@ -668,6 +673,13 @@ static  void  _b8OsSemaphoreGetValue( b8OsSid sid , int* value ){
   *value = sem->semcount;
 }
 
+// CLOCK_MONOTONIC in cycles: _CycCnt plus the cycles since the last event.
+static  u64   _b8OsNowCycles( void ){
+  u32 cyccnt;
+  _Config.ArchDriverGetCycle( &cyccnt );
+  return _CycCnt + (u64)cyccnt;
+}
+
 static  void  _b8OsSemaphoreWait( b8OsSid sid , u8 wait_type , u64 wake_up_cycle ){
   Semaphore* sem = _b8OsGetSemaphore( sid );
   if( NULL == sem ){
@@ -685,6 +697,12 @@ static  void  _b8OsSemaphoreWait( b8OsSid sid , u8 wait_type , u64 wake_up_cycle
   } else {
     if( wait_type == B8_OS_SEM_TRYWAIT ){
       _b8OsSetErrorEx(-EAGAIN , 0);
+      return;
+    }
+    if( wait_type == B8_OS_SEM_TIMEDWAIT && wake_up_cycle <= _b8OsNowCycles() ){
+      // POSIX: an abstime that has already passed fails at once instead of
+      // blocking until the next timer tick (up to 10 ms).
+      _b8OsSetErrorEx(-ETIMEDOUT , 0);
       return;
     }
 
@@ -706,6 +724,15 @@ static  void  _b8OsSemaphorePost( b8OsSid sid ){
   Semaphore* sem = _b8OsGetSemaphore( sid );
   if( NULL == sem ){
     _b8OsSetError(-EINVAL);
+    return;
+  }
+
+  // An IRQ thread handing on an IRQ that b8SysIrqClearAndWait() has since
+  // discarded (B8_OS_SYSCALL_IRQ_CLEAR): drop this one post, report success.
+  Tcb* tcb_cur = _b8OsGetCurrentTcb();
+  if( tcb_cur->irq_cancel_sid != B8_OS_INVALID_SID && tcb_cur->irq_cancel_sid == sid ){
+    tcb_cur->irq_cancel_sid = B8_OS_INVALID_SID;
+    tcb_cur->irq_delivering = 0;
     return;
   }
 
@@ -1077,6 +1104,43 @@ static  void _B8_OS_SYSCALL_SEM_DESTROY(void){
   _b8OsGiveBridgeToUsr();
 }
 
+/*
+  b8SysIrqClearAndWait(): forget IRQ `irq` occurrences that have already
+  happened -- the kernel's pending bit and, if `sid` is given, the count its
+  IRQ thread has posted to that semaphore -- in one step, so the wait that
+  follows only ends on an IRQ arriving after this call.
+*/
+static  void _B8_OS_SYSCALL_IRQ_CLEAR(void){
+  const u32     irq = b8OsSysCallArgs[1];
+  const b8OsSid sid = b8OsSysCallArgs[2];
+  if( irq >= B8_IRQ_NUM_OF_INTERRUPTS ){
+    _b8OsSetError(-EINVAL);
+    return;
+  }
+  Semaphore* sem = NULL;
+  if( sid != B8_OS_INVALID_SID ){
+    sem = _b8OsGetSemaphore( sid );
+    if( NULL == sem ){
+      _b8OsSetError(-EINVAL);
+      return;
+    }
+  }
+  _IrqPending &= ~( 1u << irq );
+  if( sem && sem->semcount > 0 ) sem->semcount = 0;
+  // Its IRQ thread may have been woken for an IRQ from before this call and
+  // not have posted it yet (e.g. the timer tick preempted it right after the
+  // wake-up). Have the kernel swallow that one post to `sid`.
+  if( sem ){
+    for( size_t nn=0 ; nn<N_MAX_THREAD ; ++nn ){
+      Tcb* tcb = &_TaskControlBlocks[ nn ];
+      if( tcb->pid == B8_OS_INVALID_PID ) continue;
+      if( tcb->irq != irq || !tcb->irq_delivering ) continue;
+      tcb->irq_cancel_sid = sid;
+    }
+  }
+  _b8OsGiveBridgeToUsr();
+}
+
 static  void _B8_OS_SYSCALL_SEM_GETVALUE(void){
   const b8OsSid sid = b8OsSysCallArgs[1];
   int value = 0;
@@ -1156,6 +1220,7 @@ static  const B8_OS_SYSCALL_FUNC  _b8OsSysCallTbl[ B8_OS_SYSCALL_MAX ] = {
   _B8_OS_SYSCALL_CLOCK_GETTIME,
   _B8_OS_SYSCALL_CLOCK_SETTIME,
   _B8_OS_SYSCALL_SEM_DESTROY,
+  _B8_OS_SYSCALL_IRQ_CLEAR,
 };
 _Static_assert( sizeof(_b8OsSysCallTbl)/sizeof(_b8OsSysCallTbl[0]) == B8_OS_SYSCALL_MAX , "syscall table out of sync with b8OsSysCallNum" );
 
@@ -1203,6 +1268,19 @@ static  b8OsPid _b8OsPickupThreadYield( void ){
     Tcb* tcb = _b8OsGetTcb( it->pid );
     KPANIC(tcb,"not found");
     if( tcb->waiting_for != TWF_YIELD ) continue;
+    if( tcb->irq != B8_OS_NOT_USING_IRQ ){
+      // An IRQ thread parked here with its IRQ pending (REQ_SCHEDULE_YIELD).
+      // Running it delivers that IRQ, so consume the bit now -- unless it
+      // has been cleared meanwhile (b8SysIrqClearAndWait()): then there is
+      // nothing to deliver and it goes back to waiting for a fresh IRQ.
+      const u32 bit = 1u << tcb->irq;
+      if( !( _IrqPending & bit ) ){
+        tcb->waiting_for = TWF_IRQ;
+        continue;
+      }
+      _IrqPending &= ~bit;
+      tcb->irq_delivering = 1;
+    }
     return it->pid;
   }
   return  B8_OS_INVALID_PID;
@@ -1337,6 +1415,7 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
   if( rs->req & REQ_SCHEDULE_AWAKE_THREAD_WAITING_FOR_IRQ){
     b8OsPid pid_pickup = _b8OsPickThreadWaitingForIrq();
     if( pid_pickup != B8_OS_INVALID_PID ){
+      _b8OsGetTcb( pid_pickup )->irq_delivering = 1;
       _b8OsAwakePid( pid_pickup );
       // It won't get here
     }
@@ -1363,15 +1442,41 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
     if( tcb_cur->irq == B8_OS_NOT_USING_IRQ ){
       _b8OsWaitCurrentPid( TWF_YIELD );
     } else {
-      // IRQ thread: if its IRQ already arrived while it was busy, consume
-      // that and return to it at once rather than waiting for the next one.
-      const u32 bit = 1u << tcb_cur->irq;   // irq < 32: checked by _b8OsIrqAttach
+      /*
+        IRQ thread. If its IRQ already arrived while it was busy, consume
+        that rather than waiting for the next one -- but go straight back to
+        it only once in a row.
+
+        Owner decision (TODO 130): when the IRQ is pending again at the very
+        next pthread_yield() (handling it takes longer than the IRQ period),
+        the thread takes a normal yield (TWF_YIELD) instead: threads that
+        yielded before it run first, and it returns from pthread_yield() --
+        delivering the pending IRQ -- when its turn comes. Returning to itself
+        every time let a busy SCHED_IRQ thread keep the CPU, so threads parked
+        in pthread_yield() slept until the next timer tick. Nothing is lost:
+        the bit stays set while it waits its turn (a further IRQ coalesces
+        into it), and _b8OsPickupThreadYield() consumes it only when it lets
+        the thread run -- so b8SysIrqClearAndWait() clearing it meanwhile
+        still cancels that stale delivery.
+      */
+      // Back in pthread_yield(): whatever it was delivering is done.
+      tcb_cur->irq_delivering = 0;
+      tcb_cur->irq_cancel_sid = B8_OS_INVALID_SID;
+      const u32 bit = 1u << tcb_cur->irq;   // irq < 32: checked by _b8OsIrqAvailableForThread
       if( _IrqPending & bit ){
-        _IrqPending &= ~bit;
-        _b8OsSwitchPidAndBackToUsr( _CurrentPid );
-        // It won't get here
+        if( tcb_cur->irq_pending_streak == 0 ){
+          _IrqPending &= ~bit;
+          tcb_cur->irq_pending_streak = 1;
+          tcb_cur->irq_delivering = 1;
+          _b8OsSwitchPidAndBackToUsr( _CurrentPid );
+          // It won't get here
+        }
+        tcb_cur->irq_pending_streak = 0;
+        _b8OsWaitCurrentPid( TWF_YIELD );
+      } else {
+        tcb_cur->irq_pending_streak = 0;
+        _b8OsWaitCurrentPid( TWF_IRQ );
       }
-      _b8OsWaitCurrentPid( TWF_IRQ );
     }
 
   } else if( rs->req & REQ_SCHEDULE_YIELD_TIME ){

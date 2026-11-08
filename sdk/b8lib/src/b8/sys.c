@@ -72,9 +72,11 @@ static  pthread_t _irq_thread  [ B8_IRQ_NUM_OF_INTERRUPTS ] = {0};
   thread, so pthread_yield() blocks it until its IRQ fires. If the IRQ fires
   while this thread is still between pthread_yield() calls (e.g. its
   sem_post() handed the CPU straight to the waiter), the kernel keeps it as
-  pending and the next pthread_yield() returns immediately, so the event is
-  delivered late instead of being lost (several arrivals in that window
-  coalesce into one).
+  pending and the next pthread_yield() returns without waiting for another
+  one, so the event is delivered late instead of being lost (several
+  arrivals in that window coalesce into one). It returns at once only once
+  in a row; a second consecutive pending IRQ first lets threads parked in
+  pthread_yield() run (os.c, REQ_SCHEDULE_YIELD).
 */
 static  void* _b8SysIrqThread( void* arg ){
   sem_t* sem_irq = (sem_t*)arg;
@@ -96,7 +98,7 @@ static  void* _b8SysIrqThreadUndefinedInstruction( void* arg ){
 }
 
 int b8SysIrqWait( u32 irq ){
-  if(!( _irq_use_map & (1<<irq)) ){
+  if( irq >= B8_IRQ_NUM_OF_INTERRUPTS || !( _irq_use_map & (1u<<irq)) ){
     set_errno( EINVAL );
     return -1;
   }
@@ -107,16 +109,17 @@ int b8SysIrqWait( u32 irq ){
 }
 
 int b8SysIrqClearAndWait(u32 irq){
-  if(!( _irq_use_map & (1u<<irq)) ){
+  if( irq >= B8_IRQ_NUM_OF_INTERRUPTS || !( _irq_use_map & (1u<<irq)) ){
     set_errno(EINVAL);
     return -1;
   }
 
+  // Forget what already happened -- both the count the IRQ thread has
+  // posted and an IRQ the kernel still holds as pending for it -- in one
+  // syscall, then wait for a fresh one.
   sem_t *sem = &_sem_irq_sync[irq];
-  int sval;
-  while( sem_getvalue(sem, &sval)==0 && sval > 0 ){
-    sem_trywait(sem);
-  }
+  b8OsBridgeUsr2Svc* bridge = b8OsSysCall( B8_OS_SYSCALL_IRQ_CLEAR, irq, sem->sid, 0,0,0,0 );
+  if( bridge->result < 0 ) return -1;   // errno already set
 
   return sem_wait(sem);
 }
