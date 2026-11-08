@@ -103,7 +103,10 @@
  * that thread really run. A thread interrupted by its IRQ thread's wake-up
  * (or by a sleeper woken on a tick that does not end its turn) resumes the
  * same turn as soon as that thread blocks or yields; an IRQ nobody is
- * waiting on does not interrupt it at all.
+ * waiting on does not interrupt it at all. A thread whose sem_post() wakes a
+ * waiter is interrupted the same way (TODO 141): the waiter runs at once and,
+ * when it blocks or yields, the poster carries on -- the two share the
+ * poster's turn, so a post/wait pair can't keep the CPU from other threads.
  *
  * SCHED_IRQ threads: `attr.irq_no` must name an IRQ nobody else waits on.
  * The OS tick channel (`B8_TMR_OS_TICK_CH`, currently TMR3 = `B8_IRQ_TMR3`)
