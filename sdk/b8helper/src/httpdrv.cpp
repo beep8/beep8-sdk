@@ -2,32 +2,30 @@
 //
 // Wire protocol over SCI channel 2 (must match js.b8/vhttp.js):
 //   ROM -> host : URL bytes, then 0x0a ('\n')
-//   host -> ROM : response body bytes, then 0xff (EOF)
+//   host -> ROM : response body bytes (UTF-8), then 0xff (EOF)
+//                 or, when the request failed: 0xfe (ERR), then 0xff (EOF)
 #include <stdio.h>
+#include <sys/errno.h>
 #include <b8/assert.h>
 #include <b8/syscall.h>   // usleep
 #include <crt/crt.h>
 #include <beep8.h>        // B8_FIFO_SCI_* (register.h)
 #include <sublibc.h>
 #include <string>
+#include "helper_priv.h"
 
 using namespace std;
 
 #define SCI_CH_HTTP   (2)          // must match idx_vhttp in js.b8/beep8.js
 #define HTTP_REQ_EOL  (0x0a)
 #define HTTP_RES_EOF  (0xff)
+#define HTTP_RES_ERR  (0xfe)        // host: request failed (never occurs in UTF-8)
 #define SIG_DRV       (0x48545450) // 'HTTP'
 #define POLL_USEC     (1000)       // yield granularity while waiting for the host
 #define TIMEOUT_MS    (8000)       // give up if no byte arrives (host absent/down): real ms
 #define DRAIN_MS      (2000)       // close(): max real ms spent draining an unread response
 
-// Real-time clock in ms. usleep() sleeps to the next OS tick (100Hz), so counting
-// spins would stretch the timeout ~10x; measure with the monotonic clock instead.
-static  u32 now_ms(){
-  struct timespec ts;
-  clock_gettime( CLOCK_MONOTONIC, &ts );
-  return (u32)( ts.tv_sec * 1000 + ts.tv_nsec / 1000000 );
-}
+using b8helper_priv::now_ms;   // helper_priv.h
 
 struct DriverWork {
   u32   _sig  = SIG_DRV;
@@ -38,12 +36,13 @@ struct FileWork {
   string  _req;                    // URL accumulated via write()
   bool    _sent = false;
   bool    _eof  = false;
+  int     _err  = 0;               // errno to report once EOF arrives (EIO / ETIMEDOUT)
 };
 
 static  int     http_open( File* filep ){
   DriverWork* dw = (DriverWork*)filep->d_priv;
-  if( dw->_sig != SIG_DRV ) return -1;
-  if( dw->_lock ) return -2;
+  if( dw->_sig != SIG_DRV ) return -EINVAL;
+  if( dw->_lock ) return -EBUSY;
   dw->_lock = true;
   filep->f_priv = new FileWork;
   return 0;
@@ -71,12 +70,23 @@ static  ssize_t http_read( File* filep, char* buffer, size_t buflen ){
   while( got < buflen ){
     while( got < buflen && B8_FIFO_SCI_RX_LEN( SCI_CH_HTTP ) > 0 ){
       u8 b = B8_FIFO_SCI_RX( SCI_CH_HTTP );
-      if( b == HTTP_RES_EOF ){ pw->_eof = true; return (ssize_t)got; }
+      if( b == HTTP_RES_ERR ){ pw->_err = EIO; continue; }
+      if( b == HTTP_RES_EOF ){ pw->_eof = true; break; }
       buffer[ got++ ] = (char)b;
     }
-    if( got > 0 ) break;              // return what we have; stdio calls us again
-    if( (u32)( now_ms() - t0 ) > TIMEOUT_MS ){ pw->_eof = true; break; }  // host absent/down
+    if( got > 0 || pw->_eof ) break;  // return what we have; stdio calls us again
+    if( (u32)( now_ms() - t0 ) > TIMEOUT_MS ){  // host absent/down
+      pw->_eof = true;
+      pw->_err = ETIMEDOUT;
+      break;
+    }
     usleep( POLL_USEC );              // yield: let the frame complete + host fetch
+  }
+  // A failed request carries no body, so the error lands on a read that got
+  // nothing: report it as -1 + errno, which stdio turns into ferror(fp).
+  if( got == 0 && pw->_err ){
+    set_errno( pw->_err );
+    return -1;
   }
   return (ssize_t)got;
 }

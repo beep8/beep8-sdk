@@ -26,9 +26,14 @@
  * other origin (including localhost) uses the production ports. Plain https://
  * URLs are passed through unchanged.
  *
- * GET only for now; the response body is returned verbatim. HTTP status and
- * headers are intentionally not exposed (signal ok/reason in the JSON body);
- * a hard transport failure surfaces as fopen()==NULL or a zero-length read.
+ * GET only for now; the response body is returned verbatim (UTF-8). HTTP
+ * status and headers are intentionally not exposed (signal ok/reason in the
+ * JSON body). A failed request -- network error, a beep8:// service the host
+ * doesn't know, no host answering within 8 s -- makes fread() return 0 with
+ * ferror(fp) set and errno = EIO (host reported failure) or ETIMEDOUT (no
+ * answer). A zero-length read WITHOUT ferror() is a genuinely empty body --
+ * or a player JS older than this protocol (it sends an empty body on failure);
+ * the player page cache-busts its scripts so that case stays rare.
  *
  * fread() blocks the calling thread until the response arrives, yielding each
  * poll so the host fetch can progress. Call it from a worker thread (b8 OS
