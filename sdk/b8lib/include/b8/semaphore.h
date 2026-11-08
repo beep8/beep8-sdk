@@ -90,6 +90,9 @@ extern int sem_wait(sem_t* sem);
  * by `__abstime` elapses.
  * 
  * @param sem A pointer to the semaphore to wait on.
+ * If the semaphore can't be locked and `__abstime` has already passed, it fails with
+ * ETIMEDOUT at once, without blocking (POSIX), so it can be used for polling.
+ *
  * @param __abstime A pointer to a `timespec` structure specifying the timeout, as an
  *        absolute CLOCK_REALTIME time (e.g. clock_gettime(CLOCK_REALTIME) + delta).
  * @return 0 on success; -1 on error or timeout (errno: ETIMEDOUT on timeout, EINVAL

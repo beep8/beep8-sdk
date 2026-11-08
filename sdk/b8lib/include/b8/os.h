@@ -167,6 +167,18 @@ typedef enum {
   */
   B8_OS_SYSCALL_SEM_DESTROY,
 
+  /*
+    in:
+      [0] = B8_OS_SYSCALL_IRQ_CLEAR
+      [1] = u32     IrqNo
+      [2] = b8OsSid SemaphoreID the IRQ thread posts to (or B8_OS_INVALID_SID)
+    Drops IrqNo's pending bit, sets the semaphore count to 0 if it is > 0,
+    and makes the kernel swallow the one post to it of an IRQ thread that
+    was woken for IrqNo but hasn't posted yet -- atomically. Used by
+    b8SysIrqClearAndWait().
+  */
+  B8_OS_SYSCALL_IRQ_CLEAR,
+
   /* --- */
   B8_OS_SYSCALL_MAX,
 } b8OsSysCallNum;
