@@ -29,6 +29,7 @@ using b8helper_priv::now_ms;   // helper_priv.h
 
 struct DriverWork {
   u32   _sig  = SIG_DRV;
+  u8    _stale = 0;              // responses still owed for requests we gave up on (timeout)
   bool  _lock = false;             // one request in flight at a time (serial)
 };
 
@@ -61,6 +62,7 @@ static  void    http_send( FileWork* pw ){
 }
 
 static  ssize_t http_read( File* filep, char* buffer, size_t buflen ){
+  DriverWork* dw = (DriverWork*)filep->d_priv;
   FileWork* pw = (FileWork*)filep->f_priv;
   if( !pw->_sent ) http_send( pw );   // lazy: the URL is sent on the first read
   if( pw->_eof ) return 0;
@@ -70,6 +72,9 @@ static  ssize_t http_read( File* filep, char* buffer, size_t buflen ){
   while( got < buflen ){
     while( got < buflen && B8_FIFO_SCI_RX_LEN( SCI_CH_HTTP ) > 0 ){
       u8 b = B8_FIFO_SCI_RX( SCI_CH_HTTP );
+      // A late answer to an earlier request that timed out arrives first
+      // (the host has no cancel): discard it, up to and including its EOF.
+      if( dw->_stale ){ if( b == HTTP_RES_EOF ) --dw->_stale; continue; }
       if( b == HTTP_RES_ERR ){ pw->_err = EIO; continue; }
       if( b == HTTP_RES_EOF ){ pw->_eof = true; break; }
       buffer[ got++ ] = (char)b;
@@ -78,6 +83,7 @@ static  ssize_t http_read( File* filep, char* buffer, size_t buflen ){
     if( (u32)( now_ms() - t0 ) > TIMEOUT_MS ){  // host absent/down
       pw->_eof = true;
       pw->_err = ETIMEDOUT;
+      if( dw->_stale < 255 ) ++dw->_stale;     // its answer may still come later
       break;
     }
     usleep( POLL_USEC );              // yield: let the frame complete + host fetch
@@ -95,15 +101,20 @@ static  int     http_close( File* filep ){
   DriverWork* dw = (DriverWork*)filep->d_priv;
   FileWork*   pw = (FileWork*)filep->f_priv;
 
-  // Drain to EOF so a partially-read response doesn't poison the next request.
-  if( pw->_sent && !pw->_eof ){
+  // Drain to EOF so a partially-read response doesn't poison the next
+  // request -- plus any late answers still owed for timed-out requests. What
+  // doesn't arrive within DRAIN_MS stays owed in _stale and is skipped by the
+  // next read.
+  u32 owed = dw->_stale + ( ( pw->_sent && !pw->_eof ) ? 1 : 0 );
+  if( owed ){
     u32 t0 = now_ms();
-    while( !pw->_eof && (u32)( now_ms() - t0 ) < DRAIN_MS ){
-      while( B8_FIFO_SCI_RX_LEN( SCI_CH_HTTP ) > 0 ){
-        if( B8_FIFO_SCI_RX( SCI_CH_HTTP ) == HTTP_RES_EOF ){ pw->_eof = true; break; }
+    while( owed && (u32)( now_ms() - t0 ) < DRAIN_MS ){
+      while( owed && B8_FIFO_SCI_RX_LEN( SCI_CH_HTTP ) > 0 ){
+        if( B8_FIFO_SCI_RX( SCI_CH_HTTP ) == HTTP_RES_EOF ) --owed;
       }
-      if( !pw->_eof ) usleep( POLL_USEC );
+      if( owed ) usleep( POLL_USEC );
     }
+    dw->_stale = (u8)( owed > 255 ? 255 : owed );
   }
 
   delete pw;

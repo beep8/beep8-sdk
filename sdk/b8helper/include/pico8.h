@@ -1010,6 +1010,15 @@ namespace pico8 {
   void print(int x, int y, BgPal pal, const char* format, ...) __attribute__((format(printf, 4, 5)));
 
   /**
+   * @brief Prints a std::string / std::string_view verbatim (NOT as a format:
+   *        a '%' in it is drawn as '%'). Lets `print(str)` keep compiling now that
+   *        the formatted print() takes `const char*`; for formatting, use
+   *        `print("%s %d", str.c_str(), n)`.
+   */
+  void print(std::string_view text);
+  void print(int x, int y, BgPal pal, std::string_view text);
+
+  /**
    * @brief Sets the value of a sprite flag or all flags for a given sprite.
    *
    * Each sprite has eight customizable flags that can be set using this function.

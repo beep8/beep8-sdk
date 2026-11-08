@@ -989,6 +989,15 @@ void print(const char* format, ...){
   va_end(args);
 }
 
+void print(std::string_view text){
+  fwrite(text.data(), 1, text.size(), _fp_bgprint);
+}
+
+void print(int x, int y, BgPal pal, std::string_view text){
+  cursor(x,y,pal);
+  fwrite(text.data(), 1, text.size(), _fp_bgprint);
+}
+
 void print(int x, int y, BgPal pal, const char* format, ...){
   cursor(x,y,pal);
 
