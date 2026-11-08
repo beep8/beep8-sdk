@@ -150,6 +150,8 @@ struct _Tcb {
   u8        scheduling_policy;
   u16       irq;
   u64       wake_up_cycle;  // TWF_TIMER / sem_timedwait: due when _CycCnt >= this
+  void*     stack_pool_top;   // top of the block taken from the stack pool, NULL for a caller-supplied stack
+  size_t    stack_pool_bytes; // size of that block (given back to _FreeStacks when the thread exits)
 };
 
 struct _Semaphore {
@@ -195,6 +197,7 @@ static  int   _b8OsIrqDispatch(int irq, void* arg);
 static  void  _b8OsProcessScheduler(ReqSchedule* rs);
 static  b8OsBridgeUsr2Svc*  TcbGetBridge( b8OsPid pid );
 static  int   _b8OsIrqAttach(int irq,b8IrqHandler isr,void* arg);
+static  int   _b8OsIrqAvailableForThread( u32 irq );
 static  void  _b8OsGiveBridgeToUsr(void);
 
 static  b8OsIrqInfo _IrqInfo[ B8_IRQ_NUM_OF_INTERRUPTS ];
@@ -208,9 +211,21 @@ static  u8          _MemoryPool[ CONFIG_BYTESIZE_OF_HEAP ];
 static  u32         _UpMemoryPool;
 static  List*       _ReadyTasksList;
 static  List*       _WaitingTasksList;
-static  List*       _ZombieTasksList;
 static  b8OsConfig  _Config;
 static  size_t      _UpStackPool;
+/*
+  Stacks of exited threads. The pool itself is a bump allocator that never
+  moves back, so a block a thread gave back is kept on this list (the list
+  node lives in the block's own top 8 bytes) and handed out again, best fit
+  first, before the bump pointer is advanced.
+*/
+typedef struct _FreeStack FreeStack;
+struct _FreeStack {
+  FreeStack*  next;
+  size_t      bytes;
+};
+_Static_assert( sizeof(FreeStack) <= 8 , "FreeStack must fit in the 8-byte stack alignment unit" );
+static  FreeStack*  _FreeStacks;
 static  u16         _IrqTimer;
 static  u16         _IrqDispatched;
 // Bit n is set when IRQ n arrived while no thread was blocked waiting for it
@@ -268,14 +283,42 @@ static  u64   _b8OsUsecToCycles( b8OsUsec us ){
   return (us / 1000000) * f + ((us % 1000000) * f) / 1000000;
 }
 
-static  void*   _b8OsStackAlloc( size_t byte_ ){
+/*
+  Take a stack from the pool. Returns its TOP (one past the highest byte) and
+  the real size of the block in *pbytes (a recycled block can be larger than
+  asked for), or NULL when the pool is exhausted.
+*/
+static  void*   _b8OsStackAlloc( size_t byte_ , size_t* pbytes ){
   byte_ += 7;
   byte_ -= byte_ & 7;
+
+  // Recycle the smallest freed block that is large enough.
+  FreeStack** best = NULL;
+  for( FreeStack** pp = &_FreeStacks ; *pp ; pp = &(*pp)->next ){
+    if( (*pp)->bytes < byte_ ) continue;
+    if( best == NULL || (*pp)->bytes < (*best)->bytes ) best = pp;
+    if( (*best)->bytes == byte_ ) break;
+  }
+  if( best ){
+    FreeStack* blk = *best;
+    *best = blk->next;
+    *pbytes = blk->bytes;
+    return (u8*)blk + sizeof(FreeStack);
+  }
 
   if( _UpStackPool + byte_ > _Config.StackSize )  return NULL;
 
   _UpStackPool += byte_;
+  *pbytes = byte_;
   return _Config.StackTop + _UpStackPool;
+}
+
+// Give a block from _b8OsStackAlloc() back. `top` is what it returned.
+static  void    _b8OsStackFree( void* top , size_t bytes ){
+  FreeStack* blk = (FreeStack*)((u8*)top - sizeof(FreeStack));
+  blk->bytes = bytes;
+  blk->next  = _FreeStacks;
+  _FreeStacks = blk;
 }
 
 struct _Node {
@@ -463,11 +506,16 @@ static  int _b8OsSetErrorInBridge( s32 errcode, b8OsPid pid ){
   return errcode;
 }
 
-static  int _b8OsSetError( s32 errcode ){
+/*
+  `report` prints "errcode=-N" to the debug terminal. The expected outcomes
+  of a poll -- sem_trywait()'s EAGAIN, an already expired sem_timedwait()'s
+  ETIMEDOUT -- pass 0, so a loop that polls every frame doesn't flood it.
+*/
+static  int _b8OsSetErrorEx( s32 errcode , u8 report ){
   KPANIC( _b8OsGetCPSRMode() == SVC_MODE , "it must be svc mode" );
   KPANIC( errcode <= 0 , "errcode must be negative or zero" );
 
-  if( errcode != B8_OS_OK ){
+  if( report && errcode != B8_OS_OK ){
     b8SysPuts( "errcode=" );
     b8SysPutNum( errcode );
     b8SysPutCR();
@@ -476,6 +524,10 @@ static  int _b8OsSetError( s32 errcode ){
   _b8OsSetErrorInBridge( errcode , _CurrentPid );
   _b8OsGiveBridgeToUsr();
   return errcode;
+}
+
+static  int _b8OsSetError( s32 errcode ){
+  return _b8OsSetErrorEx( errcode , 1 );
 }
 
 static  void  TcbClear( Tcb* tcb ){
@@ -487,6 +539,8 @@ static  void  TcbClear( Tcb* tcb ){
   tcb->irq = B8_OS_NOT_USING_IRQ;
   tcb->waiting_for = TWF_NOTHING;
   tcb->wake_up_cycle = 0;
+  tcb->stack_pool_top = NULL;
+  tcb->stack_pool_bytes = 0;
 }
 
 static  b8OsBridgeUsr2Svc*  TcbGetBridgeAddr( Tcb* tcb ){
@@ -553,12 +607,25 @@ static  b8OsPid _b8OsAllocTcb(void){
   for( size_t nn=0 ; nn<N_MAX_THREAD ; ++nn ){
     if( _TaskControlBlocks[ nn ].pid != B8_OS_INVALID_PID )  continue;
 
+    // Slots are reused, so the generation in the upper 16 bits keeps a stale
+    // pthread_t from matching the new thread. Never let it wrap to 0.
+    _AccThread &= 0xffff;
+    if( _AccThread == 0 ) _AccThread = 1;
     TcbClear( &_TaskControlBlocks[ nn ] );
     _TaskControlBlocks[ nn ].pid = (_AccThread<<16) | (u32)nn;
     ++_AccThread;
     return  _TaskControlBlocks[ nn ].pid;
   }
   return  B8_OS_INVALID_PID;
+}
+
+// Give a TCB slot (and its stack, if it came from the pool) back.
+static  void  _b8OsReleaseTcb( Tcb* tcb ){
+  if( tcb->stack_pool_top ){
+    _b8OsStackFree( tcb->stack_pool_top , tcb->stack_pool_bytes );
+  }
+  TcbClear( tcb );
+  tcb->pid = B8_OS_INVALID_PID;
 }
 
 static  void  SemaphoreClear( Semaphore* sem ){
@@ -580,11 +647,15 @@ static  b8OsSid _b8OsAllocSemaphore(int value){
     Semaphore* sem = &_Semaphores[ nn ];
     SemaphoreClear( sem );
     sem->semcount = value;
+    // Slots are reused after sem_destroy(), so the generation in the upper
+    // bits keeps a stale sem_t from matching. Never let the sid wrap to 0.
+    _AccSemaphore &= 0x3ffff;
+    if( _AccSemaphore == 0 ) _AccSemaphore = 1;
     sem->sid = (_AccSemaphore<<14) | (u32)nn;
     ++_AccSemaphore;
     return sem->sid;
   }
-  _b8OsSetError(-ENOSPC);   // all N_MAX_SEMAPHORE slots used (never reclaimed)
+  _b8OsSetError(-ENOSPC);   // all N_MAX_SEMAPHORE slots in use
   return  B8_OS_INVALID_SID;
 }
 
@@ -613,7 +684,7 @@ static  void  _b8OsSemaphoreWait( b8OsSid sid , u8 wait_type , u64 wake_up_cycle
     return;
   } else {
     if( wait_type == B8_OS_SEM_TRYWAIT ){
-      _b8OsSetError(-EAGAIN);
+      _b8OsSetErrorEx(-EAGAIN , 0);
       return;
     }
 
@@ -671,9 +742,10 @@ static  int  _b8OsThreadCreate(
   u32       SchedulingPolicy,
   u32       IrqNo
 ){
+  // Check the IRQ first but attach it only once nothing else can fail, so a
+  // failed creation never leaves the IRQ claimed.
   if( IrqNo != B8_OS_NOT_USING_IRQ ){
-    int ret = _b8OsIrqAttach(IrqNo,_b8OsIrqDispatch,NULL);
-    if( ret < 0 ) return ret;
+    if( !_b8OsIrqAvailableForThread( IrqNo ) ) return _b8OsSetError( -EINVAL );
   }
 
   *ppid = _b8OsAllocTcb();
@@ -685,7 +757,8 @@ static  int  _b8OsThreadCreate(
   tcb->arg = Arg;
   if( NULL == StackAddr){
     // _b8OsStackAlloc() returns the TOP (one past the highest byte).
-    StackAddr = _b8OsStackAlloc( StackSize );
+    StackAddr = _b8OsStackAlloc( StackSize , &tcb->stack_pool_bytes );
+    tcb->stack_pool_top = StackAddr;
     if( NULL == StackAddr ){
       // Give the TCB slot back: it was never linked into any list.
       TcbClear( tcb );
@@ -710,6 +783,15 @@ static  int  _b8OsThreadCreate(
   tcb->scheduling_policy = SchedulingPolicy;
   tcb->irq = IrqNo;
 
+  if( IrqNo != B8_OS_NOT_USING_IRQ ){
+    // Checked above. An IRQ left by an exited thread is still routed to
+    // _b8OsIrqDispatch (detaching it while enabled would halt on the next
+    // one); drop whatever it left pending so the new thread starts clean.
+    _IrqInfo[ IrqNo ].handler = _b8OsIrqDispatch;
+    _IrqInfo[ IrqNo ].arg     = NULL;
+    _IrqPending &= ~( 1u << IrqNo );
+  }
+
   ListPushBack( _ReadyTasksList , *ppid );
 
   b8OsBridgeUsr2Svc* bridge = TcbGetBridgeAddr( tcb );
@@ -722,6 +804,24 @@ static  int  _b8OsThreadCreate(
   bridge->ret_semcount = 0;
 
   return B8_OS_OK;
+}
+
+/*
+  Can a new SCHED_IRQ thread take `irq`? Yes if nobody has it, or if it is
+  routed to _b8OsIrqDispatch but no live thread waits on it any more (its
+  thread exited). The scheduler's own timer IRQ is never available.
+*/
+static  int   _b8OsIrqAvailableForThread( u32 irq ){
+  if( irq >= B8_IRQ_NUM_OF_INTERRUPTS ) return 0;
+  if( irq == _IrqTimer )                return 0;
+  if( _IrqInfo[ irq ].handler == _b8OsIrqUnexpectedIsr ) return 1;
+  if( _IrqInfo[ irq ].handler != _b8OsIrqDispatch )      return 0;
+  for( size_t nn=0 ; nn<N_MAX_THREAD ; ++nn ){
+    const Tcb* tcb = &_TaskControlBlocks[ nn ];
+    if( tcb->pid == B8_OS_INVALID_PID ) continue;
+    if( tcb->irq == irq ) return 0;
+  }
+  return 1;
 }
 
 static  Tcb*  _b8OsGetCurrentTcb(void){
@@ -780,6 +880,7 @@ int  b8OsReset( b8OsConfig* cfg_ ){
   _Config.StackTop = cast.data._p32;
 
   _UpStackPool = 0;
+  _FreeStacks = NULL;
 
   _AccThread = 1;
   _UpMemoryPool = 0;
@@ -794,7 +895,6 @@ int  b8OsReset( b8OsConfig* cfg_ ){
 
   _ReadyTasksList = NewList( N_MAX_THREAD );
   _WaitingTasksList = NewList( N_MAX_THREAD );
-  _ZombieTasksList = NewList( N_MAX_THREAD );
 
   _IrqPending = 0;
   ret = cfg_->ArchDriverOnStartCycleCnt();
@@ -895,6 +995,8 @@ static  void _B8_OS_SYSCALL_THREAD_CREATE(void){
   _b8OsGiveBridgeToUsr();
 }
 
+// pthread_exit(), or the start routine returned (_b8OsCommonEntryPoint).
+// The scheduler frees the TCB and the stack and never comes back here.
 static  void _B8_OS_SYSCALL_EXIT(void){
   ReqSchedule rs;
   ReqScheduleClear( &rs );
@@ -957,6 +1059,22 @@ static  void _B8_OS_SYSCALL_SEM_WAIT(void){
   _b8OsSemaphoreWait( sid , wait_type , wake_up_cycle );
   _b8OsGiveBridgeToUsr();
   _b8OsSwitchBackToUsr();
+}
+
+static  void _B8_OS_SYSCALL_SEM_DESTROY(void){
+  const b8OsSid sid = b8OsSysCallArgs[1];
+  Semaphore* sem = _b8OsGetSemaphore( sid );
+  if( NULL == sem ){
+    _b8OsSetError(-EINVAL);
+    return;
+  }
+  // semcount < 0 means -semcount threads are blocked on it.
+  if( sem->semcount < 0 ){
+    _b8OsSetError(-EBUSY);
+    return;
+  }
+  SemaphoreClear( sem );   // the slot is free for the next sem_init()
+  _b8OsGiveBridgeToUsr();
 }
 
 static  void _B8_OS_SYSCALL_SEM_GETVALUE(void){
@@ -1037,7 +1155,9 @@ static  const B8_OS_SYSCALL_FUNC  _b8OsSysCallTbl[ B8_OS_SYSCALL_MAX ] = {
   _B8_OS_SYSCALL_CLOCK_GETRES,
   _B8_OS_SYSCALL_CLOCK_GETTIME,
   _B8_OS_SYSCALL_CLOCK_SETTIME,
+  _B8_OS_SYSCALL_SEM_DESTROY,
 };
+_Static_assert( sizeof(_b8OsSysCallTbl)/sizeof(_b8OsSysCallTbl[0]) == B8_OS_SYSCALL_MAX , "syscall table out of sync with b8OsSysCallNum" );
 
 // Called only from bootloader.s / __svc_dispatch:
 void  _b8OsSvcDispatch(void){
@@ -1265,9 +1385,20 @@ static  void  _b8OsProcessScheduler(ReqSchedule* rs){
 
   // exit
   } else if( rs->req & REQ_SCHEDULE_EXIT_THREAD ){
+    /*
+      Reclaim the thread right here: its TCB slot and (if it came from the
+      pool) its stack. Safe because everything below only touches other
+      threads -- nothing reads the exiting thread's bridge (TcbGetBridge(),
+      which lives on that stack) or calls _b8OsGetCurrentTcb() before
+      _b8OsSwitchPidAndBackToUsr() replaces _CurrentPid; the SVC handler is
+      running on the SVC stack, not on the one being freed.
+    */
+    Tcb* tcb_exit = _b8OsGetTcb( rs->pid );
+    KPANIC( tcb_exit , "invalid exiting tcb" );
+    KPANIC( rs->pid != _IdlePid , "idle thread must not exit" );
     ListErase( _ReadyTasksList , rs->pid );
     ListErase( _WaitingTasksList , rs->pid );
-    ListPushBack( _ZombieTasksList , rs->pid );
+    _b8OsReleaseTcb( tcb_exit );
   }
 
   // wake up TWF_YIELD

@@ -146,6 +146,7 @@ int   b8SysSetupIrqWait( u32 irq ){
     ret = pthread_create( &_irq_thread[irq] , &attr, _b8SysIrqThread, &_sem_irq_sync[ irq ] );
   }
   if( ret != 0 ){             // pthread_create() returns the errno value
+    sem_destroy( &_sem_irq_sync[ irq ] );   // don't leak the slot; a retry inits it again
     set_errno( ret );
     return -1;
   }

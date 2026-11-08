@@ -85,10 +85,14 @@ sem_t*  sem_open(const char* name, int __oflag, ...){
   return  SEM_FAILED;
 }
 
+// Frees the semaphore's kernel slot for a later sem_init(). Fails with
+// EBUSY (and destroys nothing) while a thread is blocked on it.
 int sem_destroy(sem_t* sem){
-  (void)sem;
-  set_errno( ENOSYS );
-  return -1;
+  if( !sem ) return _sem_einval();
+  b8OsBridgeUsr2Svc* bridge = b8OsSysCall( B8_OS_SYSCALL_SEM_DESTROY, sem->sid, 0,0,0,0,0);
+  if( bridge->result < 0 ) return -1;
+  sem->sid = B8_OS_INVALID_SID;
+  return 0;
 }
 
 int sem_close (sem_t* sem){

@@ -13,6 +13,7 @@
  * - `sem_trywait`: Try to wait on an unnamed semaphore without blocking
  * - `sem_post`: Post (signal) an unnamed semaphore
  * - `sem_getvalue`: Get the current value of an unnamed semaphore
+ * - `sem_destroy`: Destroy an unnamed semaphore (frees its slot)
  * 
  * Return values follow POSIX: each function returns 0 on success, or -1 on
  * failure with the error number stored in errno (read it with get_errno(),
@@ -20,17 +21,16 @@
  * sem_trywait() when the count is 0, ETIMEDOUT from sem_timedwait().
  * (pthread_* in pthread.h, by contrast, return the error number directly.)
  * 
- * Resource limits -- semaphores are never reclaimed:
- *   - At most 64 semaphores can be created over the whole run of the ROM.
- *     The system uses several of them: the heap lock, the touch-input buffer
- *     lock, one per IRQ set up with b8SysSetupIrqWait() (always UNDF and
- *     VBLK, plus APUS / timers when used) and the ones inside sound.h.
- *   - sem_destroy() is not implemented (it fails with ENOSYS) and a
- *     semaphore's slot is never freed, so every sem_init() consumes one for
- *     good. When none are left, sem_init() fails with errno ENOSPC.
- *   Create semaphores once (e.g. as statics initialised at start-up). Never
- *   sem_init() per object, per request or per frame, and never call
- *   sem_init() again on a semaphore that is already initialised.
+ * Resource limits:
+ *   - At most 64 semaphores can exist at the same time. The system uses
+ *     several of them: the heap lock, the touch-input buffer lock, one per
+ *     IRQ set up with b8SysSetupIrqWait() (always UNDF and VBLK, plus APUS /
+ *     timers when used) and the ones inside sound.h.
+ *   - Each sem_init() takes a slot until sem_destroy() gives it back. When
+ *     none are left, sem_init() fails with errno ENOSPC. So pair every
+ *     sem_init() of a short-lived semaphore with a sem_destroy(), and never
+ *     call sem_init() again on a semaphore that is still initialised (that
+ *     leaks the old slot).
  * 
  * Note that named semaphores are not supported in this implementation. Functions 
  * related to named semaphores, such as `sem_open`, `sem_close`, and `sem_unlink`, 
@@ -135,9 +135,20 @@ extern int sem_post(sem_t* sem);
 extern int sem_getvalue(sem_t* sem, int* sval);
 
 
+/**
+ * @brief Destroy an unnamed semaphore.
+ *
+ * Frees the semaphore's slot (one of 64) so a later sem_init() can use it.
+ * The sem_t must not be used again until it is sem_init()ed anew.
+ *
+ * @param sem A pointer to the semaphore to destroy.
+ * @return 0 on success; -1 on error (errno: EINVAL if it is not an initialised
+ *         semaphore, EBUSY if a thread is blocked on it -- nothing is destroyed then).
+ */
+extern int    sem_destroy(sem_t* sem);
+
 // The following API functions are not supported and cannot be used in the BEEP-8 system.
 #define SEM_FAILED	((sem_t *) 0)
-extern int    sem_destroy(sem_t* sem);
 extern sem_t* sem_open (const char* name, int __oflag, ...);
 extern int    sem_close (sem_t* sem);
 extern int    sem_unlink(const char *name);
