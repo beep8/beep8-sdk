@@ -1113,6 +1113,10 @@ extern  void  b8PpuEnableVblankInterrupt( void );
  *
  * This function blocks the current thread until the next vertical blanking
  * interval occurs, ensuring synchronization with the display refresh rate.
+ *
+ * @note A frame is 66,667 CPU cycles at 4 MHz, i.e. 59.9997 Hz -- not exactly
+ *       60 Hz. Counting frames as 1/60 s drifts about 5 us per second against
+ *       CLOCK_MONOTONIC; derive wall-clock time from clock_gettime() instead.
  */
 extern  void  b8PpuVsyncWait( void );
 
