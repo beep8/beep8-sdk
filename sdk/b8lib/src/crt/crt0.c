@@ -720,13 +720,18 @@ int _close( int file) {
     return -1;
   }
 
-  if( fs->_fops->close ){
-    int ret = (*fs->_fops->close)( pfile );
-    if( ret < 0 ) return -1;
-  }
+  // Release the slot even if the driver's close fails (Linux close(2)
+  // semantics): otherwise `used` stays 1 and _open_r()'s EBUSY check locks
+  // this path out for the rest of the run.
+  int ret = 0;
+  if( fs->_fops->close ) ret = (*fs->_fops->close)( pfile );
 
   pfile->used = 0;
   pfile->f_priv = 0;
+  if( ret < 0 ){
+    set_errno( EIO );
+    return -1;
+  }
   return 0;
 }
 

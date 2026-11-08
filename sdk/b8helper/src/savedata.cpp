@@ -5,12 +5,14 @@
 //   ROM -> host : "set <key>=<value>\n"  or  "get <key>\n"
 //   host -> ROM : for get, the value bytes; then 0xff (EOF) for both.
 #include <stdio.h>
+#include <sys/errno.h>
 #include <b8/assert.h>
 #include <b8/syscall.h>   // usleep
 #include <crt/crt.h>
 #include <beep8.h>        // B8_FIFO_SCI_* (register.h)
 #include <sublibc.h>
 #include <string>
+#include "helper_priv.h"
 
 using namespace std;
 
@@ -22,13 +24,7 @@ using namespace std;
 #define TIMEOUT_MS    (8000)       // give up if no byte arrives (host absent/down): real ms
 #define DRAIN_MS      (2000)       // close(): max real ms spent draining an unread response
 
-// Real-time clock in ms. usleep() sleeps to the next OS tick (100Hz), so counting
-// spins would stretch the timeout ~10x; measure with the monotonic clock instead.
-static  u32 now_ms(){
-  struct timespec ts;
-  clock_gettime( CLOCK_MONOTONIC, &ts );
-  return (u32)( ts.tv_sec * 1000 + ts.tv_nsec / 1000000 );
-}
+using b8helper_priv::now_ms;   // helper_priv.h
 
 struct DriverWork {
   u32   _sig  = SIG_DRV;
@@ -43,8 +39,8 @@ struct FileWork {
 
 static  int     save_open( File* filep ){
   DriverWork* dw = (DriverWork*)filep->d_priv;
-  if( dw->_sig != SIG_DRV ) return -1;
-  if( dw->_lock ) return -2;
+  if( dw->_sig != SIG_DRV ) return -EINVAL;
+  if( dw->_lock ) return -EBUSY;
   dw->_lock = true;
   filep->f_priv = new FileWork;
   return 0;

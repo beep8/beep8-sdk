@@ -197,7 +197,7 @@ characters; anything past the right edge is drawn off-screen and silently lost, 
 just looks truncated. Check `x + strlen(text) * 8 <= resw()`, counting what `%d`/`%s` expand
 to rather than the length of the format string.
 
-Non-ASCII text is not supported by `print()`/`sprint()`: bytes outside 0x20..0x7f render as `?` (one `?` per UTF-8 character), `\r` is ignored and `\t` is drawn as a single space; the rest of the string is still drawn.
+Non-ASCII text is not supported by `print()`/`sprint()`: bytes outside 0x20..0x7f render as `?` (one `?` per UTF-8 character; a lone high byte such as Latin-1 `0xB0` is one `?` too), `\r` is ignored and `\t` is drawn as a single space; the rest of the string is still drawn.
 
 ## Text — background layer (`print`)
 

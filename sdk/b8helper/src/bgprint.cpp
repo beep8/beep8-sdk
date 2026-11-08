@@ -11,12 +11,14 @@
 #include <fontdata.h>
 #include <sublibc.h>
 #include <esc_decoder.h>
+#include "helper_priv.h"
 #include <sys/errno.h>
 
 using namespace std;
 struct  DriverPriv{
   int _idx_slot = 0;
   CEscapeSeqDecoder _esc_decoder;
+  b8helper_priv::TextSanitizer _sanitizer;  // see helper_priv.h
   bgprint::Context _ctx;
   s16 _x_locate = 0;
   s16 _y_locate = 0;
@@ -31,9 +33,10 @@ int bgprint_open( File* filep ){
   DriverPriv* dp = (DriverPriv*)filep->d_priv;
 
   // already opened ?
-  if( dp->_opened ) return -1;
+  if( dp->_opened ) return -EBUSY;
 
   dp->_opened = true;
+  dp->_sanitizer = {};
   return 0;
 }
 
@@ -67,18 +70,6 @@ static void bgprint_clear_all( DriverPriv* dp ){
   }
 }
 
-// Map a raw byte to what gets drawn: returns -1 to skip it.
-// Bytes outside 0x20..0x7f become '?', '\r' is ignored, '\t' is one space,
-// and a UTF-8 multibyte sequence collapses to a single '?'.
-static int sanitize_char( unsigned char c ){
-  if( c >= 0x80 ) return ( c >= 0xC0 ) ? '?' : -1;  // lead byte -> '?', continuation -> skip
-  if( c == '\n' || c == 0x1b ) return c;            // newline / ESC sequences
-  if( c == '\r' ) return -1;
-  if( c == '\t' ) return ' ';
-  if( c < 0x20 ) return '?';
-  return c;
-}
-
 static ssize_t bgprint_write(File* filep,const char *buffer, size_t len) {
   DriverPriv* dp = (DriverPriv*)filep->d_priv;
   if( dp->_idx_slot < 0 ){
@@ -106,7 +97,7 @@ static ssize_t bgprint_write(File* filep,const char *buffer, size_t len) {
   const u8 fnt_ytile = fontdata::dstytile();
 
   for( ; nn<len ; ++nn ){
-    const int character = sanitize_char( (unsigned char)buffer[ nn ] );
+    const int character = dp->_sanitizer.feed( (unsigned char)buffer[ nn ] );
     if( character < 0 ) continue;
     EscapeOut eout = dp->_esc_decoder.Stream( (s32)character );
     switch( eout._Ope) {
