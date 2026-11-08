@@ -726,7 +726,10 @@ int _close( int file) {
   pfile->used = 0;
   pfile->f_priv = 0;
   if( ret < 0 ){
-    set_errno( -ret );    // the driver's negated errno, as _open_r() does
+    // The driver's negated errno, as _open_r() does -- except a bare -1, which
+    // drivers written to the old contract ("<0 = failed") return: that one
+    // stays EIO, as close() reported before, rather than turning into EPERM.
+    set_errno( ret == -1 ? EIO : -ret );
     return -1;
   }
   return 0;
