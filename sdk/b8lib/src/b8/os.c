@@ -13,6 +13,17 @@
 #define N_MAX_THREAD    (1<<CONFIG_N_MAX_THREAD_POW2)
 #define N_MAX_SEMAPHORE (1<<CONFIG_N_MAX_SEMAPHORE_POW2)
 
+// pid layout: 8-bit TCB slot index | 24-bit generation (see _b8OsAllocTcb).
+#define PID_SLOT_BITS   (8)
+#define PID_SLOT_MASK   ((1u<<PID_SLOT_BITS)-1)
+#define PID_GEN_MASK    (0xffffffffu>>PID_SLOT_BITS)
+#if N_MAX_THREAD > (1<<PID_SLOT_BITS)
+#error N_MAX_THREAD does not fit in the pid slot field.
+#endif
+#if N_MAX_SEMAPHORE > (1<<14)
+#error N_MAX_SEMAPHORE does not fit in the sid slot field.
+#endif
+
 #define B8_OS_BRIDGE_USR2SVC_SIGNATURE  (0xbeafface)
 
 // arm mode
@@ -619,12 +630,14 @@ static  b8OsPid _b8OsAllocTcb(void){
   for( size_t nn=0 ; nn<N_MAX_THREAD ; ++nn ){
     if( _TaskControlBlocks[ nn ].pid != B8_OS_INVALID_PID )  continue;
 
-    // Slots are reused, so the generation in the upper 16 bits keeps a stale
-    // pthread_t from matching the new thread. Never let it wrap to 0.
-    _AccThread &= 0xffff;
+    // pid = (generation << PID_SLOT_BITS) | slot. Slots are reused, so the
+    // 24-bit generation keeps a stale pthread_t from matching the new thread
+    // until 2^24 more creations (TODO 135; it was 16 bits, ~18 min at one
+    // thread per frame). Never 0, so a pid is never B8_OS_INVALID_PID.
+    _AccThread &= PID_GEN_MASK;
     if( _AccThread == 0 ) _AccThread = 1;
     TcbClear( &_TaskControlBlocks[ nn ] );
-    _TaskControlBlocks[ nn ].pid = (_AccThread<<16) | (u32)nn;
+    _TaskControlBlocks[ nn ].pid = (_AccThread<<PID_SLOT_BITS) | (u32)nn;
     ++_AccThread;
     return  _TaskControlBlocks[ nn ].pid;
   }
@@ -648,6 +661,7 @@ static  void  SemaphoreClear( Semaphore* sem ){
 static  Semaphore*  _b8OsGetSemaphore( b8OsSid sid ){
   if( sid == B8_OS_INVALID_SID ) return NULL;
   const u32 idx = sid & 0x3fff;
+  if( idx >= N_MAX_SEMAPHORE ) return NULL;   // forged / garbage sem_t
   if( _Semaphores[ idx ].sid != sid ) return NULL;
   return &_Semaphores[ idx ];
 }
@@ -661,6 +675,10 @@ static  b8OsSid _b8OsAllocSemaphore(int value){
     sem->semcount = value;
     // Slots are reused after sem_destroy(), so the generation in the upper
     // bits keeps a stale sem_t from matching. Never let the sid wrap to 0.
+    // sid = (18-bit generation << 14) | slot. Left as is (TODO 135): 2^18
+    // sem_init()s before a generation repeats, and only a use-after-destroy
+    // bug can hold a stale sem_t -- unlike a pthread_t, which an app keeps
+    // legitimately while it can't know the (detached) thread has finished.
     _AccSemaphore &= 0x3ffff;
     if( _AccSemaphore == 0 ) _AccSemaphore = 1;
     sem->sid = (_AccSemaphore<<14) | (u32)nn;
@@ -762,7 +780,8 @@ static  void  _b8OsSemaphorePost( b8OsSid sid ){
 
 static  Tcb*  _b8OsGetTcb( b8OsPid pid ){
   if( pid == B8_OS_INVALID_PID ) return NULL;
-  const u32 idx = pid & 0xffff;
+  const u32 idx = pid & PID_SLOT_MASK;
+  if( idx >= N_MAX_THREAD ) return NULL;       // forged / garbage pthread_t
   if( _TaskControlBlocks[ idx ].pid != pid ) return NULL;
   return &_TaskControlBlocks[ idx ];
 }

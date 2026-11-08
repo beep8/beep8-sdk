@@ -65,12 +65,29 @@
  *     implemented (ENOSYS): every thread behaves as detached, so hand any
  *     result back through memory + a semaphore, and don't keep using a
  *     pthread_t after its thread has finished.
+ *   - A pthread_t is (generation << 8) | slot: an 8-bit TCB slot index and a
+ *     24-bit generation that advances on every pthread_create() and is never
+ *     0 (so a pthread_t is never 0). A stale pthread_t of a finished thread
+ *     therefore can't match the thread that reuses its slot until 2^24
+ *     (~16.7 million) further threads have been created -- about 77 hours at
+ *     one thread per frame. Still, don't keep a pthread_t past its thread.
  *   - Recycled pool blocks are not merged or split, so mixing many stack
  *     sizes can still exhaust the pool; prefer one or two sizes.
  *   - When a limit is hit pthread_create() returns EAGAIN (no free slot) or
  *     ENOMEM (stack pool exhausted).
  *   The same applies to semaphores: sem_destroy() frees one (see
  *   b8/semaphore.h).
+ *
+ * Locks held at exit: when a thread finishes (returns or pthread_exit()),
+ * nothing it holds is released -- not a semaphore it sem_wait()ed on and
+ * never posted, not an app mutex built on one. There is no owner tracking and no detection: every thread that later waits
+ * on that semaphore blocks forever, and nothing reports it. So post/unlock
+ * everything before the start routine returns or calls pthread_exit(), on
+ * every path, including early error returns.
+ *
+ * SCHED_IRQ threads: `attr.irq_no` must name an IRQ nobody else waits on.
+ * TMR3 (`B8_IRQ_TMR3`) is the b8os scheduler tick (`OS_TMR_CH 3`), so a
+ * SCHED_IRQ thread on it always gets EINVAL; apps have TMR0..TMR2 (b8/tmr.h).
  */
 #pragma once
 
@@ -342,8 +359,9 @@ extern int pthread_attr_getschedpolicy(const pthread_attr_t *attr, int *policy);
  * This function is part of the POSIX standard and terminates the calling thread; it does
  * not return. The thread's slot (one of 32) and its pool stack are freed at once and can be
  * reused by the next pthread_create(). Returning from the start routine does the same.
- * Locks/semaphores the thread holds are NOT released. See "Resource limits" at the top of
- * this file.
+ * Locks/semaphores the thread holds are NOT released: any thread waiting on one of them
+ * blocks forever, and nothing detects it. Release (sem_post / unlock) everything before
+ * calling this. See "Resource limits" and "Locks held at exit" at the top of this file.
  *
  * @param value The exit status of the thread (ignored: pthread_join() is not supported).
  */

@@ -41,7 +41,7 @@ static  void    clipboard_flush( string& buff_ ){
 
 static  int     clipboard_close( File* filep){
   DriverWork* dw = (DriverWork*)filep->d_priv;
-  if( dw->_sig != SIG_DRV ) return -1;
+  if( dw->_sig != SIG_DRV ) return -EINVAL;
 
   FileWork* pw = (FileWork*)filep->f_priv;
   clipboard_flush( pw->_str_buff );

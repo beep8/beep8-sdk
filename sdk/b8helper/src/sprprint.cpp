@@ -103,7 +103,7 @@ int sprprint_close( File* filep ){
   DriverPriv* dp = (DriverPriv*)filep->d_priv;
 
   // not opened ?
-  if( ! dp->_opened ) return -1;
+  if( ! dp->_opened ) return -EBADF;
 
   dp->_opened = false;
   return 0;
