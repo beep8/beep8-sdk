@@ -19,7 +19,7 @@ static inline u32 now_ms(){
 // only 0x20..0x7f). feed() returns the code to hand the escape decoder, or -1
 // to drop the byte:
 //   '\n' and ESC pass through, '\r' is dropped, '\t' is one space,
-//   any other control byte becomes '?',
+//   any other control byte (incl. DEL 0x7f) becomes '?' -- printable is 0x20..0x7e,
 //   a well-formed UTF-8 multibyte character collapses to a single '?'
 //   (lead byte -> '?', its expected continuation bytes -> dropped),
 //   and a continuation byte 0x80..0xBF that does NOT follow a lead byte
@@ -42,7 +42,7 @@ struct TextSanitizer {
     if( c == '\n' || c == 0x1b ) return c;  // newline / ESC sequences
     if( c == '\r' ) return -1;
     if( c == '\t' ) return ' ';
-    if( c < 0x20 ) return '?';
+    if( c < 0x20 || c == 0x7f ) return '?';  // other controls, DEL
     return c;
   }
 };
