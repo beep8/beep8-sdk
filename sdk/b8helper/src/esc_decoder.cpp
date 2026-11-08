@@ -157,8 +157,11 @@ EscapeOut& CEscapeSeqDecoder::Stream( s32 code_ ){
 					_impl->_Str_0x5b.clear();
         }break;
 				default:
-          if( code_ >= 0x40 || code_ < 0x20 || _impl->_Str_0x5b.size() >= _impl->MAX_PARAM_LEN ){
+          if( code_ >= 0x40 || code_ < 0x20 ){
             if( _impl->abandon( code_ ) ){ eout._code = code_; eout._Ope = ESO_ONE_CHAR; }
+          } else if( _impl->_Str_0x5b.size() >= _impl->MAX_PARAM_LEN ){
+            _impl->_Str_0x5b.clear();       // too long to honour: swallow the
+            _impl->_EscState = ES_0x3e;     // rest up to its final byte, unused
           } else {
             _impl->_Str_0x5b.push_back( code_ );
           }
@@ -302,8 +305,11 @@ EscapeOut& CEscapeSeqDecoder::Stream( s32 code_ ){
 					break;
 
 				default:
-          if( code_ >= 0x40 || code_ < 0x20 || _impl->_Str_0x5b.size() >= _impl->MAX_PARAM_LEN ){
+          if( code_ >= 0x40 || code_ < 0x20 ){
             if( _impl->abandon( code_ ) ){ eout._code = code_; eout._Ope = ESO_ONE_CHAR; }
+          } else if( _impl->_Str_0x5b.size() >= _impl->MAX_PARAM_LEN ){
+            _impl->_Str_0x5b.clear();       // too long to honour: swallow the
+            _impl->_EscState = ES_0x3e;     // rest up to its final byte, unused
           } else {
             _impl->_Str_0x5b.push_back( code_ );
           }

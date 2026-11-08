@@ -39,10 +39,14 @@
  * poll so the host fetch can progress. Call it from a worker thread (b8 OS
  * pthread) if the game must keep running while the request is in flight.
  *
- * A thread per request is fine: b8 OS reclaims a thread's slot and stack when
- * its start routine returns (or it calls pthread_exit()), and sem_destroy()
- * frees a semaphore. Just don't keep more requests in flight than there are
- * thread slots / stack pool -- see the "Resource limits" section of b8/pthread.h.
+ * There is ONE channel (/http/con0) and one request in flight at a time: a
+ * second fopen() while it is open fails with EBUSY. So serialize requests --
+ * one long-lived worker fed from a queue, or a short-lived worker per request
+ * started only after the previous one finished (b8 OS reclaims a finished
+ * thread's slot and stack; see "Resource limits" in b8/pthread.h).
+ *
+ * A request that times out may still be answered later; the driver remembers
+ * that and discards the late answer, so the next request reads its own.
  */
 #pragma once
 namespace http {

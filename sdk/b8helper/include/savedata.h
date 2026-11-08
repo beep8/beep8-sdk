@@ -26,6 +26,8 @@
  *   fwrite("get player_name", 1, 15, fp);
  *   fflush(fp);                                       // r+ sync: send command
  *   int n = fread(name, 1, sizeof(name)-1, fp);       // value, or 0 bytes if absent
+ *   // (n==0 with ferror(fp) / errno ETIMEDOUT = the host never answered:
+ *   //  NOT "absent" -- don't overwrite the save with defaults on that)
  *   fclose(fp);
  * @endcode
  *
