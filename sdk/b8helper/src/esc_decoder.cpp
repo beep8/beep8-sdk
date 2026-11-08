@@ -58,6 +58,21 @@ class ImplCEscapeSeqDecoder{
     return params;
   }
 
+  // Bytes that can't continue the sequence in progress. Without this a stray
+  // byte (an unsupported final like 'A', a '\n', a sanitized '?' run) left the
+  // decoder parked in a non-IDLE state, silently swallowing every later
+  // character until some byte happened to match. ECMA-48 shape:
+  //   0x20..0x3f  parameter / intermediate -> keep collecting (bounded)
+  //   0x40..0x7e  final byte we don't implement -> end the sequence, drop it
+  //   < 0x20      control -> abandon the sequence, print the byte normally
+  // Returns true if the caller should emit code_ as an ordinary character.
+  bool abandon( s32 code_ ){
+    _EscState = ES_IDLE;
+    _Str_0x5b.clear();
+    return code_ < 0x20;
+  }
+  static constexpr size_t MAX_PARAM_LEN = 32;
+
   ImplCEscapeSeqDecoder(){
     params.reserve(5);
     _Str_0x5b.reserve(32);
@@ -109,8 +124,21 @@ EscapeOut& CEscapeSeqDecoder::Stream( s32 code_ ){
         case	'R':  // sets the "replace cursor", a blinking block
           _impl->_EscState = ES_IDLE;
           break;
+        case	ASCII_ESC:  // the ESC that just put us here
+          break;
+        default:      // unknown ESC x: drop it rather than wait forever
+          if( _impl->abandon( code_ ) ){ eout._code = code_; eout._Ope = ESO_ONE_CHAR; }
+          break;
       }
     }break;
+    case  ES_0x3e:    // ESC [ > ... : not implemented, consume up to its final byte
+      if( code_ >= 0x40 || code_ < 0x20 ){
+        if( _impl->abandon( code_ ) ){ eout._code = code_; eout._Ope = ESO_ONE_CHAR; }
+      }
+      break;
+    case  ES_0x4f:    // ESC O x (SS3): x is the whole sequence
+      if( _impl->abandon( code_ ) ){ eout._code = code_; eout._Ope = ESO_ONE_CHAR; }
+      break;
     case  ES_0x3f:{ // '?' Private CSI
       switch( code_ ) {
         case 'm':{
@@ -129,7 +157,11 @@ EscapeOut& CEscapeSeqDecoder::Stream( s32 code_ ){
 					_impl->_Str_0x5b.clear();
         }break;
 				default:
-					_impl->_Str_0x5b.push_back( code_ );
+          if( code_ >= 0x40 || code_ < 0x20 || _impl->_Str_0x5b.size() >= _impl->MAX_PARAM_LEN ){
+            if( _impl->abandon( code_ ) ){ eout._code = code_; eout._Ope = ESO_ONE_CHAR; }
+          } else {
+            _impl->_Str_0x5b.push_back( code_ );
+          }
 					break;
       }
     }break;
@@ -270,7 +302,11 @@ EscapeOut& CEscapeSeqDecoder::Stream( s32 code_ ){
 					break;
 
 				default:
-					_impl->_Str_0x5b.push_back( code_ );
+          if( code_ >= 0x40 || code_ < 0x20 || _impl->_Str_0x5b.size() >= _impl->MAX_PARAM_LEN ){
+            if( _impl->abandon( code_ ) ){ eout._code = code_; eout._Ope = ESO_ONE_CHAR; }
+          } else {
+            _impl->_Str_0x5b.push_back( code_ );
+          }
 					break;
 			}
 		}break;

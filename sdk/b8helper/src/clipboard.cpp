@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <sys/errno.h>
 #include <b8/assert.h>
 #include <crt/crt.h>
 #include <stdlib.h>
@@ -23,8 +24,8 @@ struct FileWork {
 
 static  int     clipboard_open( File* filep){
   DriverWork* dw = (DriverWork*)filep->d_priv;
-  if( dw->_sig != SIG_DRV ) return -1;
-  if( dw->_lock ) return -2;
+  if( dw->_sig != SIG_DRV ) return -EINVAL;
+  if( dw->_lock ) return -EBUSY;
 
   dw->_lock = true;
   filep->f_priv = new FileWork;

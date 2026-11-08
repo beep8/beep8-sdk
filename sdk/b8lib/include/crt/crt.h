@@ -40,8 +40,14 @@ typedef struct
  */
 typedef struct
 {
-  int     (*open)(  File* filep);             ///< Function pointer to open a file
-  int     (*close)( File* filep);             ///< Function pointer to close a file
+  /// Open a file. Return 0 on success or a NEGATED errno (-EBUSY, -EINVAL, ...)
+  /// on failure: _open_r() sets errno = -ret and releases the slot. Don't set
+  /// errno yourself here, and don't return a bare -1/-2 (that reads as EPERM/ENOENT).
+  int     (*open)(  File* filep);
+  /// Close a file. Return 0, or <0 if the driver couldn't finish cleanly. The
+  /// slot is released either way (like close(2) on Linux: the fd is gone even
+  /// when close() reports an error), so the path can always be reopened.
+  int     (*close)( File* filep);
   ssize_t (*read)(  File* filep, char *buffer, size_t buflen); ///< Function pointer to read from a file
   ssize_t (*write)( File* filep, const char *buffer, size_t buflen); ///< Function pointer to write to a file
   off_t   (*seek)(  File* filep, int ptr,int dir); ///< Function pointer to seek within a file

@@ -985,7 +985,7 @@ namespace pico8 {
    * @see pal()
    * @see setpal()
    */
-  void print(std::string_view format, ...);
+  void print(const char* format, ...) __attribute__((format(printf, 1, 2)));
 
   /**
    * @brief Prints formatted text at a specified position and palette on the background layer.
@@ -1007,7 +1007,7 @@ namespace pico8 {
    * @see cursor()
    * @see print()
    */
-  void print(int x, int y, BgPal pal, std::string_view format, ...);
+  void print(int x, int y, BgPal pal, const char* format, ...) __attribute__((format(printf, 4, 5)));
 
   /**
    * @brief Sets the value of a sprite flag or all flags for a given sprite.

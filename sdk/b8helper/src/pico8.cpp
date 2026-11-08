@@ -982,19 +982,19 @@ const BgCursor& cursor(int x, int y, BgPal pal ){
   return  _bg_cursor_prev;
 }
 
-void print(std::string_view format, ...){
+void print(const char* format, ...){
   va_list args;
   va_start(args, format);
-  vfprintf(_fp_bgprint, format.data(), args);
+  vfprintf(_fp_bgprint, format, args);
   va_end(args);
 }
 
-void print(int x, int y, BgPal pal, std::string_view format, ...){
+void print(int x, int y, BgPal pal, const char* format, ...){
   cursor(x,y,pal);
 
   va_list args;
   va_start(args, format);
-  vfprintf(_fp_bgprint, format.data(), args);
+  vfprintf(_fp_bgprint, format, args);
   va_end(args);
 }
 

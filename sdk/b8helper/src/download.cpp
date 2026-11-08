@@ -5,6 +5,7 @@
 // a leading "<len>\n" header written by the caller, so the payload is fully
 // binary-safe. Flow control (staying under the 8 KB FIFO) is the caller's job.
 #include <stdio.h>
+#include <sys/errno.h>
 #include <b8/assert.h>
 #include <crt/crt.h>
 #include <stdlib.h>
@@ -19,7 +20,7 @@ struct DriverWork {
 
 static  int     download_open( File* filep ){
   DriverWork* dw = (DriverWork*)filep->d_priv;
-  if( dw->_sig != SIG_DRV ) return -1;
+  if( dw->_sig != SIG_DRV ) return -EINVAL;
   return 0;
 }
 
