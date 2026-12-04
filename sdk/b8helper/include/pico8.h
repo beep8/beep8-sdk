@@ -1500,6 +1500,47 @@ namespace pico8 {
   bool touchr(int idx);
 
   /**
+   * @brief Holds a raw tone on one of four channels the game drives itself (BEEP-8 extension).
+   *
+   * For sounds whose pitch and level follow the game continuously -- an engine
+   * that tracks the revs, a siren, a charging hum, a theremin -- which neither a
+   * fixed `sndSfx()` preset nor MML music can do. Call it every frame with the
+   * current values; the channel keeps sounding at the last ones until
+   * `toneoff()`. Changing the pitch from frame to frame glides with no click.
+   *
+   * The four channels are extra chip voices, separate from the six music tracks
+   * and the sound-effect voices of `<sound.h>`, so a tone never steals a note
+   * from the music or an effect, and works alongside both. `sndStopAll()` also
+   * silences them.
+   *
+   * @param ch   Channel, 0..3. Anything else does nothing.
+   * @param wave Waveform slot, 0..15 -- the same slots as the music's `@0`..`@15`:
+   *             0 square, 1 saw, 2..7 shaped tones, 8..15 your own (`sndSetWave()`).
+   * @param hz   Frequency in Hz; fractions count (`fx8(110.5)`). Audible from
+   *             about 20 up to 12000. 0 or less silences the channel.
+   * @param vol  Volume, 0..255 (0 silences). The curve is perceptual; about
+   *             180 is as loud as a music track at `v15`, and several loud
+   *             tones on top of loud music will clip.
+   *
+   * Example -- an engine whose pitch follows the revs:
+   * @code
+   * void _update() override {
+   *   rpm = btn(BUTTON_O) ? min(rpm + 150, fx8(12000)) : max(rpm - 100, fx8(1500));
+   *   tone(0, 1, rpm / 60, 160);            // saw at the firing frequency
+   *   tone(1, 0, rpm / 120, 90);            // square an octave below, for body
+   * }
+   * @endcode
+   */
+  void tone(int ch, int wave, fx8 hz, int vol);
+
+  /**
+   * @brief Silences a `tone()` channel (BEEP-8 extension).
+   *
+   * @param ch Channel 0..3, or -1 (the default) for all four.
+   */
+  void toneoff(int ch = -1);
+
+  /**
    * @brief Calculates the cosine of an angle in radians.
    *
    * This function returns the cosine of an angle specified in radians. Unlike PICO-8's implementation,

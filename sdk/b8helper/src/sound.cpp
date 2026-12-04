@@ -4,10 +4,17 @@
  *
  * Layout of the APU, which this file owns end to end:
  *
- *   WSG 0..5   music tracks 0..5      (b8ApuReset() sets MAXCH = 8, so only
- *   WSG 6..7   sound-effect voices     WSG 0..7 are mixed at all)
+ *   WSG 0..5   music tracks 0..5
+ *   WSG 6..7   sound-effect voices
+ *   WSG 8..11  pico8::tone() channels 0..3 -- driven by the game, not by us
  *   NOISE 0    sound effects
  *   NOISE 1    music, for '@n' drum tracks
+ *
+ * b8ApuReset() leaves MAXCH = 8, so only WSG 0..7 would be mixed; ensure_init()
+ * raises it to cover the tone channels too. They cost the ARM nothing (the mixer
+ * is the host's), and keeping them off the music and the effects means a game
+ * can hold one for as long as it likes -- an engine, a siren, a theremin --
+ * without taking a voice away from either.
  *
  * Six of the eight tone channels go to the music because that is what the music
  * has to spend them on -- a melody, a counter-melody, a three-note chord and a
@@ -45,6 +52,7 @@
  * only globals read outside it are the ones marked volatile.
  */
 #include <sound.h>
+#include <pico8.h>        // pico8::tone() / toneoff() live here, next to the chip
 #include <b8/apu.h>
 #include <b8/pthread.h>
 #include <b8/semaphore.h>
@@ -62,6 +70,10 @@ const u32 SFX_CH0       = 6;   // WSG 6..7
 const int SFX_VOICES    = 2;
 const u32 SFX_NOISE_CH  = 0;
 const u32 BGM_NOISE_CH  = 1;
+const u32 TONE_CH0      = 8;   // WSG 8..11
+const int TONE_VOICES   = 4;
+static_assert( TONE_CH0 + TONE_VOICES <= 15,
+               "MAXCH is 4 bits wide: WSG 15 can never be mixed" );
 
 const int MML_REP_DEPTH = 4;
 
@@ -214,6 +226,7 @@ void ensure_init(){
 
   b8ApuReset();        // enables B8_IRQ_APUS (and B8_APU_INTCTRL) as a side effect
   B8_APU_INTCTRL = 0;  // ... which tick_thread turns back on once it is waiting
+  B8_APU_MAXCH   = TONE_CH0 + TONE_VOICES;  // mix the tone() channels as well
 
   // Take the waveform table over from the ROM copy b8ApuReset() just installed,
   // so that a slot can be redefined later without resetting the chip.
@@ -1247,4 +1260,48 @@ void sndStopAll(){
   for( int i = 0 ; i < SFX_VOICES ; ++i )
     sfx_voice_stop( g_sfx[i], SFX_CH0 + (u32)i, false );
   sfx_voice_stop( g_sfx_noise, SFX_NOISE_CH, true );
+  for( int i = 0 ; i < TONE_VOICES ; ++i ) b8ApuStopTone( TONE_CH0 + (u32)i );
+}
+
+// ---------------------------------------------------------------------------
+// pico8::tone() -- the game's own channels (declared in <pico8.h>)
+// ---------------------------------------------------------------------------
+//
+// No sequencer, no envelope, no state: each call is three register writes, so
+// a game can call it every frame and the pitch and level follow it exactly.
+// Rewriting FREQ does not reset the channel's phase counter, so a pitch moving
+// frame by frame glides with no click.
+
+void pico8::tone( int ch, int wave, fx8 hz, int vol ){
+  if( (unsigned)ch >= (unsigned)TONE_VOICES ) return;
+  ensure_init();
+
+  const s32 raw = hz.raw_value();          // Hz in 24.8 fixed point
+  vol = clampi( vol, 0, 255 );
+  if( raw <= 0 || vol == 0 ){ toneoff( ch ); return; }
+
+  // FREQ = hz * 2^PHASE_BITS / OUT_FREQ, with hz = raw / 256. Capped at the
+  // Nyquist limit: anything above it only aliases back down as a wrong note.
+  s64 f = ( (s64)raw << ( B8_APU_PHASE_BITS - 8 ) ) / B8_APU_OUT_FREQ;
+  const s64 nyquist = (s64)1 << ( B8_APU_PHASE_BITS - 1 );
+  if( f > nyquist ) f = nyquist;
+  if( f < 1 )       f = 1;
+
+  // Squared, like the music's 'v', so equal steps of vol sound like equal
+  // steps of loudness. 255 is the channel's full 4095; ~180 matches a music
+  // track at v15.
+  const u32 chv = (u32)( ( vol * vol * B8_APU_CHVOL_MAX + 255 * 255 / 2 ) / ( 255 * 255 ) );
+
+  Lock lk;
+  b8ApuPlayTone( TONE_CH0 + (u32)ch, (u32)( wave & ( WAV_SLOTS - 1 ) ), chv, (u32)f );
+}
+
+void pico8::toneoff( int ch ){
+  if( !g_inited ) return;                  // nothing has ever sounded
+  Lock lk;
+  if( ch < 0 ){
+    for( int i = 0 ; i < TONE_VOICES ; ++i ) b8ApuStopTone( TONE_CH0 + (u32)i );
+  } else if( ch < TONE_VOICES ){
+    b8ApuStopTone( TONE_CH0 + (u32)ch );
+  }
 }
