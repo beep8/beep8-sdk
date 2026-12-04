@@ -6,7 +6,10 @@
  * This is the *game-facing* sound API. It owns the whole APU: once you use it,
  * do not touch @c b8Apu* or the @c B8_APU_* registers yourself, or the two will
  * fight over channels. (The low-level driver in <b8/apu.h> is still there for
- * tools like the sound editor that want raw register control.)
+ * tools like the sound editor that want raw register control.) A sound the game
+ * steers itself frame by frame -- an engine following the revs -- is what
+ * pico8::tone() in <pico8.h> is for: four extra channels, apart from the ones
+ * below, that sndStopAll() also silences.
  *
  * Two things only:
  *

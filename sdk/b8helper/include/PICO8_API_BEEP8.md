@@ -421,7 +421,8 @@ frame does not drag the tempo. A game that never calls into `<sound.h>` never to
 
 `<sound.h>` owns every APU channel. Do not call `b8Apu*` or write `B8_APU_*` registers while
 using it; the low-level driver in `<b8/apu.h>` is for tools that want raw register control
-(the sound editor), not for games.
+(the sound editor), not for games. For a sound the game steers itself, frame by frame, use
+`tone()` (below) instead.
 
 ### Sound effects
 
@@ -554,6 +555,29 @@ void _init() override {
 void _update() override { if( btnp(BUTTON_O) ) sndSfx(SFX_JUMP); }
 ```
 
+### Continuous tones (`tone`, BEEP-8 extension)
+
+For a sound whose pitch and level follow the game continuously — an engine that tracks the
+revs, a siren, a charging hum, a theremin — neither a fixed `SFX_*` preset nor MML fits.
+`tone()` holds a raw tone on one of **four channels of its own**, separate from the six music
+tracks and the effect voices: it never steals a note from either and works alongside both.
+
+| Function | Notes |
+|---|---|
+| `tone(ch, wave, hz, vol)` | Channel 0–3; waveform slot 0–15 (same as `@0`–`@15`); `hz` is an `fx8` frequency in Hz, fractions count; `vol` 0–255, perceptual curve, ~180 ≈ a music track at `v15`. Keeps sounding at the last values until `toneoff()`. Call it every frame — pitch changes glide with no click. `hz <= 0` or `vol == 0` silences. |
+| `toneoff(ch = -1)` | Silence one channel, or all four. `sndStopAll()` silences them too. |
+
+```cpp
+void _update() override {
+  rpm = btn(BUTTON_O) ? min(rpm + 150, fx8(12000)) : max(rpm - 100, fx8(1500));
+  tone(0, 1, rpm / 60, 160);   // saw at the firing frequency
+  tone(1, 0, rpm / 120, 90);   // square an octave below, for body
+}
+```
+
+Loud tones on top of loud music add up and can clip — keep `vol` around 100–170 under
+music. Remember to `toneoff()` on pause / game over; nothing stops a tone on its own.
+
 > Browsers only start audio after the first tap/click on the page, so the opening moment of a
 > game is silent no matter what this API does. A "TAP TO START" hint is the usual fix.
 
@@ -571,9 +595,11 @@ void _update() override { if( btnp(BUTTON_O) ) sndSfx(SFX_JUMP); }
    (background tiles, persistent). Text color is independent of `color()`.
 7. **Radians** — `sin`/`cos`/`atan2` use radians; `atan2` takes `(y, x)`.
 8. **Extensions** — `poly()` (filled triangle), `btnr()`, `rndi/rndf/rndu/rndt`, sub-pixel
-   mouse (`mousex`/`mousey`), and multi-touch (`touchcount`/`touch`/`touchbyid`).
+   mouse (`mousex`/`mousey`), multi-touch (`touchcount`/`touch`/`touchbyid`), and
+   continuous tones (`tone`/`toneoff`).
 9. **No `sfx()` / `music()`** — those are PICO-8-only. BEEP-8's sound is `<sound.h>`
-   (preset effects + MML music); see the Sound section above.
+   (preset effects + MML music) plus `tone()` for sounds the game steers itself; see the
+   Sound section above.
 10. **Different `map()`** — configure with `mapsetup()`, then `map(upix, vpix)` draws the whole
    layer at a scroll offset (ignores `camera()`); it is not PICO-8's
    `map(cel_x, cel_y, sx, sy, ...)`.
