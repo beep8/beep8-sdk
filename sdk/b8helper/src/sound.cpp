@@ -6,17 +6,20 @@
  *
  *   WSG 0..5   music tracks 0..5
  *   WSG 6..7   sound-effect voices
- *   WSG 8..11  pico8::tone() channels 0..3 -- driven by the game, not by us
  *   NOISE 0    sound effects
  *   NOISE 1    music, for '@n' drum tracks
  *
- * b8ApuReset() leaves MAXCH = 8, so only WSG 0..7 would be mixed; ensure_init()
- * raises it to cover the tone channels too. They cost the ARM nothing (the mixer
- * is the host's), and keeping them off the music and the effects means a game
- * can hold one for as long as it likes -- an engine, a siren, a theremin --
- * without taking a voice away from either.
+ * pico8::tonech(n) lends the last n music tracks' channels (n <= 4) to the
+ * game's own pico8::tone() channels: tone ch 0 is WSG 5, ch 1 WSG 4, and so on.
+ * The chip has eight WSG channels and no more, so a game-driven voice -- an
+ * engine, a siren, a theremin -- has to come out of somewhere; the top music
+ * tracks are where it is missed least (sound effects dropping out would be
+ * heard at once). A lent track keeps being sequenced, only its channel writes
+ * are skipped (see bgm_wsg()), so the piece stays in time and the part comes
+ * back on its next note once tonech() hands the channel back. A track playing
+ * '@n' drums sounds on NOISE 1, not on its WSG, so lending it costs nothing.
  *
- * Six of the eight tone channels go to the music because that is what the music
+ * Six of the eight channels go to the music because that is what the music
  * has to spend them on -- a melody, a counter-melody, a three-note chord and a
  * bass already come to six, and a pair of tracks detuned a few cents apart (see
  * 'k') costs two of them for one voice. Sound effects need far fewer: they are
@@ -70,10 +73,11 @@ const u32 SFX_CH0       = 6;   // WSG 6..7
 const int SFX_VOICES    = 2;
 const u32 SFX_NOISE_CH  = 0;
 const u32 BGM_NOISE_CH  = 1;
-const u32 TONE_CH0      = 8;   // WSG 8..11
-const int TONE_VOICES   = 4;
-static_assert( TONE_CH0 + TONE_VOICES <= 15,
-               "MAXCH is 4 bits wide: WSG 15 can never be mixed" );
+const int TONE_VOICES   = 4;   // tonech() may lend at most this many tracks
+static_assert( TONE_VOICES < BGM_TRACKS, "the music must keep some tracks" );
+
+// WSG channel behind pico8::tone() channel ch: the music's tracks, top down.
+inline u32 tone_wsg( int ch ){ return BGM_CH0 + (u32)( BGM_TRACKS - 1 - ch ); }
 
 const int MML_REP_DEPTH = 4;
 
@@ -93,6 +97,9 @@ const int TICK_STACK = 0x800;
 // never cleared. Read unlocked by the entry points that must not create the
 // lock they would otherwise take.
 volatile bool g_inited = false;
+
+// How many music tracks pico8::tonech() has lent out (0..TONE_VOICES).
+int g_tone_n = 0;
 
 // Guards every global below plus the APU registers. Valid only once g_inited.
 sem_t g_lock;
@@ -226,7 +233,6 @@ void ensure_init(){
 
   b8ApuReset();        // enables B8_IRQ_APUS (and B8_APU_INTCTRL) as a side effect
   B8_APU_INTCTRL = 0;  // ... which tick_thread turns back on once it is waiting
-  B8_APU_MAXCH   = TONE_CH0 + TONE_VOICES;  // mix the tone() channels as well
 
   // Take the waveform table over from the ROM copy b8ApuReset() just installed,
   // so that a slot can be redefined later without resetting the chip.
@@ -691,6 +697,10 @@ struct MmlTrack {
 
 MmlTrack g_trk[ BGM_TRACKS ];
 
+// False while music track idx's channel is lent to pico8::tone(): the track is
+// still sequenced, but must not touch the WSG registers. Noise is unaffected.
+inline bool bgm_wsg( int idx ){ return idx < BGM_TRACKS - g_tone_n; }
+
 int chvol( int v ){
   // Roughly perceptual: v=15 -> 2025, v=10 -> 900, v=8 -> 576. The mixer sums
   // every channel as sample(-8..+7) * CHVOL and clamps the total to int16, so
@@ -703,7 +713,7 @@ int chvol( int v ){
 
 void note_off( MmlTrack& t, int idx ){
   if( t.noise ) b8ApuStopNoise( BGM_NOISE_CH );
-  else          b8ApuStopTone( BGM_CH0 + (u32)idx );
+  else if( bgm_wsg( idx ) ) b8ApuStopTone( BGM_CH0 + (u32)idx );
 }
 
 void note_on( MmlTrack& t, int idx, int keynum ){
@@ -749,7 +759,8 @@ void note_on( MmlTrack& t, int idx, int keynum ){
       t.cur_vol     = t.peak_vol;
     }
     t.out_vol = t.cur_vol;
-    b8ApuPlayTone( BGM_CH0 + (u32)idx, (u32)t.wav, (u32)t.cur_vol, f );
+    if( bgm_wsg( idx ) )
+      b8ApuPlayTone( BGM_CH0 + (u32)idx, (u32)t.wav, (u32)t.cur_vol, f );
   }
   t.sounding = true;
 }
@@ -781,7 +792,7 @@ void track_modulate( MmlTrack& t, int idx ){
   if( f != t.out_freq ){
     t.out_freq = f;
     if( t.noise ) B8_APU_NFREQ( BGM_NOISE_CH )       = f;
-    else          B8_APU_FREQ ( BGM_CH0 + (u32)idx ) = f;
+    else if( bgm_wsg( idx ) ) B8_APU_FREQ( BGM_CH0 + (u32)idx ) = f;
   }
 
   // A noise channel's volume is an attenuation shift, so both the envelope and
@@ -814,7 +825,7 @@ void track_modulate( MmlTrack& t, int idx ){
   v = clampi( v, 0, B8_APU_CHVOL_MAX );
   if( v != t.out_vol ){
     t.out_vol = v;
-    B8_APU_CHVOL( BGM_CH0 + (u32)idx ) = (u32)v;
+    if( bgm_wsg( idx ) ) B8_APU_CHVOL( BGM_CH0 + (u32)idx ) = (u32)v;
   }
 }
 
@@ -1088,7 +1099,7 @@ void track_advance( MmlTrack& t, int idx ){
 
 void bgm_silence(){
   for( int i = 0 ; i < BGM_TRACKS ; ++i ){
-    b8ApuStopTone( BGM_CH0 + (u32)i );
+    if( bgm_wsg( i ) ) b8ApuStopTone( BGM_CH0 + (u32)i );
     g_trk[i] = MmlTrack();
   }
   b8ApuStopNoise( BGM_NOISE_CH );
@@ -1260,12 +1271,29 @@ void sndStopAll(){
   for( int i = 0 ; i < SFX_VOICES ; ++i )
     sfx_voice_stop( g_sfx[i], SFX_CH0 + (u32)i, false );
   sfx_voice_stop( g_sfx_noise, SFX_NOISE_CH, true );
-  for( int i = 0 ; i < TONE_VOICES ; ++i ) b8ApuStopTone( TONE_CH0 + (u32)i );
+  for( int i = 0 ; i < g_tone_n ; ++i ) b8ApuStopTone( tone_wsg( i ) );
 }
 
 // ---------------------------------------------------------------------------
-// pico8::tone() -- the game's own channels (declared in <pico8.h>)
+// pico8::tonech() / tone() -- the game's own channels (declared in <pico8.h>)
 // ---------------------------------------------------------------------------
+//
+// tonech(n) lends music tracks 5, 4, ... to tone ch 0, 1, ...; see the top of
+// this file.
+
+void pico8::tonech( int n ){
+  n = clampi( n, 0, TONE_VOICES );
+  ensure_init();
+  Lock lk;
+  // Channels changing hands start silent: a track lent out loses the note it
+  // was holding, and one handed back stays quiet until its next note.
+  const int lo = n < g_tone_n ? n : g_tone_n;
+  const int hi = n < g_tone_n ? g_tone_n : n;
+  for( int i = lo ; i < hi ; ++i ) b8ApuStopTone( tone_wsg( i ) );
+  g_tone_n = n;
+}
+
+int pico8::tonech(){ return g_tone_n; }
 //
 // No sequencer, no envelope, no state: each call is three register writes, so
 // a game can call it every frame and the pitch and level follow it exactly.
@@ -1273,8 +1301,7 @@ void sndStopAll(){
 // frame by frame glides with no click.
 
 void pico8::tone( int ch, int wave, fx8 hz, int vol ){
-  if( (unsigned)ch >= (unsigned)TONE_VOICES ) return;
-  ensure_init();
+  if( !g_inited ) return;                  // tonech() has not run: no channel
 
   const s32 raw = hz.raw_value();          // Hz in 24.8 fixed point
   vol = clampi( vol, 0, 255 );
@@ -1293,15 +1320,16 @@ void pico8::tone( int ch, int wave, fx8 hz, int vol ){
   const u32 chv = (u32)( ( vol * vol * B8_APU_CHVOL_MAX + 255 * 255 / 2 ) / ( 255 * 255 ) );
 
   Lock lk;
-  b8ApuPlayTone( TONE_CH0 + (u32)ch, (u32)( wave & ( WAV_SLOTS - 1 ) ), chv, (u32)f );
+  if( (unsigned)ch >= (unsigned)g_tone_n ) return;   // not reserved by tonech()
+  b8ApuPlayTone( tone_wsg( ch ), (u32)( wave & ( WAV_SLOTS - 1 ) ), chv, (u32)f );
 }
 
 void pico8::toneoff( int ch ){
   if( !g_inited ) return;                  // nothing has ever sounded
   Lock lk;
   if( ch < 0 ){
-    for( int i = 0 ; i < TONE_VOICES ; ++i ) b8ApuStopTone( TONE_CH0 + (u32)i );
-  } else if( ch < TONE_VOICES ){
-    b8ApuStopTone( TONE_CH0 + (u32)ch );
+    for( int i = 0 ; i < g_tone_n ; ++i ) b8ApuStopTone( tone_wsg( i ) );
+  } else if( ch < g_tone_n ){
+    b8ApuStopTone( tone_wsg( ch ) );
   }
 }

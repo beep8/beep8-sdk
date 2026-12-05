@@ -43,7 +43,7 @@ void b8ApuReset( void ){
 
   b8ApuSetWavtable( &b8ApuDefaultWavtable[0][0] );
   b8ApuSetReverb( 0, 0 );
-  B8_APU_MAXCH = 8;
+  B8_APU_MAXCH = B8_APU_NUM_WSG_CH;
 
   b8SysSetupIrqWait( B8_IRQ_APUS );
   B8_APU_INTCTRL = 1;

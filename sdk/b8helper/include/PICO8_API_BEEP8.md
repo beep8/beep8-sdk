@@ -559,15 +559,22 @@ void _update() override { if( btnp(BUTTON_O) ) sndSfx(SFX_JUMP); }
 
 For a sound whose pitch and level follow the game continuously — an engine that tracks the
 revs, a siren, a charging hum, a theremin — neither a fixed `SFX_*` preset nor MML fits.
-`tone()` holds a raw tone on one of **four channels of its own**, separate from the six music
-tracks and the effect voices: it never steals a note from either and works alongside both.
+`tone()` holds a raw tone on a channel the game drives itself.
+
+The chip has **eight** wave channels — six music tracks and two effect voices — so a tone
+channel has to be reserved first: `tonech(n)` lends the top `n` music tracks to the game
+(tone ch 0 = track 5, ch 1 = track 4, …). A lent track goes quiet but keeps its place in the
+piece (its `@n` drums keep playing, since they sound on the noise channel); music written for
+`6 - n` tracks or fewer loses nothing. The effect voices are never touched.
 
 | Function | Notes |
 |---|---|
-| `tone(ch, wave, hz, vol)` | Channel 0–3; waveform slot 0–15 (same as `@0`–`@15`); `hz` is an `fx8` frequency in Hz, fractions count; `vol` 0–255, perceptual curve, ~180 ≈ a music track at `v15`. Keeps sounding at the last values until `toneoff()`. Call it every frame — pitch changes glide with no click. `hz <= 0` or `vol == 0` silences. |
-| `toneoff(ch = -1)` | Silence one channel, or all four. `sndStopAll()` silences them too. |
+| `tonech(n)` | Reserve `n` tone channels, 0–4 (clamped). Call once, e.g. in `_init()`. `tonech(0)` hands them all back; a returned track rejoins on its next note. `tonech()` returns the current count. |
+| `tone(ch, wave, hz, vol)` | Channel `0`..`tonech()-1` (anything else does nothing); waveform slot 0–15 (same as `@0`–`@15`); `hz` is an `fx8` frequency in Hz, fractions count; `vol` 0–255, perceptual curve, ~180 ≈ a music track at `v15`. Keeps sounding at the last values until `toneoff()`. Call it every frame — pitch changes glide with no click. `hz <= 0` or `vol == 0` silences. |
+| `toneoff(ch = -1)` | Silence one channel, or all reserved ones. `sndStopAll()` silences them too (the reservation stays). |
 
 ```cpp
+void _init() override { tonech(2); }   // the music keeps tracks 0..3
 void _update() override {
   rpm = btn(BUTTON_O) ? min(rpm + 150, fx8(12000)) : max(rpm - 100, fx8(1500));
   tone(0, 1, rpm / 60, 160);   // saw at the firing frequency

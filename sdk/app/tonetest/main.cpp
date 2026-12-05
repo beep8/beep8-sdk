@@ -1,5 +1,6 @@
 // tonetest -- pico8::tone() demo: an engine whose pitch follows the revs,
-// played on top of preset music to show the two do not fight over channels.
+// played on top of preset music. tonech(2) lends music tracks 5 and 4 to the
+// engine; the music plays on in tracks 0..3 and the effects keep their voices.
 //
 //   hold O / Z key / touch : throttle
 //   X key                  : music on / off
@@ -14,6 +15,7 @@ class App : public Pico8 {
   bool music = true;
 
   void _init() override {
+    tonech( 2 );
     sndBgmPreset( BGM_ACTION );
   }
 
