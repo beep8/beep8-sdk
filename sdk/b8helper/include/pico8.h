@@ -1500,7 +1500,28 @@ namespace pico8 {
   bool touchr(int idx);
 
   /**
-   * @brief Holds a raw tone on one of four channels the game drives itself (BEEP-8 extension).
+   * @brief Reserves channels for `tone()` (BEEP-8 extension).
+   *
+   * The chip has eight wave channels: six for the music tracks of `<sound.h>`
+   * and two for its sound effects. `tonech(n)` lends the last n music tracks to
+   * the game -- tone ch 0 takes track 5, ch 1 track 4, and so on -- and
+   * `tone()` only sounds on channels reserved this way. Call it once, before
+   * the first `tone()` (e.g. in `_init()`).
+   *
+   * A lent track goes quiet but keeps its place in the piece; its `@n` drums
+   * (which sound on the noise channel) keep playing. Music written for fewer
+   * than 6 - n tracks loses nothing. `tonech(0)` hands every channel back, and
+   * a returned track rejoins on its next note. Sound effects are never touched.
+   *
+   * @param n Number of tone channels, 0..4 (clamped). Default before any call: 0.
+   */
+  void tonech(int n);
+
+  /** @brief How many `tone()` channels `tonech()` has reserved (0..4). */
+  int tonech();
+
+  /**
+   * @brief Holds a raw tone on a channel the game drives itself (BEEP-8 extension).
    *
    * For sounds whose pitch and level follow the game continuously -- an engine
    * that tracks the revs, a siren, a charging hum, a theremin -- which neither a
@@ -1508,12 +1529,11 @@ namespace pico8 {
    * current values; the channel keeps sounding at the last ones until
    * `toneoff()`. Changing the pitch from frame to frame glides with no click.
    *
-   * The four channels are extra chip voices, separate from the six music tracks
-   * and the sound-effect voices of `<sound.h>`, so a tone never steals a note
-   * from the music or an effect, and works alongside both. `sndStopAll()` also
-   * silences them.
+   * The channel must first be reserved with `tonech()`; it is taken from the
+   * top music tracks, never from the sound effects. `sndStopAll()` also
+   * silences the tones (the reservation stays).
    *
-   * @param ch   Channel, 0..3. Anything else does nothing.
+   * @param ch   Channel, 0..tonech()-1. Anything else does nothing.
    * @param wave Waveform slot, 0..15 -- the same slots as the music's `@0`..`@15`:
    *             0 square, 1 saw, 2..7 shaped tones, 8..15 your own (`sndSetWave()`).
    * @param hz   Frequency in Hz; fractions count (`fx8(110.5)`). Audible from
@@ -1524,6 +1544,7 @@ namespace pico8 {
    *
    * Example -- an engine whose pitch follows the revs:
    * @code
+   * void _init() override { tonech(2); }  // music keeps tracks 0..3
    * void _update() override {
    *   rpm = btn(BUTTON_O) ? min(rpm + 150, fx8(12000)) : max(rpm - 100, fx8(1500));
    *   tone(0, 1, rpm / 60, 160);            // saw at the firing frequency
@@ -1536,7 +1557,7 @@ namespace pico8 {
   /**
    * @brief Silences a `tone()` channel (BEEP-8 extension).
    *
-   * @param ch Channel 0..3, or -1 (the default) for all four.
+   * @param ch Channel 0..tonech()-1, or -1 (the default) for all of them.
    */
   void toneoff(int ch = -1);
 

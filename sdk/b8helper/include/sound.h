@@ -8,8 +8,11 @@
  * fight over channels. (The low-level driver in <b8/apu.h> is still there for
  * tools like the sound editor that want raw register control.) A sound the game
  * steers itself frame by frame -- an engine following the revs -- is what
- * pico8::tone() in <pico8.h> is for: four extra channels, apart from the ones
- * below, that sndStopAll() also silences.
+ * pico8::tone() in <pico8.h> is for. The chip has eight wave channels and
+ * this API uses all of them, so pico8::tonech(n) lends the top n music tracks
+ * (5, 4, ...) to tone() first; a lent track is sequenced but silent, its '@n'
+ * drums keep playing, and the effect voices are never touched. sndStopAll()
+ * also silences the tones.
  *
  * Two things only:
  *

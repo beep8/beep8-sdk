@@ -42,7 +42,7 @@ extern  "C" {
  * ========================================================================== */
 #define B8_APU_ADDR              (0xffff9000)  /**< APU base address.            */
 
-#define B8_APU_NUM_WSG_CH        (16)    /**< Number of wavetable channels.      */
+#define B8_APU_NUM_WSG_CH        (8)     /**< Number of wavetable channels.      */
 #define B8_APU_NUM_NOISE_CH      (2)     /**< Number of noise channels.          */
 #define B8_APU_NUM_WAVTYP        (16)    /**< Number of waveform table slots.    */
 #define B8_APU_SAMPLES_PER_WAV   (32)    /**< Samples per waveform.              */
