@@ -331,6 +331,34 @@ void sndBgmVolume( int pct );
 /** @brief Master volume trim for sound effects, as a percentage (0–100, default 100). */
 void sndSfxVolume( int pct );
 
+/** @brief Echo delay a game gets without asking, in milliseconds. */
+#define SND_ECHO_DEFAULT_MS   (100)
+/** @brief Echo feedback a game gets without asking, as a percentage. */
+#define SND_ECHO_DEFAULT_PCT  (50)
+
+/**
+ * @brief Set the echo applied to everything this helper plays.
+ *
+ * The APU has one global feedback delay on its output: every sound comes back
+ * @p ms later at @p pct of its level, then again at @p pct of that, and so on.
+ * Games get `sndEcho( SND_ECHO_DEFAULT_MS, SND_ECHO_DEFAULT_PCT )` -- 100 ms at
+ * 50% -- by default; call this to change it or to switch it off. It covers
+ * music, sound effects and `tone()` alike; there is no per-channel amount.
+ *
+ * May be called at any time, including before the first sound, and takes
+ * effect immediately (echoes already in the air keep their old timing).
+ *
+ * @param ms   Delay, 1–170 ms (clamped). 0 or less switches the echo off.
+ * @param pct  Feedback, 0–90 % (clamped). 0 switches the echo off. The echo
+ *             adds to the dry signal, so a loud mix with a high @p pct clips.
+ *
+ * @code
+ *   sndEcho( 0, 0 );      // dry, no echo
+ *   sndEcho( 160, 35 );   // a longer, fainter slap-back
+ * @endcode
+ */
+void sndEcho( int ms, int pct );
+
 /**
  * @brief Define one of the 16 waveform slots, as 32 hex digits.
  *

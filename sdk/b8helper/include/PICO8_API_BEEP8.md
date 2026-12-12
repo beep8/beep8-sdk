@@ -458,6 +458,7 @@ the event and let it be one sound.
 | `sndBgmStop()` / `sndBgmIsPlaying()` | Stop / query. |
 | `sndBgmVolume(pct)` / `sndSfxVolume(pct)` | Master trims, 0–100. |
 | `sndStopAll()` | Music and effects. |
+| `sndEcho(ms, pct)` | Global echo on everything played: delay 1–170 ms, feedback 0–90 %. **On by default at 100 ms / 50 %**; `sndEcho(0, 0)` turns it off. |
 | `sndSetWave(slot, "…")` | Define waveform `slot` (0–15) from 32 hex digits. |
 | `sndSetWaveData(slot, u8[32])` | Same, from an array of samples 0–15. |
 | `sndResetWaves()` | Restore all 16 slots to the factory table. |
