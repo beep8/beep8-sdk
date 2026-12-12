@@ -127,9 +127,10 @@ Functions</h2></td></tr>
 <div class="line">  <span class="keywordflow">return</span> 0;</div>
 <div class="line">}</div>
 <div class="ttc" id="asys_8h_html_a30a9bfdad345f370e6f86504e3260f15"><div class="ttname"><a href="sys_8h.html#a30a9bfdad345f370e6f86504e3260f15">b8SysGetCpuClock</a></div><div class="ttdeci">u32 b8SysGetCpuClock(void)</div><div class="ttdoc">Get the CPU clock speed.</div><div class="ttdef"><b>Definition</b> sys.c:62</div></div>
-<div class="ttc" id="atmr_8h_html_a77b83ce867cc6bf9077b51cf85832f74"><div class="ttname"><a href="#a77b83ce867cc6bf9077b51cf85832f74">b8TmrWait</a></div><div class="ttdeci">int b8TmrWait(u32 tmr_ch)</div><div class="ttdoc">Wait for a timer interrupt.</div><div class="ttdef"><b>Definition</b> tmr.c:20</div></div>
+<div class="ttc" id="atmr_8h_html_a77b83ce867cc6bf9077b51cf85832f74"><div class="ttname"><a href="#a77b83ce867cc6bf9077b51cf85832f74">b8TmrWait</a></div><div class="ttdeci">int b8TmrWait(u32 tmr_ch)</div><div class="ttdoc">Wait for a timer interrupt.</div><div class="ttdef"><b>Definition</b> tmr.c:21</div></div>
 <div class="ttc" id="atmr_8h_html_aa23571091f56c751c4bc4f06f79c92a8"><div class="ttname"><a href="#aa23571091f56c751c4bc4f06f79c92a8">b8TmrSetup</a></div><div class="ttdeci">int b8TmrSetup(u32 tmr_ch, u32 cycval)</div><div class="ttdoc">Set up a timer with a specified cycle value.</div><div class="ttdef"><b>Definition</b> tmr.c:4</div></div>
-</div><!-- fragment --><p>For more detailed information, please refer to the BEEP-8 data sheet. </p>
+</div><!-- fragment --><p>Channels: apps get TMR0..TMR2 (<code>B8_TMR_NUM</code> = 3; any other <code>tmr_ch</code> is EINVAL). The hardware has a fourth timer, but b8os owns the OS tick channel (<code>B8_TMR_OS_TICK_CH</code> in <a class="el" href="register_8h.html" title="Peripheral register map definitions for the BEEP-8 system.">b8/register.h</a>, currently TMR3 = <code>B8_IRQ_TMR3</code>) as its scheduler tick: <a class="el" href="#aa23571091f56c751c4bc4f06f79c92a8" title="Set up a timer with a specified cycle value.">b8TmrSetup()</a> can't reach it, and a SCHED_IRQ thread created with <code>irq_no = B8_IRQ_TMR0 + B8_TMR_OS_TICK_CH</code> (or <a class="el" href="sys_8h.html#a9c8a1bfe0201955bc0c0eec12f096cea" title="Set up an IRQ wait handler.">b8SysSetupIrqWait()</a> on it) always fails with EINVAL.</p>
+<p>For more detailed information, please refer to the BEEP-8 data sheet. </p>
 </div><h2 class="groupheader">Function Documentation</h2>
 <a id="aa23571091f56c751c4bc4f06f79c92a8" name="aa23571091f56c751c4bc4f06f79c92a8"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa23571091f56c751c4bc4f06f79c92a8">&#9670;&#160;</a></span>b8TmrSetup()</h2>
@@ -167,7 +168,7 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success; an error code on failure. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on failure (errno is set, see <a class="el" href="errno_8h.html" title="Error handling functions and definitions for the BEEP-8 system.">b8/errno.h</a>). </dd></dl>
 
 </div>
 </div>
@@ -202,7 +203,7 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success; an error code on failure. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on failure (errno is set, see <a class="el" href="errno_8h.html" title="Error handling functions and definitions for the BEEP-8 system.">b8/errno.h</a>). </dd></dl>
 
 </div>
 </div>

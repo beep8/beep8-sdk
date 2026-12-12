@@ -235,7 +235,10 @@ Functions</h2></td></tr>
 <li>pthread_attr_setdetachstate</li>
 </ul>
 </li>
-<li>The following functions are not supported in this OS environment and always return -ERRNOSYS:<ul>
+</ul>
+<p>Return values follow POSIX: every function that returns int returns 0 on success or the (positive) error number itself on failure, e.g. EINVAL or EAGAIN. pthread_* do not report failure through a -1 return. (sem_* in <a class="el" href="semaphore_8h.html" title="POSIX-compliant semaphore definitions for the BEEP-8 system.">semaphore.h</a>, by contrast, return -1 and set errno &ndash; also as POSIX specifies.)</p>
+<ul>
+<li>The following functions are not supported in this OS environment and always return ENOSYS:<ul>
 <li>pthread_getschedparam</li>
 <li>pthread_setschedparam</li>
 <li>pthread_detach</li>
@@ -253,10 +256,22 @@ Functions</h2></td></tr>
 <li>pthread_attr_setinheritsched</li>
 <li>pthread_attr_getinheritsched</li>
 <li>pthread_attr_setaffinity_np</li>
-<li>pthread_attr_getaffinity_np </li>
+<li>pthread_attr_getaffinity_np</li>
 </ul>
 </li>
 </ul>
+<p>Resource limits:</p><ul>
+<li>At most 32 threads can exist at the same time (TCB slots). The system itself takes several: the idle thread, the main thread, the touch-input (HIF) receiver and one helper per IRQ set up with <a class="el" href="sys_8h.html#a9c8a1bfe0201955bc0c0eec12f096cea" title="Set up an IRQ wait handler.">b8SysSetupIrqWait()</a> (always UNDF and VBLK; APUS when sound.h / <a class="el" href="apu_8h.html#a1a62ec06d3955cb3c4e67a5e30f537c6" title="Reset the APU to a known, silent state.">b8ApuReset()</a> is used, one per <a class="el" href="tmr_8h.html#aa23571091f56c751c4bc4f06f79c92a8" title="Set up a timer with a specified cycle value.">b8TmrSetup()</a> channel), plus the sound.h sequencer thread. Expect roughly 25 slots left for the app.</li>
+<li>Thread stacks come from a fixed 64 KB pool (allocated in 8-byte steps): main thread 8 KB, HIF receiver 4 KB, each IRQ helper 2 KB, and <a class="el" href="#a0b85ebb1e3aac081a4c0a5e85ae3cbe9" title="Initializes a thread attributes object.">pthread_attr_init()</a>'s default 1 KB (0x400) per app thread. A stack passed in with <a class="el" href="#aee1994424868c69052651c6edbd50075" title="Sets the stack address and size attributes in the thread attributes object.">pthread_attr_setstack()</a> does not use the pool.</li>
+<li>A thread that finishes &ndash; its start routine returns, or it calls <a class="el" href="#ad3c04233427aa80aed73e7c8ac643e38" title="Terminates the calling thread.">pthread_exit()</a> &ndash; is reclaimed at once: its slot is free for the next <a class="el" href="#a68c1128289966f89364b2fac7c134871" title="Creates a new thread.">pthread_create()</a> and a pool stack goes back to the pool, where the next thread asking for that size (or less) reuses it. So a short-lived worker can be started and finished over and over (e.g. one per frame). <a class="el" href="#a3582f4cbf106726ec072c8888bf0fd57" title="Waits for the specified thread to terminate.">pthread_join()</a>, <a class="el" href="#a7c275c509c26566b6dd95a2de1668a2f" title="Detaches the specified thread.">pthread_detach()</a> and <a class="el" href="#a9e77a80c073787bf9a593e9c619dce27" title="Cancels the specified thread.">pthread_cancel()</a> are not implemented (ENOSYS): every thread behaves as detached, so hand any result back through memory + a semaphore, and don't keep using a pthread_t after its thread has finished.</li>
+<li>A pthread_t is (generation &lt;&lt; 8) | slot: an 8-bit TCB slot index and a 24-bit generation that advances on every <a class="el" href="#a68c1128289966f89364b2fac7c134871" title="Creates a new thread.">pthread_create()</a> and is never 0 (so a pthread_t is never 0). A stale pthread_t of a finished thread therefore can't match the thread that reuses its slot until 2^24 (~16.7 million) further threads have been created &ndash; about 77 hours at one thread per frame. Still, don't keep a pthread_t past its thread.</li>
+<li>Recycled pool blocks are not merged or split, so mixing many stack sizes can still exhaust the pool; prefer one or two sizes.</li>
+<li>When a limit is hit <a class="el" href="#a68c1128289966f89364b2fac7c134871" title="Creates a new thread.">pthread_create()</a> returns EAGAIN (no free slot) or ENOMEM (stack pool exhausted). The same applies to semaphores: <a class="el" href="semaphore_8h.html#a6bc9a7dd941a9b5e319715b767af5682" title="Destroy an unnamed semaphore.">sem_destroy()</a> frees one (see <a class="el" href="semaphore_8h.html" title="POSIX-compliant semaphore definitions for the BEEP-8 system.">b8/semaphore.h</a>).</li>
+</ul>
+<p>Locks held at exit: when a thread finishes (returns or <a class="el" href="#ad3c04233427aa80aed73e7c8ac643e38" title="Terminates the calling thread.">pthread_exit()</a>), nothing it holds is released &ndash; not a semaphore it <a class="el" href="semaphore_8h.html#aad70020dca2241a2b78e272ca033271b" title="Wait on an unnamed semaphore.">sem_wait()</a>ed on and never posted, not an app mutex built on one. There is no owner tracking and no detection: every thread that later waits on that semaphore blocks forever, and nothing reports it. So post/unlock everything before the start routine returns or calls <a class="el" href="#ad3c04233427aa80aed73e7c8ac643e38" title="Terminates the calling thread.">pthread_exit()</a>, on every path, including early error returns.</p>
+<p>Scheduling: one round robin over every runnable thread, whatever the policy/priority attributes say. <a class="el" href="#aeff2e6e14c407e3d02076ecae842bcca" title="Yields the processor to another thread.">pthread_yield()</a>, the 100 Hz timer tick and blocking (<a class="el" href="semaphore_8h.html#aad70020dca2241a2b78e272ca033271b" title="Wait on an unnamed semaphore.">sem_wait()</a>, usleep(), ...) all hand the CPU to the runnable thread that has gone longest without it &ndash; a thread just created, one just woken and one that yielded take their turn alike (TODO 137; before, a yield only went to other yielding threads, so a new thread or the helper behind <a class="el" href="ppu_8h.html#adc0d6690bf2a8e1eaf437e57b32baf0e" title="Waits for the next V-blank interval.">b8PpuVsyncWait()</a> could wait until a tick picked it). <a class="el" href="#aeff2e6e14c407e3d02076ecae842bcca" title="Yields the processor to another thread.">pthread_yield()</a> returns at once only when no other thread is runnable. Exceptions, for latency: a thread woken by <a class="el" href="semaphore_8h.html#a015dce85cab8477c679cc47968958247" title="Post (signal) an unnamed semaphore.">sem_post()</a> or by its IRQ runs immediately (preempting the poster / the interrupted thread), and so does the first thread whose usleep()/timeout expires at a tick.</p>
+<p>Turns (TODO 140): the tick ends a turn only after it has lasted half a tick period (5 ms), so a thread given the CPU just before a tick keeps it until the next one &ndash; one <a class="el" href="#aeff2e6e14c407e3d02076ecae842bcca" title="Yields the processor to another thread.">pthread_yield()</a> to a newly created thread always lets that thread really run. A thread interrupted by its IRQ thread's wake-up (or by a sleeper woken on a tick that does not end its turn) resumes the same turn as soon as that thread blocks or yields; an IRQ nobody is waiting on does not interrupt it at all. A thread whose <a class="el" href="semaphore_8h.html#a015dce85cab8477c679cc47968958247" title="Post (signal) an unnamed semaphore.">sem_post()</a> wakes a waiter is interrupted the same way (TODO 141): the waiter runs at once and, when it blocks or yields, the poster carries on &ndash; the two share the poster's turn, so a post/wait pair can't keep the CPU from other threads.</p>
+<p>SCHED_IRQ threads: <code>attr.irq_no</code> must name an IRQ nobody else waits on. The OS tick channel (<code>B8_TMR_OS_TICK_CH</code>, currently TMR3 = <code>B8_IRQ_TMR3</code>) drives the b8os scheduler, so a SCHED_IRQ thread on its IRQ always gets EINVAL; apps have TMR0..TMR2 (<a class="el" href="tmr_8h.html" title="Timer functions for the BEEP-8 system.">b8/tmr.h</a>). </p>
 </div><h2 class="groupheader">Macro Definition Documentation</h2>
 <a id="a12f7f61092650e6625034c8d4f4cf16b" name="a12f7f61092650e6625034c8d4f4cf16b"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a12f7f61092650e6625034c8d4f4cf16b">&#9670;&#160;</a></span>pthread_equal</h2>
@@ -711,11 +726,12 @@ Functions</h2></td></tr>
 
 <p>Sets the stack address and size attributes in the thread attributes object. </p>
 <p>This function is part of the POSIX standard and is used to set the stack address and size attributes in a thread attributes object. This function works correctly in this OS environment.</p>
+<p>As in POSIX, <code>stackaddr</code> is the LOWEST address of a buffer of <code>stacksize</code> bytes (e.g. <code>static u8 stk[0x800]; pthread_attr_setstack(&amp;attr, stk, sizeof(stk));</code>). The thread's stack grows down from <code>stackaddr + stacksize</code> (rounded down to 8 bytes); the OS keeps a small per-thread block (b8OsBridgeUsr2Svc) at the very top of it. The buffer must stay valid until the thread has finished (the OS never frees it), so use static storage, not a local array. Such a stack does not consume the 64 KB stack pool.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">attr</td><td>A pointer to the thread attributes object. </td></tr>
-    <tr><td class="paramname">stackaddr</td><td>The stack address to be set. </td></tr>
-    <tr><td class="paramname">stacksize</td><td>The stack size to be set. </td></tr>
+    <tr><td class="paramname">stackaddr</td><td>Lowest address of the stack buffer. </td></tr>
+    <tr><td class="paramname">stacksize</td><td>Size of the stack buffer in bytes (at least PTHREAD_STACK_MIN). </td></tr>
   </table>
   </dd>
 </dl>
@@ -787,14 +803,14 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Cancels the specified thread. </p>
-<p>This function is part of the POSIX standard and is used to request the cancellation of a thread. However, in this OS environment, this function is not supported and always returns -ERRNOSYS.</p>
+<p>This function is part of the POSIX standard and is used to request the cancellation of a thread. However, in this OS environment, this function is not supported and always returns ENOSYS.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">thread</td><td>The thread to be canceled. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>-ERRNOSYS indicating that this function is not supported. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>ENOSYS indicating that this function is not supported. </dd></dl>
 
 </div>
 </div>
@@ -840,13 +856,13 @@ Functions</h2></td></tr>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">thread</td><td>A pointer to the thread identifier that will be returned. </td></tr>
-    <tr><td class="paramname">attr</td><td>A pointer to the thread attributes object that specifies attributes for the new thread. If NULL, default attributes are used. </td></tr>
+    <tr><td class="paramname">attr</td><td>A pointer to the thread attributes object that specifies attributes for the new thread. If NULL, default attributes are used (those set by <a class="el" href="#a0b85ebb1e3aac081a4c0a5e85ae3cbe9" title="Initializes a thread attributes object.">pthread_attr_init()</a>: a 1 KB stack from the pool, round-robin scheduling, not bound to an IRQ). </td></tr>
     <tr><td class="paramname">startroutine</td><td>The routine that the new thread will execute. </td></tr>
     <tr><td class="paramname">arg</td><td>The argument passed to the start routine. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success, or an error code on failure. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success, or a positive error number on failure (EINVAL, EAGAIN = no free thread slot, ENOMEM = stack pool exhausted). <code>*thread</code> is written only on success. </dd></dl>
 
 </div>
 </div>
@@ -874,14 +890,14 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Detaches the specified thread. </p>
-<p>This function is part of the POSIX standard and is used to detach a thread, allowing its resources to be automatically reclaimed upon termination. However, in this OS environment, this function is not supported and always returns -ERRNOSYS.</p>
+<p>This function is part of the POSIX standard and is used to detach a thread, allowing its resources to be automatically reclaimed upon termination. However, in this OS environment, this function is not supported and always returns ENOSYS.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">thread</td><td>The thread to be detached. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>-ERRNOSYS indicating that this function is not supported. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>ENOSYS indicating that this function is not supported. </dd></dl>
 
 </div>
 </div>
@@ -909,10 +925,10 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Terminates the calling thread. </p>
-<p>This function is part of the POSIX standard and allows for the termination of the calling thread. However, in this specific OS environment, thread termination is not supported. While the function can be called, it will only put the thread into an indefinite wait state, and the thread will not be released or cleaned up.</p>
+<p>This function is part of the POSIX standard and terminates the calling thread; it does not return. The thread's slot (one of 32) and its pool stack are freed at once and can be reused by the next <a class="el" href="#a68c1128289966f89364b2fac7c134871" title="Creates a new thread.">pthread_create()</a>. Returning from the start routine does the same. Locks/semaphores the thread holds are NOT released: any thread waiting on one of them blocks forever, and nothing detects it. Release (sem_post / unlock) everything before calling this. See "Resource limits" and "Locks held at exit" at the top of this file.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">value</td><td>The exit status of the thread. </td></tr>
+    <tr><td class="paramname">value</td><td>The exit status of the thread (ignored: <a class="el" href="#a3582f4cbf106726ec072c8888bf0fd57" title="Waits for the specified thread to terminate.">pthread_join()</a> is not supported). </td></tr>
   </table>
   </dd>
 </dl>
@@ -952,7 +968,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Retrieves the scheduling policy and parameters of the specified thread. </p>
-<p>This function is part of the POSIX standard. However, in this specific environment, it is not supported and will always return -ERRNOSYS.</p>
+<p>This function is part of the POSIX standard. However, in this specific environment, it is not supported and will always return ENOSYS.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">thread</td><td>The thread whose scheduling parameters are to be retrieved. </td></tr>
@@ -961,7 +977,7 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>-ERRNOSYS as this function is not supported in this environment. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>ENOSYS as this function is not supported in this environment. </dd></dl>
 
 </div>
 </div>
@@ -993,7 +1009,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Waits for the specified thread to terminate. </p>
-<p>This function is part of the POSIX standard and is used to wait for a thread to terminate and optionally retrieve its exit status. However, in this OS environment, this function is not supported and always returns -ERRNOSYS.</p>
+<p>This function is part of the POSIX standard and is used to wait for a thread to terminate and optionally retrieve its exit status. However, in this OS environment, this function is not supported and always returns ENOSYS.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">thread</td><td>The thread to wait for. </td></tr>
@@ -1001,7 +1017,7 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>-ERRNOSYS indicating that this function is not supported. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>ENOSYS indicating that this function is not supported. </dd></dl>
 
 </div>
 </div>
@@ -1062,7 +1078,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Sets the cancelability type of the calling thread. </p>
-<p>This function is part of the POSIX standard and is used to set the cancelability type (deferred or asynchronous) of the calling thread. However, in this OS environment, this function is not supported and always returns -ERRNOSYS.</p>
+<p>This function is part of the POSIX standard and is used to set the cancelability type (deferred or asynchronous) of the calling thread. However, in this OS environment, this function is not supported and always returns ENOSYS.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">type</td><td>The new cancelability type. </td></tr>
@@ -1070,7 +1086,7 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>-ERRNOSYS indicating that this function is not supported. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>ENOSYS indicating that this function is not supported. </dd></dl>
 
 </div>
 </div>
@@ -1107,7 +1123,7 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Sets the scheduling policy and parameters of the specified thread. </p>
-<p>This function is part of the POSIX standard. However, in this specific environment, it is not supported and will always return -ERRNOSYS.</p>
+<p>This function is part of the POSIX standard. However, in this specific environment, it is not supported and will always return ENOSYS.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">thread</td><td>The thread whose scheduling parameters are to be set. </td></tr>
@@ -1116,7 +1132,7 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>-ERRNOSYS as this function is not supported in this environment. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>ENOSYS as this function is not supported in this environment. </dd></dl>
 
 </div>
 </div>
@@ -1172,8 +1188,8 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Yields the processor to another thread. </p>
-<p>This function is part of the POSIX standard and is used to yield the processor from the calling thread to another thread, allowing other threads to run. This function works correctly in this OS environment.</p>
-<dl class="section return"><dt>Returns</dt><dd>0 on success, or an error code on failure. </dd></dl>
+<p>This function is part of the POSIX standard and is used to yield the processor from the calling thread to another thread, allowing other threads to run. The caller goes behind every other runnable thread (including ones that have never run yet) and continues once each of them has had a turn; with nothing else runnable it returns at once. See "Scheduling" at the top of this file.</p>
+<dl class="section return"><dt>Returns</dt><dd>0 (it cannot fail). </dd></dl>
 
 </div>
 </div>

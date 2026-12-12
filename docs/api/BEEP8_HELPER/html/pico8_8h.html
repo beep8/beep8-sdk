@@ -123,6 +123,9 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structpico8_1_1_bg_cursor.html">pico8::BgCursor</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Represents the cursor state for background-based text rendering.  <a href="structpico8_1_1_bg_cursor.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structpico8_1_1_touch.html">pico8::Touch</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One contact point &ndash; a finger on the touch panel, or the mouse while its left button is held.  <a href="structpico8_1_1_touch.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classpico8_1_1_pico8.html">pico8::Pico8</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Base class for creating PICO-8 compatible applications in C/C++.  <a href="classpico8_1_1_pico8.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -136,6 +139,9 @@ Macros</h2></td></tr>
 <tr class="separator:a0ea84d934e40af7f38fb1bb90b6ec565"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a960cdfc6bec97a3e172527a2fc929004" id="r_a960cdfc6bec97a3e172527a2fc929004"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a960cdfc6bec97a3e172527a2fc929004">MUST_RETURN</a>(cond,  errcode,  retval)</td></tr>
 <tr class="separator:a960cdfc6bec97a3e172527a2fc929004"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6db4f51c5d08f4137222ce20ca4dafd9" id="r_a6db4f51c5d08f4137222ce20ca4dafd9"><td class="memItemLeft" align="right" valign="top">#define&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6db4f51c5d08f4137222ce20ca4dafd9">PICO8_TOUCH_MAX</a>&#160;&#160;&#160;(8)</td></tr>
+<tr class="memdesc:a6db4f51c5d08f4137222ce20ca4dafd9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Maximum number of simultaneous contacts tracked by touch().  <br /></td></tr>
+<tr class="separator:a6db4f51c5d08f4137222ce20ca4dafd9"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="typedef-members" name="typedef-members"></a>
 Typedefs</h2></td></tr>
@@ -188,6 +194,7 @@ Enumerations</h2></td></tr>
 , <b>NOT_INITIALIZED</b>
 , <br />
 &#160;&#160;<b>EMPTY_SPAN</b>
+, <a class="el" href="#a1000af0e1cac801874976c14ea32118aae306a6387a215240515e11402ca0e587">pico8::DURING_DRAWING</a>
 <br />
  }</td></tr>
 <tr class="memdesc:a1000af0e1cac801874976c14ea32118a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Defines error codes for drawing operations.  <a href="#a1000af0e1cac801874976c14ea32118a">More...</a><br /></td></tr>
@@ -221,19 +228,10 @@ Enumerations</h2></td></tr>
 <br />
  }</td></tr>
 <tr class="separator:ae4249e44aa2a1147ce6b25955af13039"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a66d4cf2277629ea6eec3fd065f79a792" id="r_a66d4cf2277629ea6eec3fd065f79a792"><td class="memItemLeft" align="right" valign="top"><a id="a66d4cf2277629ea6eec3fd065f79a792" name="a66d4cf2277629ea6eec3fd065f79a792"></a>enum &#160;</td><td class="memItemRight" valign="bottom"><b>BgTiles</b> { <br />
-&#160;&#160;<b>TILES_8</b> = 1&lt;&lt;3
+<tr class="memitem:a66d4cf2277629ea6eec3fd065f79a792" id="r_a66d4cf2277629ea6eec3fd065f79a792"><td class="memItemLeft" align="right" valign="top"><a id="a66d4cf2277629ea6eec3fd065f79a792" name="a66d4cf2277629ea6eec3fd065f79a792"></a>enum &#160;</td><td class="memItemRight" valign="bottom"><b>BgTiles</b> { <b>TILES_8</b> = 1&lt;&lt;3
 , <b>TILES_16</b> = 1&lt;&lt;4
 , <b>TILES_32</b> = 1&lt;&lt;5
 , <b>TILES_64</b> = 1&lt;&lt;6
-, <br />
-&#160;&#160;<b>TILES_128</b> = 1&lt;&lt;7
-, <b>TILES_256</b> = 1&lt;&lt;8
-, <b>TILES_512</b> = 1&lt;&lt;9
-, <b>TILES_1024</b> = 1&lt;&lt;10
-, <br />
-&#160;&#160;<b>TILES_2048</b> = 1&lt;&lt;11
-<br />
  }</td></tr>
 <tr class="separator:a66d4cf2277629ea6eec3fd065f79a792"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
@@ -314,32 +312,33 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::seterr</b> (<a
 <tr class="memitem:af2453e23bede7ad3c017cb375183d1f2" id="r_af2453e23bede7ad3c017cb375183d1f2"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structpico8_1_1_spr_cursor.html">SprCursor</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af2453e23bede7ad3c017cb375183d1f2">pico8::scursor</a> (int x=0, int y=0, <a class="el" href="#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> <a class="el" href="#add5abffe48ea250382835ce2aecd3716">color</a>=<a class="el" href="#ac6c7b86a4104cf9323f769a3db36ce1ea9a62c780f19f04661472d12cae27a917">CURRENT</a>, int z=0)</td></tr>
 <tr class="memdesc:af2453e23bede7ad3c017cb375183d1f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the cursor position, color, and depth (Z-value) for printing text using sprites.  <br /></td></tr>
 <tr class="separator:af2453e23bede7ad3c017cb375183d1f2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a61f143ce19fee0500c556d1683b47698" id="r_a61f143ce19fee0500c556d1683b47698"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a61f143ce19fee0500c556d1683b47698">pico8::sprint</a> (const std::string_view format,...)</td></tr>
-<tr class="memdesc:a61f143ce19fee0500c556d1683b47698"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints formatted text using sprites for rendering.  <br /></td></tr>
-<tr class="separator:a61f143ce19fee0500c556d1683b47698"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa4024cd1f5b5835ca9913b4eb238ea85" id="r_aa4024cd1f5b5835ca9913b4eb238ea85"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa4024cd1f5b5835ca9913b4eb238ea85">pico8::sprint</a> (int x, int y, <a class="el" href="#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> <a class="el" href="#add5abffe48ea250382835ce2aecd3716">color</a>, std::string_view format,...)</td></tr>
-<tr class="memdesc:aa4024cd1f5b5835ca9913b4eb238ea85"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints formatted text at a specified position and color using sprites.  <br /></td></tr>
-<tr class="separator:aa4024cd1f5b5835ca9913b4eb238ea85"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:afe85244b90dd77a7e871a1b8087b3632" id="r_afe85244b90dd77a7e871a1b8087b3632"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afe85244b90dd77a7e871a1b8087b3632">pico8::sprint</a> (const char *format,...) __attribute__((format(printf</td></tr>
+<tr class="memdesc:afe85244b90dd77a7e871a1b8087b3632"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints formatted text using sprites for rendering.  <br /></td></tr>
+<tr class="separator:afe85244b90dd77a7e871a1b8087b3632"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a618d92f178856d4a20e5ded7b8ef9128" id="r_a618d92f178856d4a20e5ded7b8ef9128"><td class="memItemLeft" align="right" valign="top">void void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a618d92f178856d4a20e5ded7b8ef9128">pico8::sprint</a> (int x, int y, <a class="el" href="#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> <a class="el" href="#add5abffe48ea250382835ce2aecd3716">color</a>, const char *format,...) __attribute__((format(printf</td></tr>
+<tr class="memdesc:a618d92f178856d4a20e5ded7b8ef9128"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints formatted text at a specified position and color using sprites.  <br /></td></tr>
+<tr class="separator:a618d92f178856d4a20e5ded7b8ef9128"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a36d35ff7d60ed2c534afe3ea8f137c9c" id="r_a36d35ff7d60ed2c534afe3ea8f137c9c"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structpico8_1_1_bg_cursor.html">BgCursor</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a36d35ff7d60ed2c534afe3ea8f137c9c">pico8::cursor</a> (int x=0, int y=0, BgPal <a class="el" href="#aeddebf5c0a0d6df23601a985c8b75858">pal</a>=BG_PAL_CURRENT)</td></tr>
 <tr class="memdesc:a36d35ff7d60ed2c534afe3ea8f137c9c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the cursor position and palette for background-based text rendering.  <br /></td></tr>
 <tr class="separator:a36d35ff7d60ed2c534afe3ea8f137c9c"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:abb65c2e51c1fb8bbb4175bc251e00c71" id="r_abb65c2e51c1fb8bbb4175bc251e00c71"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abb65c2e51c1fb8bbb4175bc251e00c71">pico8::print</a> (std::string_view format,...)</td></tr>
-<tr class="memdesc:abb65c2e51c1fb8bbb4175bc251e00c71"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints formatted text on the background layer.  <br /></td></tr>
-<tr class="separator:abb65c2e51c1fb8bbb4175bc251e00c71"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a3efaec8f67bd52b84f93727e9c6eee70" id="r_a3efaec8f67bd52b84f93727e9c6eee70"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3efaec8f67bd52b84f93727e9c6eee70">pico8::dprint</a> (std::string_view format,...)</td></tr>
-<tr class="memdesc:a3efaec8f67bd52b84f93727e9c6eee70"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints formatted debug output to the screen in the foremost layer.  <br /></td></tr>
-<tr class="separator:a3efaec8f67bd52b84f93727e9c6eee70"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a6002208628971e41afe446ee5a7e6c2d" id="r_a6002208628971e41afe446ee5a7e6c2d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6002208628971e41afe446ee5a7e6c2d">pico8::dprintenable</a> (bool enable)</td></tr>
-<tr class="memdesc:a6002208628971e41afe446ee5a7e6c2d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Enables or disables debug text output generated by <code><a class="el" href="#a3efaec8f67bd52b84f93727e9c6eee70" title="Prints formatted debug output to the screen in the foremost layer.">dprint()</a></code>.  <br /></td></tr>
-<tr class="separator:a6002208628971e41afe446ee5a7e6c2d"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa8bb61fc5f7e32fd318e26ccf7cbe1d4" id="r_aa8bb61fc5f7e32fd318e26ccf7cbe1d4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa8bb61fc5f7e32fd318e26ccf7cbe1d4">pico8::print</a> (int x, int y, BgPal <a class="el" href="#aeddebf5c0a0d6df23601a985c8b75858">pal</a>, std::string_view format,...)</td></tr>
-<tr class="memdesc:aa8bb61fc5f7e32fd318e26ccf7cbe1d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints formatted text at a specified position and palette on the background layer.  <br /></td></tr>
-<tr class="separator:aa8bb61fc5f7e32fd318e26ccf7cbe1d4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2c6f97c8f20b4f820fae6cccee99d3d4" id="r_a2c6f97c8f20b4f820fae6cccee99d3d4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2c6f97c8f20b4f820fae6cccee99d3d4">pico8::print</a> (const char *format,...) __attribute__((format(printf</td></tr>
+<tr class="memdesc:a2c6f97c8f20b4f820fae6cccee99d3d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints formatted text on the background layer.  <br /></td></tr>
+<tr class="separator:a2c6f97c8f20b4f820fae6cccee99d3d4"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a4152c9dad9b3a7360f1f49280742e7d5" id="r_a4152c9dad9b3a7360f1f49280742e7d5"><td class="memItemLeft" align="right" valign="top">void void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4152c9dad9b3a7360f1f49280742e7d5">pico8::print</a> (int x, int y, BgPal <a class="el" href="#aeddebf5c0a0d6df23601a985c8b75858">pal</a>, const char *format,...) __attribute__((format(printf</td></tr>
+<tr class="memdesc:a4152c9dad9b3a7360f1f49280742e7d5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints formatted text at a specified position and palette on the background layer.  <br /></td></tr>
+<tr class="separator:a4152c9dad9b3a7360f1f49280742e7d5"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8db56c3401b59790205f3bfdaef720d2" id="r_a8db56c3401b59790205f3bfdaef720d2"><td class="memItemLeft" align="right" valign="top"><a id="a8db56c3401b59790205f3bfdaef720d2" name="a8db56c3401b59790205f3bfdaef720d2"></a>
+void void void&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::print</b> (std::string_view text)</td></tr>
+<tr class="memdesc:a8db56c3401b59790205f3bfdaef720d2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Prints a std::string / std::string_view verbatim (NOT as a format: a '' in it is drawn as ''). Lets <code>print(str)</code> keep compiling now that the formatted <a class="el" href="#a2c6f97c8f20b4f820fae6cccee99d3d4" title="Prints formatted text on the background layer.">print()</a> takes <code>const char*</code>; for formatting, use <code>print("%s %d", str.c_str(), n)</code>. <br /></td></tr>
+<tr class="separator:a8db56c3401b59790205f3bfdaef720d2"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:afecda5e52407baf603ea12f27379b9b7" id="r_afecda5e52407baf603ea12f27379b9b7"><td class="memItemLeft" align="right" valign="top"><a id="afecda5e52407baf603ea12f27379b9b7" name="afecda5e52407baf603ea12f27379b9b7"></a>
+void&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::print</b> (int x, int y, BgPal <a class="el" href="#aeddebf5c0a0d6df23601a985c8b75858">pal</a>, std::string_view text)</td></tr>
+<tr class="separator:afecda5e52407baf603ea12f27379b9b7"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6f3a1ccfc6efd63b38d66f776bf3cb0f" id="r_a6f3a1ccfc6efd63b38d66f776bf3cb0f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6f3a1ccfc6efd63b38d66f776bf3cb0f">pico8::fset</a> (u8 sprite_index, u8 flag_index=0xff, u8 value=0, u8 sprite_pattern_bank=0)</td></tr>
-<tr class="memdesc:a6f3a1ccfc6efd63b38d66f776bf3cb0f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets attribute flags for a sprite or background (BG) pattern.  <br /></td></tr>
+<tr class="memdesc:a6f3a1ccfc6efd63b38d66f776bf3cb0f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sets the value of a sprite flag or all flags for a given sprite.  <br /></td></tr>
 <tr class="separator:a6f3a1ccfc6efd63b38d66f776bf3cb0f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a6515758e194a83be676d1e54056df336" id="r_a6515758e194a83be676d1e54056df336"><td class="memItemLeft" align="right" valign="top">u8&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6515758e194a83be676d1e54056df336">pico8::fget</a> (u8 sprite_index, u8 flag_index=0xff, u8 sprite_pattern_bank=0)</td></tr>
-<tr class="memdesc:a6515758e194a83be676d1e54056df336"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves attribute flags for a sprite or background (BG) pattern.  <br /></td></tr>
+<tr class="memdesc:a6515758e194a83be676d1e54056df336"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the value of a sprite flag or all flags for a given sprite.  <br /></td></tr>
 <tr class="separator:a6515758e194a83be676d1e54056df336"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab9772521e23bdf9b11a4f6e3c984bdc4" id="r_ab9772521e23bdf9b11a4f6e3c984bdc4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab9772521e23bdf9b11a4f6e3c984bdc4">pico8::mapsetup</a> (BgTiles wtile, BgTiles htile, std::optional&lt; BgTilesPtr &gt; tiles=std::nullopt, u8 uwrap=B8_PPU_BG_WRAP_CLAMP, u8 vwrap=B8_PPU_BG_WRAP_CLAMP, BgIndex index=BG_0)</td></tr>
 <tr class="memdesc:ab9772521e23bdf9b11a4f6e3c984bdc4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Configures a background layer for the PPU.  <br /></td></tr>
@@ -351,7 +350,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::seterr</b> (<a
 <tr class="memdesc:aa53312c2c0b466320c01c9620067fb0b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Alias for <code><a class="el" href="#a84d19305da03528034bc346ab0836c06" title="Draws the configured background layer at the specified pixel offset.">map()</a></code> function to draw the configured background layer at a specified pixel offset.  <br /></td></tr>
 <tr class="separator:aa53312c2c0b466320c01c9620067fb0b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a532cacfb1bfd5ff3291b45a99df800eb" id="r_a532cacfb1bfd5ff3291b45a99df800eb"><td class="memItemLeft" align="right" valign="top">b8PpuBgTile&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a532cacfb1bfd5ff3291b45a99df800eb">pico8::mgett</a> (u32 x, u32 y, BgIndex index=BG_0)</td></tr>
-<tr class="memdesc:a532cacfb1bfd5ff3291b45a99df800eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves the full tile information at a specific position in the background map.  <br /></td></tr>
+<tr class="memdesc:a532cacfb1bfd5ff3291b45a99df800eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves the tile at a specific position in the background map.  <br /></td></tr>
 <tr class="separator:a532cacfb1bfd5ff3291b45a99df800eb"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab75fa3de7a58bf4128b03d54b076cd7c" id="r_ab75fa3de7a58bf4128b03d54b076cd7c"><td class="memItemLeft" align="right" valign="top">u16&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab75fa3de7a58bf4128b03d54b076cd7c">pico8::mget</a> (u32 x, u32 y, BgIndex index=BG_0)</td></tr>
 <tr class="memdesc:ab75fa3de7a58bf4128b03d54b076cd7c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves the tile ID at a specific position in the background map.  <br /></td></tr>
@@ -374,14 +373,49 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::seterr</b> (<a
 <tr class="memitem:a119cbc533d65884e51a3131796ca1061" id="r_a119cbc533d65884e51a3131796ca1061"><td class="memItemLeft" align="right" valign="top">s32&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a119cbc533d65884e51a3131796ca1061">pico8::stat</a> (int index)</td></tr>
 <tr class="separator:a119cbc533d65884e51a3131796ca1061"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a649e6a40d3cee69dfe019d5a004b84f4" id="r_a649e6a40d3cee69dfe019d5a004b84f4"><td class="memItemLeft" align="right" valign="top"><a class="el" href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a649e6a40d3cee69dfe019d5a004b84f4">pico8::mousex</a> ()</td></tr>
-<tr class="memdesc:a649e6a40d3cee69dfe019d5a004b84f4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves the current X position of the mouse or touch input.  <br /></td></tr>
 <tr class="separator:a649e6a40d3cee69dfe019d5a004b84f4"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a14fabbd7a4e7a45469aa510dba1a445e" id="r_a14fabbd7a4e7a45469aa510dba1a445e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a14fabbd7a4e7a45469aa510dba1a445e">pico8::mousey</a> ()</td></tr>
-<tr class="memdesc:a14fabbd7a4e7a45469aa510dba1a445e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves the current Y position of the mouse or touch input.  <br /></td></tr>
 <tr class="separator:a14fabbd7a4e7a45469aa510dba1a445e"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a5467c2d07ff50184c697250307eca665" id="r_a5467c2d07ff50184c697250307eca665"><td class="memItemLeft" align="right" valign="top">u32&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5467c2d07ff50184c697250307eca665">pico8::mousestatus</a> ()</td></tr>
-<tr class="memdesc:a5467c2d07ff50184c697250307eca665"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves the current status of the mouse buttons.  <br /></td></tr>
 <tr class="separator:a5467c2d07ff50184c697250307eca665"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a920e3595c98bc8bc36dc9a0212230a39" id="r_a920e3595c98bc8bc36dc9a0212230a39"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a920e3595c98bc8bc36dc9a0212230a39">pico8::touchcount</a> ()</td></tr>
+<tr class="memdesc:a920e3595c98bc8bc36dc9a0212230a39"><td class="mdescLeft">&#160;</td><td class="mdescRight">Number of contacts currently tracked (0..PICO8_TOUCH_MAX).  <br /></td></tr>
+<tr class="separator:a920e3595c98bc8bc36dc9a0212230a39"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af8601cbbd6027522647ca0f1d7081e40" id="r_af8601cbbd6027522647ca0f1d7081e40"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structpico8_1_1_touch.html">Touch</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af8601cbbd6027522647ca0f1d7081e40">pico8::touch</a> (int idx)</td></tr>
+<tr class="memdesc:af8601cbbd6027522647ca0f1d7081e40"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the idx'th contact, ordered oldest-first (the order they began).  <br /></td></tr>
+<tr class="separator:af8601cbbd6027522647ca0f1d7081e40"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2aab3eff86f66983e89b1c7cc0bbc4bc" id="r_a2aab3eff86f66983e89b1c7cc0bbc4bc"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="structpico8_1_1_touch.html">Touch</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2aab3eff86f66983e89b1c7cc0bbc4bc">pico8::touchbyid</a> (u8 id)</td></tr>
+<tr class="memdesc:a2aab3eff86f66983e89b1c7cc0bbc4bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Looks a contact up by its <code><a class="el" href="structpico8_1_1_touch.html#a52e8c34f6fa5aa762741fc519294be6d" title="Stays the same for as long as this contact lives (1..255; 0 = invalid).">Touch::id</a></code>.  <br /></td></tr>
+<tr class="separator:a2aab3eff86f66983e89b1c7cc0bbc4bc"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9a4bfedfb7e4c1f7d7bdf7d41ef6a1c0" id="r_a9a4bfedfb7e4c1f7d7bdf7d41ef6a1c0"><td class="memItemLeft" align="right" valign="top"><a id="a9a4bfedfb7e4c1f7d7bdf7d41ef6a1c0" name="a9a4bfedfb7e4c1f7d7bdf7d41ef6a1c0"></a>
+<a class="el" href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a>&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::touchx</b> (int idx)</td></tr>
+<tr class="memdesc:a9a4bfedfb7e4c1f7d7bdf7d41ef6a1c0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shorthand for <code>touch(idx).x</code>. <br /></td></tr>
+<tr class="separator:a9a4bfedfb7e4c1f7d7bdf7d41ef6a1c0"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9e090158864d903dcdbf899615485574" id="r_a9e090158864d903dcdbf899615485574"><td class="memItemLeft" align="right" valign="top"><a id="a9e090158864d903dcdbf899615485574" name="a9e090158864d903dcdbf899615485574"></a>
+<a class="el" href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a>&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::touchy</b> (int idx)</td></tr>
+<tr class="memdesc:a9e090158864d903dcdbf899615485574"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shorthand for <code>touch(idx).y</code>. <br /></td></tr>
+<tr class="separator:a9e090158864d903dcdbf899615485574"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a0e2a311b8e992fceac257176ffe229b0" id="r_a0e2a311b8e992fceac257176ffe229b0"><td class="memItemLeft" align="right" valign="top"><a id="a0e2a311b8e992fceac257176ffe229b0" name="a0e2a311b8e992fceac257176ffe229b0"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::touchp</b> (int idx)</td></tr>
+<tr class="memdesc:a0e2a311b8e992fceac257176ffe229b0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shorthand for <code>touch(idx).pressed</code> &ndash; this contact began on this frame. <br /></td></tr>
+<tr class="separator:a0e2a311b8e992fceac257176ffe229b0"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abe2356490f42116c2a084e98af7150f0" id="r_abe2356490f42116c2a084e98af7150f0"><td class="memItemLeft" align="right" valign="top"><a id="abe2356490f42116c2a084e98af7150f0" name="abe2356490f42116c2a084e98af7150f0"></a>
+bool&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::touchr</b> (int idx)</td></tr>
+<tr class="memdesc:abe2356490f42116c2a084e98af7150f0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shorthand for <code>touch(idx).released</code> &ndash; this contact ended on this frame. <br /></td></tr>
+<tr class="separator:abe2356490f42116c2a084e98af7150f0"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3ee39076b077937d43cb53ca228aa347" id="r_a3ee39076b077937d43cb53ca228aa347"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3ee39076b077937d43cb53ca228aa347">pico8::tonech</a> (int n)</td></tr>
+<tr class="memdesc:a3ee39076b077937d43cb53ca228aa347"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reserves channels for <code><a class="el" href="#ae699d88cc8f0e00c4e52eb7743b09437" title="Holds a raw tone on a channel the game drives itself (BEEP-8 extension).">tone()</a></code> (BEEP-8 extension).  <br /></td></tr>
+<tr class="separator:a3ee39076b077937d43cb53ca228aa347"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a014a73ae2d004588073472642ec59552" id="r_a014a73ae2d004588073472642ec59552"><td class="memItemLeft" align="right" valign="top"><a id="a014a73ae2d004588073472642ec59552" name="a014a73ae2d004588073472642ec59552"></a>
+int&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::tonech</b> ()</td></tr>
+<tr class="memdesc:a014a73ae2d004588073472642ec59552"><td class="mdescLeft">&#160;</td><td class="mdescRight">How many <code><a class="el" href="#ae699d88cc8f0e00c4e52eb7743b09437" title="Holds a raw tone on a channel the game drives itself (BEEP-8 extension).">tone()</a></code> channels <code><a class="el" href="#a014a73ae2d004588073472642ec59552" title="How many tone() channels tonech() has reserved (0..4).">tonech()</a></code> has reserved (0..4). <br /></td></tr>
+<tr class="separator:a014a73ae2d004588073472642ec59552"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae699d88cc8f0e00c4e52eb7743b09437" id="r_ae699d88cc8f0e00c4e52eb7743b09437"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae699d88cc8f0e00c4e52eb7743b09437">pico8::tone</a> (int ch, int wave, <a class="el" href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a> hz, int vol)</td></tr>
+<tr class="memdesc:ae699d88cc8f0e00c4e52eb7743b09437"><td class="mdescLeft">&#160;</td><td class="mdescRight">Holds a raw tone on a channel the game drives itself (BEEP-8 extension).  <br /></td></tr>
+<tr class="separator:ae699d88cc8f0e00c4e52eb7743b09437"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a3a0e1e4e9d081b5c231df36ecf377084" id="r_a3a0e1e4e9d081b5c231df36ecf377084"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3a0e1e4e9d081b5c231df36ecf377084">pico8::toneoff</a> (int ch=-1)</td></tr>
+<tr class="memdesc:a3a0e1e4e9d081b5c231df36ecf377084"><td class="mdescLeft">&#160;</td><td class="mdescRight">Silences a <code><a class="el" href="#ae699d88cc8f0e00c4e52eb7743b09437" title="Holds a raw tone on a channel the game drives itself (BEEP-8 extension).">tone()</a></code> channel (BEEP-8 extension).  <br /></td></tr>
+<tr class="separator:a3a0e1e4e9d081b5c231df36ecf377084"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aa5957a19bb2c5f5e59cb473e8b220282" id="r_aa5957a19bb2c5f5e59cb473e8b220282"><td class="memItemLeft" align="right" valign="top"><a class="el" href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa5957a19bb2c5f5e59cb473e8b220282">pico8::cos</a> (<a class="el" href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a> rad)</td></tr>
 <tr class="memdesc:aa5957a19bb2c5f5e59cb473e8b220282"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calculates the cosine of an angle in radians.  <br /></td></tr>
 <tr class="separator:aa5957a19bb2c5f5e59cb473e8b220282"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -517,6 +551,23 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::seterr</b> (<a
 </div><!-- fragment -->
 </div>
 </div>
+<a id="a6db4f51c5d08f4137222ce20ca4dafd9" name="a6db4f51c5d08f4137222ce20ca4dafd9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6db4f51c5d08f4137222ce20ca4dafd9">&#9670;&#160;</a></span>PICO8_TOUCH_MAX</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">#define PICO8_TOUCH_MAX&#160;&#160;&#160;(8)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Maximum number of simultaneous contacts tracked by touch(). </p>
+<p>Contacts beyond this are ignored until an existing one is released. </p>
+
+</div>
+</div>
 <h2 class="groupheader">Enumeration Type Documentation</h2>
 <a id="a162c64b54e656114c4fb99ad809c84b9" name="a162c64b54e656114c4fb99ad809c84b9"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a162c64b54e656114c4fb99ad809c84b9">&#9670;&#160;</a></span>Button</h2>
@@ -623,6 +674,8 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::seterr</b> (<a
 </td></tr>
 <tr><td class="fieldname"><a id="a1000af0e1cac801874976c14ea32118aa6c24a2570f89b028c1f9c562779c295b" name="a1000af0e1cac801874976c14ea32118aa6c24a2570f89b028c1f9c562779c295b"></a>INVALID_PARAM&#160;</td><td class="fielddoc"><p>An invalid parameter was passed to a function. </p>
 </td></tr>
+<tr><td class="fieldname"><a id="a1000af0e1cac801874976c14ea32118aae306a6387a215240515e11402ca0e587" name="a1000af0e1cac801874976c14ea32118aae306a6387a215240515e11402ca0e587"></a>DURING_DRAWING&#160;</td><td class="fielddoc"><p>A call that must not be made from _draw() (<a class="el" href="#a3f56de9a64ceabfe45904728655a6afa" title="Loads a sprite sheet into a specified VRAM bank on the BEEP-8 system.">lsp()</a>) was made there. </p>
+</td></tr>
 </table>
 
 </div>
@@ -728,6 +781,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>pico8::seterr</b> (<a
 <li>Bit 3: BUTTON_DOWN</li>
 <li>Bit 4: BUTTON_O</li>
 <li>Bit 5: BUTTON_X</li>
+<li>Bit 6: BUTTON_MOUSE_LEFT <code>btn(BUTTON_MOUSE_LEFT)</code> is nonzero while a finger is down or the left mouse button is held &ndash; the same state as <code>mousestatus() &amp; MouseBtn::LEFT</code>.</li>
 </ul>
 </dd></dl>
 <dl class="section note"><dt>Note</dt><dd>This implementation currently supports only player 0. For player 1 and above, this function will return false.</dd></dl>
@@ -1023,7 +1077,9 @@ The depth (z-coordinate) of the filled circle is determined by a prior call to s
 <p>Resets the clipping rectangle to the entire screen and returns the previous clipping rectangle. </p>
 <p>This function resets the current clipping rectangle to cover the entire screen resolution, effectively disabling clipping. After resetting the clipping area, it returns the previous clipping rectangle.</p>
 <dl class="section return"><dt>Returns</dt><dd>A reference to the previous clipping rectangle before the reset.</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>This function is affected by the depth (z-coordinate) set by a prior call to setz(). If no explicit depth is provided in drawing functions, the depth value set by setz() will be used and persist until changed by another call to setz(). </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>This function is affected by the depth (z-coordinate) set by a prior call to setz(). If no explicit depth is provided in drawing functions, the depth value set by setz() will be used and persist until changed by another call to setz(). </dd>
+<dd>
+Inside <code>_draw()</code> the new rectangle takes effect immediately. Called from <code>_init()</code> or <code>_update()</code> it is remembered and applied at the start of the next <code>_draw()</code> (ahead of everything that frame draws, so setz() does not matter then). </dd></dl>
 
 </div>
 </div>
@@ -1051,7 +1107,9 @@ The depth (z-coordinate) of the filled circle is determined by a prior call to s
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A reference to the previous clipping rectangle before the update.</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>This function is affected by the depth (z-coordinate) set by a prior call to setz(). If no explicit depth is provided in drawing functions, the depth value set by setz() will be used and persist until changed by another call to setz(). </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>This function is affected by the depth (z-coordinate) set by a prior call to setz(). If no explicit depth is provided in drawing functions, the depth value set by setz() will be used and persist until changed by another call to setz(). </dd>
+<dd>
+Inside <code>_draw()</code> the new rectangle takes effect immediately. Called from <code>_init()</code> or <code>_update()</code> it is remembered and applied at the start of the next <code>_draw()</code> (ahead of everything that frame draws, so setz() does not matter then). </dd></dl>
 
 </div>
 </div>
@@ -1096,7 +1154,9 @@ The depth (z-coordinate) of the filled circle is determined by a prior call to s
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A reference to the previous clipping rectangle before the update.</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>This function is affected by the depth (z-coordinate) set by a prior call to setz(). If no explicit depth is provided in drawing functions, the depth value set by setz() will be used and persist until changed by another call to setz(). </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>This function is affected by the depth (z-coordinate) set by a prior call to setz(). If no explicit depth is provided in drawing functions, the depth value set by setz() will be used and persist until changed by another call to setz(). </dd>
+<dd>
+Inside <code>_draw()</code> the new rectangle takes effect immediately. Called from <code>_init()</code> or <code>_update()</code> it is remembered and applied at the start of the next <code>_draw()</code> (ahead of everything that frame draws, so setz() does not matter then). </dd></dl>
 
 </div>
 </div>
@@ -1227,68 +1287,10 @@ Unlike PICO-8, the drawing color and text color are managed separately in this A
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The previous cursor state as a <code>BgCursor</code> struct.</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>This function is designed for background rendering, closely mimicking PICO-8's <code>cursor()</code>. Background text persists without requiring continuous updates. </dd></dl>
-
-</div>
-</div>
-<a id="a3efaec8f67bd52b84f93727e9c6eee70" name="a3efaec8f67bd52b84f93727e9c6eee70"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3efaec8f67bd52b84f93727e9c6eee70">&#9670;&#160;</a></span>dprint()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">void pico8::dprint </td>
-          <td>(</td>
-          <td class="paramtype">std::string_view</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"></td>          <td class="paramname"><span class="paramname"><em>...</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Prints formatted debug output to the screen in the foremost layer. </p>
-<p>This function behaves similarly to <code>printf</code>, allowing formatted text output for debugging purposes. It accepts a format string followed by a variable number of arguments.</p>
-<p>The debug text is always rendered in the topmost layer, ensuring that it remains visible regardless of other graphics or UI elements.</p>
-<p>Debug output can be enabled or disabled globally by using <code>dprintenable()</code>. When disabled, calls to <code>dprint()</code> have no effect.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">format</td><td>The format string specifying how to format the output. </td></tr>
-    <tr><td class="paramname">...</td><td>Additional arguments to be formatted according to the format string. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="a6002208628971e41afe446ee5a7e6c2d" name="a6002208628971e41afe446ee5a7e6c2d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a6002208628971e41afe446ee5a7e6c2d">&#9670;&#160;</a></span>dprintenable()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">void pico8::dprintenable </td>
-          <td>(</td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>enable</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Enables or disables debug text output generated by <code>dprint()</code>. </p>
-<p>This function globally controls whether debug text printed by <code>dprint()</code> appears on screen. When disabled, all <code>dprint()</code> calls are ignored.</p>
-<p>By default, debug output is enabled at startup.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">enable</td><td>Set to <code>true</code> to enable debug output, or <code>false</code> to disable it.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section note"><dt>Note</dt><dd>Disabling debug output may slightly improve performance during runtime. </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>This function is designed for background rendering, closely mimicking PICO-8's <code>cursor()</code>. Background text persists without requiring continuous updates.</dd>
+<dd>
+The unit is tiles because this layer writes into the 8x8 background tilemap (and because PICO-8's <code>cursor()</code> is the model). The sprite text layer is not bound to the tile grid, so its <code>scursor()</code> is in PIXELS: <code>cursor(2, 3)</code> puts text where <code>scursor(16, 24)</code> would.</dd></dl>
+<dl class="section see"><dt>See also</dt><dd>scursor() </dd></dl>
 
 </div>
 </div>
@@ -1316,21 +1318,19 @@ Unlike PICO-8, the drawing color and text color are managed separately in this A
       </table>
 </div><div class="memdoc">
 
-<p>Retrieves attribute flags for a sprite or background (BG) pattern. </p>
-<p>Each sprite or BG pattern has an associated 8-bit attribute flag field, which can be used to define gameplay-related properties such as collision types ("wall", "water", etc.). This function retrieves either the value of a specific flag or the entire flag bit field for a given pattern.</p>
-<p>Flags are numbered from 0 to 7, with flag 0 representing the least significant bit.</p>
+<p>Gets the value of a sprite flag or all flags for a given sprite. </p>
+<p>This function retrieves the value of a specified flag for a sprite, or all flags at once if no specific flag is provided. Flags are numbered from 0 to 7, with flag 0 representing the least significant bit.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">sprite_index</td><td>The index of the sprite or BG pattern whose flag(s) will be retrieved. </td></tr>
-    <tr><td class="paramname">flag_index</td><td>The flag index to retrieve (0–7). If omitted or set to 0xff, the entire 8-bit flag field will be returned. </td></tr>
-    <tr><td class="paramname">sprite_pattern_bank</td><td>The sprite pattern bank to operate on. BEEP-8 supports multiple sprite banks (up to 16), whereas PICO-8 only has one. Defaults to 0 (the first sprite bank). </td></tr>
+    <tr><td class="paramname">sprite_index</td><td>The index of the sprite whose flag(s) will be retrieved. </td></tr>
+    <tr><td class="paramname">flag_index</td><td>The flag index to retrieve (0-7). If omitted or set to 0xff, the entire bit field representing all flags for the sprite is returned. </td></tr>
+    <tr><td class="paramname">sprite_pattern_bank</td><td>The sprite bank to operate on. BEEP-8 supports multiple sprite banks (up to 16), whereas PICO-8 only has one. Defaults to 0 (the first sprite bank). </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The value of the specified flag (0 or 1), or the full 8-bit flag field if no flag index is provided.</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>Unlike PICO-8, BEEP-8 allows selecting different sprite pattern banks, enabling more flexible asset management.</dd></dl>
-<p>Example usage: </p><div class="fragment"><div class="line">u8 flag = fget(10, 1);  <span class="comment">// Get the value of flag 1 of sprite/BG pattern 10</span></div>
-<div class="line">u8 flags = fget(5);     <span class="comment">// Get the full bit field of flags for sprite/BG pattern 5</span></div>
+<dl class="section return"><dt>Returns</dt><dd>The value of the specified flag (0 or 1), or the bit field of all flags if no flag index is provided.</dd></dl>
+<p>Example usage: </p><div class="fragment"><div class="line">u8 flag = fget(10, 1);  <span class="comment">// Get the value of flag 1 of sprite 10</span></div>
+<div class="line">u8 flags = fget(5);     <span class="comment">// Get the bit field of all flags for sprite 5</span></div>
 </div><!-- fragment --> 
 </div>
 </div>
@@ -1391,21 +1391,20 @@ Unlike PICO-8, the drawing color and text color are managed separately in this A
       </table>
 </div><div class="memdoc">
 
-<p>Sets attribute flags for a sprite or background (BG) pattern. </p>
-<p>Each sprite or BG pattern has an associated 8-bit attribute flag field, which can be freely customized using this function. These flags are commonly used to define properties such as collision types ("wall", "water", etc.) or other gameplay-related attributes for each pattern.</p>
-<p>Flags are numbered from 0 to 7. This function allows setting an individual flag or all flags at once by specifying a bit field.</p>
+<p>Sets the value of a sprite flag or all flags for a given sprite. </p>
+<p>Each sprite has eight customizable flags that can be set using this function. These flags can be used for any purpose, such as defining layers or collision behaviors for game entities. The flags are numbered from 0 to 7, and this function allows setting individual flags or all flags at once.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">sprite_index</td><td>The index of the sprite or BG pattern whose flag(s) will be set. </td></tr>
-    <tr><td class="paramname">flag_index</td><td>The flag index to set (0–7). If omitted or set to 0xff, all flags for the pattern will be set using the provided value as a bit field. </td></tr>
-    <tr><td class="paramname">value</td><td>The value to assign to the flag (1 to set, 0 to clear). If <code>flag_index</code> is omitted, this value is treated as a complete 8-bit flag field. </td></tr>
-    <tr><td class="paramname">sprite_pattern_bank</td><td>The sprite pattern bank to operate on. BEEP-8 supports multiple banks (up to 16), whereas PICO-8 supports only one. Defaults to 0 (the first sprite bank).</td></tr>
+    <tr><td class="paramname">sprite_index</td><td>The index of the sprite whose flag(s) will be set. </td></tr>
+    <tr><td class="paramname">flag_index</td><td>The flag index to be set (0-7). If omitted or set to 0xff, all flags for the sprite will be set to the given value. </td></tr>
+    <tr><td class="paramname">value</td><td>The value to set the flag to (1 to set the flag, 0 to clear it). If <code>flag_index</code> is omitted, this value is treated as a bit field for all flags. </td></tr>
+    <tr><td class="paramname">sprite_pattern_bank</td><td>The sprite bank to operate on. BEEP-8 supports multiple sprite banks (up to 16), whereas PICO-8 only has one. Defaults to 0 (the first sprite bank).</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>Unlike PICO-8, BEEP-8 allows selecting different sprite pattern banks, enabling more flexible asset organization.</dd></dl>
-<p>Example usage: </p><div class="fragment"><div class="line">fset(10, 1, 1);    <span class="comment">// Set flag 1 of sprite/BG pattern 10 to 1 (true)</span></div>
-<div class="line">fset(5, 0xff, 7);  <span class="comment">// Set all flags of sprite/BG pattern 5 to the bit field value 7</span></div>
+<dl class="section note"><dt>Note</dt><dd>Unlike PICO-8, BEEP-8 allows selecting a sprite pattern bank, enabling the use of multiple sprite banks.</dd></dl>
+<p>Example usage: </p><div class="fragment"><div class="line">fset(10, 1, 1);    <span class="comment">// Set flag 1 of sprite 10 to 1 (true)</span></div>
+<div class="line">fset(5, 0xff, 7);  <span class="comment">// Set all flags of sprite 5 to the bit field value 7</span></div>
 </div><!-- fragment --> 
 </div>
 </div>
@@ -1537,7 +1536,7 @@ The depth (z-coordinate) of the line is determined by a prior call to setz(). If
 
 <p>Loads a sprite sheet into a specified VRAM bank on the BEEP-8 system. </p>
 <p>The <code>lsp</code> function (short for "load sprite sheet") transfers a 128x128 sprite sheet into a specified VRAM bank within the BEEP-8 system's sprite/background pattern memory (VRAM). The VRAM structure is 4-bit color and spans 512x512 pixels (128KB total). Although the BEEP-8 architecture itself does not natively support a banked layout, this function manages VRAM in a 4x4 bank grid of 128x128 pixel sheets, with bank values from 0 to 15.</p>
-<p>Note: Banks 14 and 15 are reserved for system use (e.g., font data). Please do not specify them.</p>
+<p>Note: Banks 14 and 15 are reserved for system use (e.g., font data), so lsp() accepts banks 0 to 13 only. Bank 13 is also where <code><a class="el" href="tiles_8h.html#ae15eb2877fd42142e471046a8caf55ba">tiles::Load()</a></code> (&lt;<a class="el" href="tiles_8h.html" title="A ready-made set of 8x8 background tiles, for apps that want a tilemap without drawing one.">tiles.h</a>&gt;) puts the ready-made tile set, so leave it alone in an app that uses &lt;<a class="el" href="tiles_8h.html" title="A ready-made set of 8x8 background tiles, for apps that want a tilemap without drawing one.">tiles.h</a>&gt;.</p>
 <p>The bank layout is structured as follows: </p><div class="fragment"><div class="line"> 0  1  2  3</div>
 <div class="line"> 4  5  6  7</div>
 <div class="line"> 8  9 10 11</div>
@@ -1545,12 +1544,14 @@ The depth (z-coordinate) of the line is determined by a prior call to setz(). If
 </div><!-- fragment --><p>This layout allows 16 banks, each representing a 128x128 section of the VRAM grid.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">bank</td><td>The bank index (0 to 15) specifying the destination bank in the VRAM. This index indicates which 128x128 portion of VRAM to populate. </td></tr>
+    <tr><td class="paramname">bank</td><td>The bank index (0 to 13) specifying the destination bank in the VRAM. This index indicates which 128x128 portion of VRAM to populate. </td></tr>
     <tr><td class="paramname">srcimg</td><td>Pointer to the source image data, which must be exactly 8192 bytes (4bpp, 128x128). The function transfers this data into the VRAM bank specified by <code>bank</code>.</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section pre"><dt>Precondition</dt><dd><code>bank</code> must be in the range [0, 15]. </dd>
+<dl class="section pre"><dt>Precondition</dt><dd><code>bank</code> must be in the range [0, 13]. </dd>
+<dd>
+Must not be called from <code>_draw()</code>: lsp() reuses the frame's PPU command buffer, so it fails with <code>DURING_DRAWING</code> there. Call it from <code>_init()</code> (or <code>_update()</code>). </dd>
 <dd>
 <code>srcimg</code> must point to an image buffer of size 8192 bytes (4bpp, 128x128). </dd>
 <dd>
@@ -1661,6 +1662,17 @@ The <code>srcimg</code> parameter must be an 8KB (8192 bytes) array representing
 </div><div class="memdoc">
 
 <p>Alias for <code>map()</code> function to draw the configured background layer at a specified pixel offset. </p>
+<p>This function serves as an alias to <code>map()</code>, providing the same functionality for rendering a background layer at the given horizontal (<code>upix</code>) and vertical (<code>vpix</code>) pixel offsets. The background index specifies which configured background to draw.</p>
+<p>Like <code>map()</code>, <code>mapdraw()</code> respects the <code>setz()</code> setting, so the background is drawn at the specified depth. The rendering is unaffected by <code>camera()</code> settings, meaning the background is drawn without camera transformations.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">upix</td><td>The horizontal pixel offset. </td></tr>
+    <tr><td class="paramname">vpix</td><td>The vertical pixel offset. </td></tr>
+    <tr><td class="paramname">index</td><td>The background index to draw (from 0 to BG_MAX-1). If omitted, <code>BG_0</code> is used as the default.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section note"><dt>Note</dt><dd><code>mapdraw()</code> behaves identically to <code>map()</code> and always covers the entire display area with the configured background tiles. Ensure <code>mapsetup()</code> has been called to configure the background layer before use, as failure to do so results in undefined behavior.</dd></dl>
 <dl class="section see"><dt>See also</dt><dd>map() </dd></dl>
 
 </div>
@@ -1710,8 +1722,8 @@ The <code>srcimg</code> parameter must be an 8KB (8192 bytes) array representing
 <p>If the <code>tiles</code> argument is not provided, a new vector of <code>b8PpuBgTile</code> will be created with a size matching the specified width (<code>wtile</code>) and height (<code>htile</code>).</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">wtile</td><td>The width of the background in tiles (must be a power of 2). </td></tr>
-    <tr><td class="paramname">htile</td><td>The height of the background in tiles (must be a power of 2). </td></tr>
+    <tr><td class="paramname">wtile</td><td>The width of the background in tiles (TILES_8 .. TILES_64; 64 is the PPU limit). </td></tr>
+    <tr><td class="paramname">htile</td><td>The height of the background in tiles (TILES_8 .. TILES_64; 64 is the PPU limit). </td></tr>
     <tr><td class="paramname">tiles</td><td>An optional shared pointer to a vector of <code>b8PpuBgTile</code> tiles. If not provided, a new tile vector is allocated. </td></tr>
     <tr><td class="paramname">uwrap</td><td>Specifies the horizontal wrapping behavior. The possible values are:<ul>
 <li><code>B8_PPU_BG_WRAP_CLAMP</code> (default): No wrapping.</li>
@@ -1778,9 +1790,7 @@ The <code>srcimg</code> parameter must be an 8KB (8192 bytes) array representing
 <p>Returns the maximum allowable depth (z-coordinate) value for drawing operations. </p>
 <p>This function provides the upper limit of the z-coordinate that can be used with setz(). The value returned by this function indicates the maximum depth allowed, and values assigned to setz() must be in the range [0, maxz()].</p>
 <dl class="section return"><dt>Returns</dt><dd>The maximum allowable z-coordinate (depth) value.</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>The z-coordinate specified in setz() must be greater than or equal to 0 and less than or equal to the value returned by this function.</dd>
-<dd>
-Currently, this function returns 16. However, this value may be expanded in the future to support deeper z-coordinate ranges. </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>The z-coordinate specified in setz() must be greater than or equal to 0 and less than or equal to the value returned by this function. </dd></dl>
 
 </div>
 </div>
@@ -1840,9 +1850,8 @@ Currently, this function returns 16. However, this value may be expanded in the 
 </div><div class="memdoc">
 
 <p>Retrieves the tile ID at a specific position in the background map. </p>
-<p>This function fetches the tile at the given (x, y) coordinates within the specified background index and returns its tile ID, computed as <code>YTILE * 16 + XTILE</code>.</p>
-<p>If the coordinates are out of bounds, the <code>mgett</code> function internally returns a default "zero" tile, and this function returns the corresponding ID for that tile.</p>
-<p>This function is suitable when you only need to know which pattern (tile ID) is placed at a given location, without requiring full tile attribute information.</p>
+<p>This function fetches the tile from the background map at the given (x, y) coordinates within the specified background index and returns its ID. The ID is calculated as: <code>YTILE * 16 + XTILE</code>, where <code>YTILE</code> and <code>XTILE</code> are properties of the tile.</p>
+<p>If the coordinates are out of bounds, the <code>mgett</code> function will return a default "zero" tile, and this function will return the corresponding ID for that tile.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">x</td><td>The x-coordinate of the tile in the background map. </td></tr>
@@ -1851,8 +1860,7 @@ Currently, this function returns 16. However, this value may be expanded in the 
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The ID of the tile at the specified position, computed as <code>YTILE * 16 + XTILE</code>.</dd></dl>
-<dl class="section see"><dt>See also</dt><dd>mgett(u32, u32, BgIndex) — If you need full tile attribute details, use mgett(). </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>The ID of the tile at the specified position, computed as <code>YTILE * 16 + XTILE</code>. </dd></dl>
 
 </div>
 </div>
@@ -1880,9 +1888,8 @@ Currently, this function returns 16. However, this value may be expanded in the 
       </table>
 </div><div class="memdoc">
 
-<p>Retrieves the full tile information at a specific position in the background map. </p>
-<p>This function fetches the complete <code>b8PpuBgTile</code> structure at the given (x, y) coordinates within the specified background index. If the coordinates are out of bounds, a default "zero" tile is returned.</p>
-<p>The returned <code>b8PpuBgTile</code> contains detailed attributes, including the tile ID components (XTILE, YTILE) and palette selection information.</p>
+<p>Retrieves the tile at a specific position in the background map. </p>
+<p>This function fetches the tile at the given x and y coordinates within the background map of the specified background index. If the coordinates are out of bounds, a default "zero" tile is returned.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">x</td><td>The x-coordinate of the tile in the background map. </td></tr>
@@ -1891,8 +1898,7 @@ Currently, this function returns 16. However, this value may be expanded in the 
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>The <code>b8PpuBgTile</code> at the specified position, or a default tile if out of bounds.</dd></dl>
-<dl class="section see"><dt>See also</dt><dd>mget(u32, u32, BgIndex) — If you only need the tile ID (as a single u16 value), use mget(). </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>The <code>b8PpuBgTile</code> at the specified position, or a default tile if out of bounds. </dd></dl>
 
 </div>
 </div>
@@ -1982,16 +1988,11 @@ Currently, this function returns 16. However, this value may be expanded in the 
         </tr>
       </table>
 </div><div class="memdoc">
-
-<p>Retrieves the current status of the mouse buttons. </p>
-<p>The status is represented as a bitmask using the <code>MouseBtn</code> enumeration, where each bit indicates the state of a specific mouse button:</p><ul>
+<p>Retrieves the current status of the mouse buttons. The status is represented as a bitmask using the <code>MouseBtn</code> enumeration, where each bit indicates the state of a specific mouse button:</p><ul>
 <li><code>MouseBtn::LEFT</code> for the left button</li>
 </ul>
-<p>Example usage: </p><div class="fragment"><div class="line"><span class="keywordflow">if</span> (mousestatus() &amp; MouseBtn::LEFT) {</div>
-<div class="line">    <span class="comment">// The left mouse button is pressed</span></div>
-<div class="line">}</div>
-</div><!-- fragment --><dl class="section return"><dt>Returns</dt><dd>The current button status as a bitmask.</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>Although mouse button input is supported, it is generally not recommended in BEEP-8, as the platform primarily targets smartphones and tablets where touch input is standard. </dd></dl>
+<p>Example: if (mousestatus() &amp; MouseBtn::LEFT) { // The left mouse button is pressed }</p>
+<dl class="section return"><dt>Returns</dt><dd>The current button status as a bitmask. </dd></dl>
 
 </div>
 </div>
@@ -2009,11 +2010,8 @@ Currently, this function returns 16. However, this value may be expanded in the 
         </tr>
       </table>
 </div><div class="memdoc">
-
-<p>Retrieves the current X position of the mouse or touch input. </p>
-<p>On PC environments, this function returns the current mouse X position. On smartphone or tablet environments, it returns the X coordinate of the active touch input.</p>
-<p>The returned value is a fixed-point 8-bit fractional number (fx8), ranging from 0 to 127 (corresponding to the 128-pixel screen width).</p>
-<dl class="section return"><dt>Returns</dt><dd>The current X position as a fixed-point 8-bit fractional value. </dd></dl>
+<p>Retrieves the current X position of the mouse.</p>
+<dl class="section return"><dt>Returns</dt><dd>The current X position of the mouse. </dd></dl>
 
 </div>
 </div>
@@ -2031,11 +2029,8 @@ Currently, this function returns 16. However, this value may be expanded in the 
         </tr>
       </table>
 </div><div class="memdoc">
-
-<p>Retrieves the current Y position of the mouse or touch input. </p>
-<p>On PC environments, this function returns the current mouse Y position. On smartphone or tablet environments, it returns the Y coordinate of the active touch input.</p>
-<p>The returned value is a fixed-point 8-bit fractional number (fx8), ranging from 0 to 240 (corresponding to the 240-pixel screen height).</p>
-<dl class="section return"><dt>Returns</dt><dd>The current Y position as a fixed-point 8-bit fractional value. </dd></dl>
+<p>Retrieves the current Y position of the mouse.</p>
+<dl class="section return"><dt>Returns</dt><dd>The current Y position of the mouse. </dd></dl>
 
 </div>
 </div>
@@ -2298,8 +2293,8 @@ The depth (z-coordinate) of the triangle is determined by a prior call to setz()
 
 </div>
 </div>
-<a id="aa8bb61fc5f7e32fd318e26ccf7cbe1d4" name="aa8bb61fc5f7e32fd318e26ccf7cbe1d4"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa8bb61fc5f7e32fd318e26ccf7cbe1d4">&#9670;&#160;</a></span>print() <span class="overload">[1/2]</span></h2>
+<a id="a2c6f97c8f20b4f820fae6cccee99d3d4" name="a2c6f97c8f20b4f820fae6cccee99d3d4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2c6f97c8f20b4f820fae6cccee99d3d4">&#9670;&#160;</a></span>print() <span class="overload">[1/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -2307,62 +2302,7 @@ The depth (z-coordinate) of the triangle is determined by a prior call to setz()
         <tr>
           <td class="memname">void pico8::print </td>
           <td>(</td>
-          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>y</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">BgPal</td>          <td class="paramname"><span class="paramname"><em>pal</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">std::string_view</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype"></td>          <td class="paramname"><span class="paramname"><em>...</em></span>&#160;)</td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Prints formatted text at a specified position and palette on the background layer. </p>
-<p>Combines the functionality of <code>cursor()</code> and <code>print()</code>, allowing position and palette to be specified directly for a single call.</p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">x</td><td>The x-coordinate in TILE units. </td></tr>
-    <tr><td class="paramname">y</td><td>The y-coordinate in TILE units. </td></tr>
-    <tr><td class="paramname">pal</td><td>The palette index for rendering. </td></tr>
-    <tr><td class="paramname">format</td><td>The format string for text output. </td></tr>
-    <tr><td class="paramname">...</td><td>Additional arguments for formatting.</td></tr>
-  </table>
-  </dd>
-</dl>
-<h3><a class="anchor" id="autotoc_md43"></a>
-Example usage:</h3>
-<div class="fragment"><div class="line">print(5, 10, BG_PAL_1, <span class="stringliteral">&quot;Background text at TILE position (5, 10)\n&quot;</span>);</div>
-</div><!-- fragment --><dl class="section see"><dt>See also</dt><dd>cursor() </dd>
-<dd>
-print() </dd></dl>
-
-</div>
-</div>
-<a id="abb65c2e51c1fb8bbb4175bc251e00c71" name="abb65c2e51c1fb8bbb4175bc251e00c71"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abb65c2e51c1fb8bbb4175bc251e00c71">&#9670;&#160;</a></span>print() <span class="overload">[2/2]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">void pico8::print </td>
-          <td>(</td>
-          <td class="paramtype">std::string_view</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -2400,6 +2340,61 @@ Example usage:</h3>
 pal() </dd>
 <dd>
 setpal() </dd></dl>
+
+</div>
+</div>
+<a id="a4152c9dad9b3a7360f1f49280742e7d5" name="a4152c9dad9b3a7360f1f49280742e7d5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4152c9dad9b3a7360f1f49280742e7d5">&#9670;&#160;</a></span>print() <span class="overload">[2/2]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void pico8::print </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>x</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>y</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">BgPal</td>          <td class="paramname"><span class="paramname"><em>pal</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"></td>          <td class="paramname"><span class="paramname"><em>...</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Prints formatted text at a specified position and palette on the background layer. </p>
+<p>Combines the functionality of <code>cursor()</code> and <code>print()</code>, allowing position and palette to be specified directly for a single call.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">x</td><td>The x-coordinate in TILE units. </td></tr>
+    <tr><td class="paramname">y</td><td>The y-coordinate in TILE units. </td></tr>
+    <tr><td class="paramname">pal</td><td>The palette index for rendering. </td></tr>
+    <tr><td class="paramname">format</td><td>The format string for text output. </td></tr>
+    <tr><td class="paramname">...</td><td>Additional arguments for formatting.</td></tr>
+  </table>
+  </dd>
+</dl>
+<h3><a class="anchor" id="autotoc_md43"></a>
+Example usage:</h3>
+<div class="fragment"><div class="line">print(5, 10, BG_PAL_1, <span class="stringliteral">&quot;Background text at TILE position (5, 10)\n&quot;</span>);</div>
+</div><!-- fragment --><dl class="section see"><dt>See also</dt><dd>cursor() </dd>
+<dd>
+print() </dd></dl>
 
 </div>
 </div>
@@ -2479,6 +2474,7 @@ The depth (z-coordinate) of the pixel is determined by a prior call to setz(). I
 
 <p>Draws the outline of a rectangle on the screen. </p>
 <p>This function draws the outline of a rectangle from the top-left corner (x0, y0) to the bottom-right corner (x1, y1). Unlike PICO-8, the coordinates provided are NOT inclusive, meaning the pixels along the right edge (x1) and the bottom edge (y1) are not drawn. The outline is drawn by combining four filled rectangles to create the top, bottom, left, and right edges of the rectangle.</p>
+<p>The outlined area is exactly the area <code>rectfill(x0, y0, x1, y1)</code> would fill: the outline is drawn <em>inside</em> it, on columns x0 / x1-1 and rows y0 / y1-1. If (x0, y0) is specified as being lower-right of (x1, y1), the coordinates are automatically swapped. A degenerate box (x0 == x1 or y0 == y1) draws nothing, again matching rectfill().</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">x0</td><td>The x-coordinate of the top-left corner. </td></tr>
@@ -2749,7 +2745,9 @@ template&lt;typename T &gt; </div>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>const T&amp; A reference to the randomly chosen element, or a dummy value if empty.</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>This function does not modify the original data.</dd></dl>
+<dl class="section note"><dt>Note</dt><dd>This function does not modify the original data. </dd>
+<dd>
+It draws from the same generator as rnd(), so <code><a class="el" href="#ad0a150e5e8f98375a3d442156cf12a8a" title="Initializes the random number generator with a specified seed.">pico8::srand()</a></code> makes it reproducible.</dd></dl>
 <p>@usage </p>
 <h3><a class="anchor" id="autotoc_md44"></a>
 Example 1: C++ Fixed-Size Array (C-style array)</h3>
@@ -2781,7 +2779,7 @@ Example 6: User-Defined Class Array</h3>
 <div class="line">    {1, <span class="stringliteral">&quot;Alice&quot;</span>}, {2, <span class="stringliteral">&quot;Bob&quot;</span>}, {3, <span class="stringliteral">&quot;Charlie&quot;</span>}</div>
 <div class="line">};</div>
 <div class="line"><span class="keyword">const</span> SomeClass&amp; random_object = <a class="code hl_function" href="#a4f71f83aef8cf616f263b8876b9e1f5b">rndt</a>(objects);</div>
-<div class="ttc" id="apico8_8h_html_a4f71f83aef8cf616f263b8876b9e1f5b"><div class="ttname"><a href="#a4f71f83aef8cf616f263b8876b9e1f5b">pico8::rndt</a></div><div class="ttdeci">const T &amp; rndt(std::span&lt; const T &gt; sp)</div><div class="ttdoc">Generates a random index and returns a reference to a randomly selected element in the given span.</div><div class="ttdef"><b>Definition</b> pico8.h:1672</div></div>
+<div class="ttc" id="apico8_8h_html_a4f71f83aef8cf616f263b8876b9e1f5b"><div class="ttname"><a href="#a4f71f83aef8cf616f263b8876b9e1f5b">pico8::rndt</a></div><div class="ttdeci">const T &amp; rndt(std::span&lt; const T &gt; sp)</div><div class="ttdoc">Generates a random index and returns a reference to a randomly selected element in the given span.</div><div class="ttdef"><b>Definition</b> pico8.h:1881</div></div>
 </div><!-- fragment --> 
 </div>
 </div>
@@ -2837,7 +2835,6 @@ Example 6: User-Defined Class Array</h3>
 
 <p>Sets the cursor position, color, and depth (Z-value) for printing text using sprites. </p>
 <p>This function positions the sprite cursor at the specified (x, y) coordinates for subsequent calls to <code>sprint()</code>. It allows precise pixel-level positioning and supports color and depth settings for flexible text rendering.</p>
-<p>The cursor position set by this function is in absolute screen coordinates and is not affected by <code>camera()</code> transformations.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">x</td><td>The x-coordinate in pixels (default: 0). </td></tr>
@@ -2848,8 +2845,14 @@ Example 6: User-Defined Class Array</h3>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The previous cursor state as a <code>SprCursor</code> struct.</dd></dl>
-<dl class="section note"><dt>Note</dt><dd>This is a unique extension for sprite rendering, not present in PICO-8. The <code>s</code> prefix stands for "Sprite". As sprites are part of the framebuffer, this function must be called every frame to maintain visibility.</dd></dl>
-<dl class="section see"><dt>See also</dt><dd>sprint() </dd></dl>
+<dl class="section note"><dt>Note</dt><dd>The font is 8x8, so a glyph advances the cursor 8 pixels horizontally and a line of text is 8 pixels tall. <b>Consecutive lines must therefore be 8 or more pixels apart</b> — <code>scursor(x, 8)</code>, <code>scursor(x, 16)</code>, <code>scursor(x, 24)</code> … Passing row numbers (<code>scursor(x, 1)</code>, <code>scursor(x, 2)</code> …) stacks every line on top of the previous one, because these coordinates are pixels, not character cells.</dd>
+<dd>
+The unit is pixels because this layer draws text as <em>sprites</em>, which are freely positionable; the background text layer addresses the tilemap instead, so its <code>cursor()</code> is in TILE units. Same idea, one unit apart by a factor of 8: <code>scursor(16, 24)</code> puts text where <code>cursor(2, 3)</code> would.</dd>
+<dd>
+At the default 128-pixel screen width a line holds at most 16 characters, and <code>sprint()</code> neither wraps nor clips — anything past the right edge is simply drawn off-screen and silently lost. Check <code>x + strlen(text) * 8 &lt;= resw()</code> before committing to a HUD layout.</dd>
+<dd>
+This is a unique extension for sprite rendering, not present in PICO-8. The <code>s</code> prefix stands for "Sprite". As sprites are part of the framebuffer, this function must be called every frame to maintain visibility.</dd></dl>
+<dl class="section see"><dt>See also</dt><dd>sprint(), cursor() </dd></dl>
 
 </div>
 </div>
@@ -2881,9 +2884,7 @@ Example 6: User-Defined Class Array</h3>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>Before setting the palette, ensure the z depth is set using the setz() function to define the depth for subsequent drawing operations. The depth set by setz() will affect how the palette is applied during rendering. </dd>
-<dd>
-This function may only be called during the execution of draw(); calling it elsewhere is not permitted.</dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Before setting the palette, ensure the z depth is set using the setz() function to define the depth for subsequent drawing operations. The depth set by setz() will affect how the palette is applied during rendering.</dd></dl>
 <div class="fragment"><div class="line"><span class="preprocessor">#include &lt;array&gt;</span></div>
 <div class="line"> </div>
 <div class="line">{</div>
@@ -2896,7 +2897,7 @@ This function may only be called during the execution of draw(); calling it else
 <div class="line">    <span class="comment">// Set the z depth</span></div>
 <div class="line">    setz(3);</div>
 <div class="line"> </div>
-<div class="line">    <span class="comment">// Set the palette (must be called inside draw())</span></div>
+<div class="line">    <span class="comment">// Set the palette</span></div>
 <div class="line">    setpal(palsel, palette);</div>
 <div class="line"> </div>
 <div class="line">    <span class="comment">// Draw sprite</span></div>
@@ -3185,8 +3186,8 @@ The depth (z-coordinate) of the sprite is determined by a prior call to <code>se
 
 </div>
 </div>
-<a id="a61f143ce19fee0500c556d1683b47698" name="a61f143ce19fee0500c556d1683b47698"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a61f143ce19fee0500c556d1683b47698">&#9670;&#160;</a></span>sprint() <span class="overload">[1/2]</span></h2>
+<a id="afe85244b90dd77a7e871a1b8087b3632" name="afe85244b90dd77a7e871a1b8087b3632"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afe85244b90dd77a7e871a1b8087b3632">&#9670;&#160;</a></span>sprint() <span class="overload">[1/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -3194,7 +3195,7 @@ The depth (z-coordinate) of the sprite is determined by a prior call to <code>se
         <tr>
           <td class="memname">void pico8::sprint </td>
           <td>(</td>
-          <td class="paramtype">const std::string_view</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -3221,22 +3222,21 @@ Example usage with BEEP-8 Color codes:</h3>
 <div class="line">sprint( <span class="stringliteral">&quot;\e[65;79mPeach/Orange\n&quot;</span> ); <span class="comment">// Foreground: Light Peach, Background: Orange</span></div>
 <div class="line">sprint( <span class="stringliteral">&quot;\e[50;71mBlack/Blue\n&quot;</span> ); <span class="comment">// Foreground: Black, Background: Dark Blue</span></div>
 <div class="line">sprint( <span class="stringliteral">&quot;\e[51;70mDarkBlue/Black\n&quot;</span> ); <span class="comment">// Foreground: Dark Blue, Background: Black</span></div>
-</div><!-- fragment --><dl class="params"><dt>Parameters</dt><dd>
+</div><!-- fragment --> <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">format</td><td>The format string for text output (supports printf-style formatting). </td></tr>
-    <tr><td class="paramname">...</td><td>Additional arguments for formatting.</td></tr>
+    <tr><td class="paramname">...</td><td>Additional arguments for formatting. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section note"><dt>Note</dt><dd>Unlike PICO-8's <code>print()</code>, this function requires explicit cursor and color settings through <code>scursor()</code>. Text rendering via sprites provides per-pixel precision and supports depth sorting.</dd>
-<dd>
-Since text drawn with <code>sprint()</code> is part of the framebuffer and cleared by <code>cls()</code>, it must be reissued every frame to remain visible. Excessive or frequent use of <code>sprint()</code> may increase CPU load, so it is recommended to use it carefully, especially when rendering large amounts of dynamic text.</dd></dl>
+<dl class="section note"><dt>Note</dt><dd>Unlike PICO-8's <code>print()</code>, this function requires explicit cursor and color settings through <code>scursor()</code>. Text rendering via sprites provides per-pixel precision and supports depth sorting.</dd></dl>
+<dl class="section warning"><dt>Warning</dt><dd>Text neither wraps nor clips: each glyph advances the cursor 8 pixels, and any character landing past the right edge of the screen is drawn off-screen and silently lost — the string simply appears truncated. The width that matters is the <em>formatted</em> one, so count what <code>d</code>/<code>s</code> expand to, not the length of the format string.</dd></dl>
 <dl class="section see"><dt>See also</dt><dd>scursor() </dd></dl>
 
 </div>
 </div>
-<a id="aa4024cd1f5b5835ca9913b4eb238ea85" name="aa4024cd1f5b5835ca9913b4eb238ea85"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa4024cd1f5b5835ca9913b4eb238ea85">&#9670;&#160;</a></span>sprint() <span class="overload">[2/2]</span></h2>
+<a id="a618d92f178856d4a20e5ded7b8ef9128" name="a618d92f178856d4a20e5ded7b8ef9128"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a618d92f178856d4a20e5ded7b8ef9128">&#9670;&#160;</a></span>sprint() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -3259,7 +3259,7 @@ Since text drawn with <code>sprint()</code> is part of the framebuffer and clear
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::string_view</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
+          <td class="paramtype">const char *</td>          <td class="paramname"><span class="paramname"><em>format</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -3366,7 +3366,9 @@ sprint() </dd></dl>
 <li><code>stat(32)</code>: Returns the current mouse X position in integer pixels for PICO-8 compatibility. Use <code>mousex()</code> in BEEP-8 for sub-pixel precision.</li>
 <li><code>stat(33)</code>: Returns the current mouse Y position in integer pixels for PICO-8 compatibility. Use <code>mousey()</code> in BEEP-8 for sub-pixel precision.</li>
 <li><code>stat(34)</code>: Returns 1 if the left mouse button is pressed. Use <code>mousestatus()</code> for full mouse button status in BEEP-8.</li>
+<li><code>stat(1000)</code>: BEEP-8 extension &ndash; the number of 32-bit words of the frame's PPU command buffer used so far (16384 words in all). Read it at the end of <code>_draw()</code> to see how close a frame comes to the limit.</li>
 </ul>
+<p>Any other index returns 0.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">index</td><td>The index of the system information to retrieve. Use 32, 33, or 34 only for legacy PICO-8 compatibility. BEEP-8 provides clearer and more precise alternatives: <code>mousex()</code>, <code>mousey()</code>, and <code>mousestatus()</code>.</td></tr>
@@ -3379,6 +3381,187 @@ sprint() </dd></dl>
 </dd></dl>
 <dl class="section note"><dt>Note</dt><dd>Mouse coordinates retrieved using <code>stat(32)</code> and <code>stat(33)</code> in BEEP-8 are integers for PICO-8 compatibility. For sub-pixel precision, use <code>mousex()</code> and <code>mousey()</code>, which return values in <code>fx8</code> format.</dd></dl>
 <dl class="section warning"><dt>Warning</dt><dd>The use of hard-coded indices (32, 33, 34) is discouraged and is retained solely for PICO-8 compatibility. It is strongly recommended to use <code>mousex()</code>, <code>mousey()</code>, and <code>mousestatus()</code> for future-proof and precise implementations in BEEP-8. </dd></dl>
+
+</div>
+</div>
+<a id="ae699d88cc8f0e00c4e52eb7743b09437" name="ae699d88cc8f0e00c4e52eb7743b09437"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae699d88cc8f0e00c4e52eb7743b09437">&#9670;&#160;</a></span>tone()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void pico8::tone </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>ch</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>wave</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a></td>          <td class="paramname"><span class="paramname"><em>hz</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>vol</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Holds a raw tone on a channel the game drives itself (BEEP-8 extension). </p>
+<p>For sounds whose pitch and level follow the game continuously &ndash; an engine that tracks the revs, a siren, a charging hum, a theremin &ndash; which neither a fixed <code><a class="el" href="sound_8h.html#a08549928a7be55c0cc1a4e3612edbb46" title="Play a preset sound effect once.">sndSfx()</a></code> preset nor MML music can do. Call it every frame with the current values; the channel keeps sounding at the last ones until <code>toneoff()</code>. Changing the pitch from frame to frame glides with no click.</p>
+<p>The channel must first be reserved with <code>tonech()</code>; it is taken from the top music tracks, never from the sound effects. <code><a class="el" href="sound_8h.html#ae1378355dbb511e52fa10837f9c120f5" title="Stop everything — music and all sound effects.">sndStopAll()</a></code> also silences the tones (the reservation stays).</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ch</td><td>Channel, 0..tonech()-1. Anything else does nothing. </td></tr>
+    <tr><td class="paramname">wave</td><td>Waveform slot, 0..15 &ndash; the same slots as the music's <code>@0</code>..<code>@15</code>: 0 square, 1 saw, 2..7 shaped tones, 8..15 your own (<code><a class="el" href="sound_8h.html#a0a999457099d383dbec639c7b89e29e9" title="Define one of the 16 waveform slots, as 32 hex digits.">sndSetWave()</a></code>). </td></tr>
+    <tr><td class="paramname">hz</td><td>Frequency in Hz; fractions count (<code>fx8(110.5)</code>). Audible from about 20 up to 12000. 0 or less silences the channel. </td></tr>
+    <tr><td class="paramname">vol</td><td>Volume, 0..255 (0 silences). The curve is perceptual; about 180 is as loud as a music track at <code>v15</code>, and several loud tones on top of loud music will clip.</td></tr>
+  </table>
+  </dd>
+</dl>
+<p>Example &ndash; an engine whose pitch follows the revs: </p><div class="fragment"><div class="line"><span class="keywordtype">void</span> _init()<span class="keyword"> override </span>{ tonech(2); }  <span class="comment">// music keeps tracks 0..3</span></div>
+<div class="line"><span class="keywordtype">void</span> _update()<span class="keyword"> override </span>{</div>
+<div class="line">  rpm = btn(BUTTON_O) ? min(rpm + 150, <a class="code hl_typedef" href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a>(12000)) : max(rpm - 100, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a>(1500));</div>
+<div class="line">  tone(0, 1, rpm / 60, 160);            <span class="comment">// saw at the firing frequency</span></div>
+<div class="line">  tone(1, 0, rpm / 120, 90);            <span class="comment">// square an octave below, for body</span></div>
+<div class="line">}</div>
+<div class="ttc" id="aclassfpm_1_1fixed_html"><div class="ttname"><a href="classfpm_1_1fixed.html">fpm::fixed&lt; std::int32_t, std::int64_t, 8 &gt;</a></div></div>
+<div class="ttc" id="asubmath_8h_html_a3c7575e4052233f0448150e835947be1"><div class="ttname"><a href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a></div><div class="ttdeci">fpm::fixed&lt; std::int32_t, std::int64_t, 8 &gt; fx8</div><div class="ttdoc">Alias for fixed-point type with 8 fractional bits.</div><div class="ttdef"><b>Definition</b> submath.h:56</div></div>
+</div><!-- fragment --> 
+</div>
+</div>
+<a id="a3ee39076b077937d43cb53ca228aa347" name="a3ee39076b077937d43cb53ca228aa347"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3ee39076b077937d43cb53ca228aa347">&#9670;&#160;</a></span>tonech()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void pico8::tonech </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>n</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Reserves channels for <code>tone()</code> (BEEP-8 extension). </p>
+<p>The chip has eight wave channels: six for the music tracks of <code>&lt;<a class="el" href="sound_8h.html" title="BEEP-8 sound helper — preset sound effects + MML background music.">sound.h</a>&gt;</code> and two for its sound effects. <code>tonech(n)</code> lends the last n music tracks to the game &ndash; tone ch 0 takes track 5, ch 1 track 4, and so on &ndash; and <code>tone()</code> only sounds on channels reserved this way. Call it once, before the first <code>tone()</code> (e.g. in <code>_init()</code>).</p>
+<p>A lent track goes quiet but keeps its place in the piece; its <code>@n</code> drums (which sound on the noise channel) keep playing. Music written for fewer than 6 - n tracks loses nothing. <code>tonech(0)</code> hands every channel back, and a returned track rejoins on its next note. Sound effects are never touched.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">n</td><td>Number of tone channels, 0..4 (clamped). Default before any call: 0. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="a3a0e1e4e9d081b5c231df36ecf377084" name="a3a0e1e4e9d081b5c231df36ecf377084"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3a0e1e4e9d081b5c231df36ecf377084">&#9670;&#160;</a></span>toneoff()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void pico8::toneoff </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>ch</em></span><span class="paramdefsep"> = </span><span class="paramdefval">-1</span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Silences a <code>tone()</code> channel (BEEP-8 extension). </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">ch</td><td>Channel 0..tonech()-1, or -1 (the default) for all of them. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+</div>
+</div>
+<a id="af8601cbbd6027522647ca0f1d7081e40" name="af8601cbbd6027522647ca0f1d7081e40"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af8601cbbd6027522647ca0f1d7081e40">&#9670;&#160;</a></span>touch()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structpico8_1_1_touch.html">Touch</a> &amp; pico8::touch </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>idx</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Returns the idx'th contact, ordered oldest-first (the order they began). </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">idx</td><td>0 &lt;= idx &lt; touchcount(). Out-of-range returns a contact with <code>id == 0</code> and every other field zeroed, so callers need not bounds-check to draw.</td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section note"><dt>Note</dt><dd>The index is not a handle: releasing an earlier contact shifts the later ones down. To follow one specific finger across frames, remember its <code>id</code> and look it up with <code>touchbyid()</code>.</dd></dl>
+<p>Example &ndash; draw a circle on every finger: </p><div class="fragment"><div class="line"><span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; touchcount(); ++i) {</div>
+<div class="line">  <span class="keyword">const</span> Touch&amp; t = touch(i);</div>
+<div class="line">  <span class="keywordflow">if</span> (t.released) <span class="keywordflow">continue</span>;</div>
+<div class="line">  circfill(t.x, t.y, 8, RED);</div>
+<div class="line">}</div>
+</div><!-- fragment --> 
+</div>
+</div>
+<a id="a2aab3eff86f66983e89b1c7cc0bbc4bc" name="a2aab3eff86f66983e89b1c7cc0bbc4bc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2aab3eff86f66983e89b1c7cc0bbc4bc">&#9670;&#160;</a></span>touchbyid()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="structpico8_1_1_touch.html">Touch</a> * pico8::touchbyid </td>
+          <td>(</td>
+          <td class="paramtype">u8</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Looks a contact up by its <code>Touch::id</code>. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">id</td><td>The id remembered from an earlier frame. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>The contact, or <code>nullptr</code> once it has gone. The pointer is only good for the current frame; look the id up again next frame rather than keeping it. </dd></dl>
+
+</div>
+</div>
+<a id="a920e3595c98bc8bc36dc9a0212230a39" name="a920e3595c98bc8bc36dc9a0212230a39"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a920e3595c98bc8bc36dc9a0212230a39">&#9670;&#160;</a></span>touchcount()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int pico8::touchcount </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Number of contacts currently tracked (0..PICO8_TOUCH_MAX). </p>
+<p>Includes contacts released on this frame; see <code>Touch::released</code>. </p>
 
 </div>
 </div>

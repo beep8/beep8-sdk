@@ -1,7 +1,7 @@
 var searchData=
 [
-  ['_7eb8array_0',['~b8array',['../classb8array.html#a9264fa12a6a7a43a8365b67fdb6ac02a',1,'b8array']]],
-  ['_7echifdecoder_1',['~CHifDecoder',['../class_c_hif_decoder.html#a94b1a5a6f2bdf123f124d896127ab06d',1,'CHifDecoder']]],
-  ['_7ecnesctrl_2',['~CNesCtrl',['../class_c_nes_ctrl.html#a1c508d39be00337e5d079066b81a368c',1,'CNesCtrl']]],
-  ['_7ecpadobj_3',['~CPadObj',['../class_c_pad_obj.html#aba4bbbed2605d74d3ab6cbd30eeb4907',1,'CPadObj']]]
+  ['—_20background_20layer_20tt_20print_20tt_0',['Text — background layer (&lt;tt&gt;print&lt;/tt&gt;)',['../md_include_2_p_i_c_o8___a_p_i___b_e_e_p8.html#autotoc_md70',1,'']]],
+  ['—_20sprite_20layer_20tt_20sprint_20tt_1',['Text — sprite layer (&lt;tt&gt;sprint&lt;/tt&gt;)',['../md_include_2_p_i_c_o8___a_p_i___b_e_e_p8.html#autotoc_md69',1,'']]],
+  ['—_20tt_20sound_20h_20tt_2',['Sound — &lt;tt&gt;\&lt;sound.h\&gt;&lt;/tt&gt;',['../md_include_2_p_i_c_o8___a_p_i___b_e_e_p8.html#autotoc_md82',1,'']]],
+  ['—_20tt_20tiles_20h_20tt_3',['Ready-made tiles — &lt;tt&gt;\&lt;tiles.h\&gt;&lt;/tt&gt;',['../md_include_2_p_i_c_o8___a_p_i___b_e_e_p8.html#autotoc_md74',1,'']]]
 ];

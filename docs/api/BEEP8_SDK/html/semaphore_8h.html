@@ -141,8 +141,8 @@ Functions</h2></td></tr>
 <tr class="memitem:a9755d3b56c40d2aec3d55b00c8f7cae8" id="r_a9755d3b56c40d2aec3d55b00c8f7cae8"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9755d3b56c40d2aec3d55b00c8f7cae8">sem_getvalue</a> (<a class="el" href="struct__sem__t.html">sem_t</a> *sem, int *sval)</td></tr>
 <tr class="memdesc:a9755d3b56c40d2aec3d55b00c8f7cae8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the current value of an unnamed semaphore.  <br /></td></tr>
 <tr class="separator:a9755d3b56c40d2aec3d55b00c8f7cae8"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a6bc9a7dd941a9b5e319715b767af5682" id="r_a6bc9a7dd941a9b5e319715b767af5682"><td class="memItemLeft" align="right" valign="top"><a id="a6bc9a7dd941a9b5e319715b767af5682" name="a6bc9a7dd941a9b5e319715b767af5682"></a>
-int&#160;</td><td class="memItemRight" valign="bottom"><b>sem_destroy</b> (<a class="el" href="struct__sem__t.html">sem_t</a> *sem)</td></tr>
+<tr class="memitem:a6bc9a7dd941a9b5e319715b767af5682" id="r_a6bc9a7dd941a9b5e319715b767af5682"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6bc9a7dd941a9b5e319715b767af5682">sem_destroy</a> (<a class="el" href="struct__sem__t.html">sem_t</a> *sem)</td></tr>
+<tr class="memdesc:a6bc9a7dd941a9b5e319715b767af5682"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy an unnamed semaphore.  <br /></td></tr>
 <tr class="separator:a6bc9a7dd941a9b5e319715b767af5682"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae5060f59957de1f89c8a446e9d9c2ebc" id="r_ae5060f59957de1f89c8a446e9d9c2ebc"><td class="memItemLeft" align="right" valign="top"><a id="ae5060f59957de1f89c8a446e9d9c2ebc" name="ae5060f59957de1f89c8a446e9d9c2ebc"></a>
 <a class="el" href="struct__sem__t.html">sem_t</a> *&#160;</td><td class="memItemRight" valign="bottom"><b>sem_open</b> (const char *name, int __oflag,...)</td></tr>
@@ -164,11 +164,52 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>sem_unlink</b> (const 
 <li><code>sem_trywait</code>: Try to wait on an unnamed semaphore without blocking</li>
 <li><code>sem_post</code>: Post (signal) an unnamed semaphore</li>
 <li><code>sem_getvalue</code>: Get the current value of an unnamed semaphore</li>
+<li><code>sem_destroy</code>: Destroy an unnamed semaphore (frees its slot)</li>
+</ul>
+<p>Return values follow POSIX: each function returns 0 on success, or -1 on failure with the error number stored in errno (read it with <a class="el" href="errno_8h.html#a5fffe0511419896edbf079f62e03e27b" title="Retrieve the current error code.">get_errno()</a>, see <a class="el" href="errno_8h.html" title="Error handling functions and definitions for the BEEP-8 system.">b8/errno.h</a>) &ndash; e.g. EINVAL for an invalid semaphore, EAGAIN from <a class="el" href="#a4de7a9a334b01b6373b017aaefa07cf0" title="Try to wait on an unnamed semaphore without blocking.">sem_trywait()</a> when the count is 0, ETIMEDOUT from <a class="el" href="#af870d895b243c9d7fe75165cc13d09aa" title="Wait on an unnamed semaphore with a timeout.">sem_timedwait()</a>. (pthread_* in <a class="el" href="pthread_8h.html" title="Header file for POSIX thread (pthread) functions.">pthread.h</a>, by contrast, return the error number directly.)</p>
+<p>Resource limits:</p><ul>
+<li>At most 64 semaphores can exist at the same time. The system uses several of them: the heap lock, the touch-input buffer lock, one per IRQ set up with <a class="el" href="sys_8h.html#a9c8a1bfe0201955bc0c0eec12f096cea" title="Set up an IRQ wait handler.">b8SysSetupIrqWait()</a> (always UNDF and VBLK, plus APUS / timers when used) and the ones inside sound.h.</li>
+<li>Each <a class="el" href="#a532509bd8a6499f8193253192fb83a3d" title="Initialize an unnamed semaphore.">sem_init()</a> takes a slot until <a class="el" href="#a6bc9a7dd941a9b5e319715b767af5682" title="Destroy an unnamed semaphore.">sem_destroy()</a> gives it back. When none are left, <a class="el" href="#a532509bd8a6499f8193253192fb83a3d" title="Initialize an unnamed semaphore.">sem_init()</a> fails with errno ENOSPC. So pair every <a class="el" href="#a532509bd8a6499f8193253192fb83a3d" title="Initialize an unnamed semaphore.">sem_init()</a> of a short-lived semaphore with a <a class="el" href="#a6bc9a7dd941a9b5e319715b767af5682" title="Destroy an unnamed semaphore.">sem_destroy()</a>, and never call <a class="el" href="#a532509bd8a6499f8193253192fb83a3d" title="Initialize an unnamed semaphore.">sem_init()</a> again on a semaphore that is still initialised (that leaks the old slot).</li>
 </ul>
 <p>Note that named semaphores are not supported in this implementation. Functions related to named semaphores, such as <code>sem_open</code>, <code>sem_close</code>, and <code>sem_unlink</code>, are declared but not implemented and will return errors if used.</p>
 <p>Typically, users do not need to use this header directly. It is intended for internal use within the BEEP-8 system to manage synchronization between threads and processes.</p>
 <p>For more detailed information, please refer to the BEEP-8 data sheet. </p>
 </div><h2 class="groupheader">Function Documentation</h2>
+<a id="a6bc9a7dd941a9b5e319715b767af5682" name="a6bc9a7dd941a9b5e319715b767af5682"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6bc9a7dd941a9b5e319715b767af5682">&#9670;&#160;</a></span>sem_destroy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int sem_destroy </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="struct__sem__t.html">sem_t</a> *</td>          <td class="paramname"><span class="paramname"><em>sem</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Destroy an unnamed semaphore. </p>
+<p>Frees the semaphore's slot (one of 64) so a later <a class="el" href="#a532509bd8a6499f8193253192fb83a3d" title="Initialize an unnamed semaphore.">sem_init()</a> can use it. The sem_t must not be used again until it is <a class="el" href="#a532509bd8a6499f8193253192fb83a3d" title="Initialize an unnamed semaphore.">sem_init()</a>ed anew.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">sem</td><td>A pointer to the semaphore to destroy. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on error (errno: EINVAL if it is not an initialised semaphore, EBUSY if a thread is blocked on it &ndash; nothing is destroyed then). </dd></dl>
+
+</div>
+</div>
 <a id="a9755d3b56c40d2aec3d55b00c8f7cae8" name="a9755d3b56c40d2aec3d55b00c8f7cae8"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9755d3b56c40d2aec3d55b00c8f7cae8">&#9670;&#160;</a></span>sem_getvalue()</h2>
 
@@ -247,11 +288,11 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>sem_unlink</b> (const 
   <table class="params">
     <tr><td class="paramname">sem</td><td>A pointer to the semaphore to initialize. </td></tr>
     <tr><td class="paramname">pshared</td><td>A flag indicating whether the semaphore is shared between processes. </td></tr>
-    <tr><td class="paramname">value</td><td>The initial value of the semaphore. </td></tr>
+    <tr><td class="paramname">value</td><td>The initial value of the semaphore (at most SEM_VALUE_MAX). </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on error. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on error (errno: EINVAL for a bad value, ENOSPC when all 64 semaphore slots are in use). </dd></dl>
 
 </div>
 </div>
@@ -321,12 +362,12 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>sem_unlink</b> (const 
 <p>This function decreases (locks) the semaphore pointed to by <code>sem</code>, but if the decrement cannot be immediately performed, it will block until the timeout specified by <code>__abstime</code> elapses.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">sem</td><td>A pointer to the semaphore to wait on. </td></tr>
-    <tr><td class="paramname">__abstime</td><td>A pointer to a <code>timespec</code> structure specifying the timeout. </td></tr>
+    <tr><td class="paramname">sem</td><td>A pointer to the semaphore to wait on. If the semaphore can't be locked and <code>__abstime</code> has already passed, it fails with ETIMEDOUT at once, without blocking (POSIX), so it can be used for polling.</td></tr>
+    <tr><td class="paramname">__abstime</td><td>A pointer to a <code>timespec</code> structure specifying the timeout, as an absolute CLOCK_REALTIME time (e.g. clock_gettime(CLOCK_REALTIME) + delta). </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on error or timeout. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on error or timeout (errno: ETIMEDOUT on timeout, EINVAL if tv_nsec is out of range). </dd></dl>
 
 </div>
 </div>
@@ -361,7 +402,7 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>sem_unlink</b> (const 
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 if the semaphore could not be locked immediately. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 if the semaphore could not be locked immediately (errno: EAGAIN). </dd></dl>
 
 </div>
 </div>

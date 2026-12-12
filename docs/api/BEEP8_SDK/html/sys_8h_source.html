@@ -116,30 +116,33 @@ $(function(){ initResizable(false); });
 <div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span> </div>
 <div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span><span class="keyword">extern</span> <span class="keywordtype">int</span> <a class="code hl_function" href="sys_8h.html#a9c8a1bfe0201955bc0c0eec12f096cea">b8SysSetupIrqWait</a>(u32 irq);</div>
 <div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span> </div>
-<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span><span class="keyword">extern</span> <span class="keywordtype">int</span> <a class="code hl_function" href="sys_8h.html#a022532279b71dff6ffd578fd76ae0602">b8SysIrqWait</a>(u32 irq);</div>
-<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span> </div>
-<div class="foldopen" id="foldopen00119" data-start="" data-end="">
-<div class="line"><a id="l00119" name="l00119"></a><span class="lineno"><a class="line" href="sys_8h.html#abf5dcc8cf896c579d7ef30575c03b025">  119</a></span><span class="preprocessor">#define B8_SYS_ASSERT(expr_, comment_) \</span></div>
-<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span><span class="preprocessor">    do { \</span></div>
-<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span><span class="preprocessor">        if (!(expr_)) { \</span></div>
-<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span><span class="preprocessor">          b8SysPuts( &quot;[B8_SYS_ASSERT]&quot; );\</span></div>
-<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span><span class="preprocessor">          b8SysPuts( comment_ );\</span></div>
-<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span><span class="preprocessor">          b8SysPutCR();\</span></div>
-<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span><span class="preprocessor">          asm(&quot;hlt&quot;);\</span></div>
-<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span><span class="preprocessor">        } \</span></div>
-<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span><span class="preprocessor">    } while(0)</span></div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span><span class="keyword">extern</span> <span class="keywordtype">int</span> <a class="code hl_function" href="sys_8h.html#a022532279b71dff6ffd578fd76ae0602">b8SysIrqWait</a>(u32 irq);</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span> </div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span><span class="keyword">extern</span> <span class="keywordtype">int</span> <a class="code hl_function" href="sys_8h.html#ab842c95fc79ca81c9afe0223832763ee">b8SysIrqClearAndWait</a>(u32 irq);</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span> </div>
+<div class="foldopen" id="foldopen00148" data-start="" data-end="">
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno"><a class="line" href="sys_8h.html#abf5dcc8cf896c579d7ef30575c03b025">  148</a></span><span class="preprocessor">#define B8_SYS_ASSERT(expr_, comment_) \</span></div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span><span class="preprocessor">    do { \</span></div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span><span class="preprocessor">        if (!(expr_)) { \</span></div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span><span class="preprocessor">          b8SysPuts( &quot;[B8_SYS_ASSERT]&quot; );\</span></div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span><span class="preprocessor">          b8SysPuts( comment_ );\</span></div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span><span class="preprocessor">          b8SysPutCR();\</span></div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span><span class="preprocessor">          asm(&quot;hlt&quot;);\</span></div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span><span class="preprocessor">        } \</span></div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span><span class="preprocessor">    } while(0)</span></div>
 </div>
-<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span> </div>
-<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span><span class="preprocessor">#ifdef  __cplusplus</span></div>
-<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>}</div>
-<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span><span class="preprocessor">#endif</span></div>
-<div class="ttc" id="asys_8h_html_a022532279b71dff6ffd578fd76ae0602"><div class="ttname"><a href="sys_8h.html#a022532279b71dff6ffd578fd76ae0602">b8SysIrqWait</a></div><div class="ttdeci">int b8SysIrqWait(u32 irq)</div><div class="ttdoc">Wait for an IRQ.</div><div class="ttdef"><b>Definition</b> sys.c:89</div></div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span> </div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span><span class="preprocessor">#ifdef  __cplusplus</span></div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>}</div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span><span class="preprocessor">#endif</span></div>
+<div class="ttc" id="asys_8h_html_a022532279b71dff6ffd578fd76ae0602"><div class="ttname"><a href="sys_8h.html#a022532279b71dff6ffd578fd76ae0602">b8SysIrqWait</a></div><div class="ttdeci">int b8SysIrqWait(u32 irq)</div><div class="ttdoc">Wait for an IRQ.</div><div class="ttdef"><b>Definition</b> sys.c:100</div></div>
 <div class="ttc" id="asys_8h_html_a2bcc34661badc738582e04015e74dada"><div class="ttname"><a href="sys_8h.html#a2bcc34661badc738582e04015e74dada">b8SysPutHex</a></div><div class="ttdeci">void b8SysPutHex(u32 data)</div><div class="ttdoc">Output a hexadecimal number.</div><div class="ttdef"><b>Definition</b> sys.c:31</div></div>
 <div class="ttc" id="asys_8h_html_a30a9bfdad345f370e6f86504e3260f15"><div class="ttname"><a href="sys_8h.html#a30a9bfdad345f370e6f86504e3260f15">b8SysGetCpuClock</a></div><div class="ttdeci">u32 b8SysGetCpuClock(void)</div><div class="ttdoc">Get the CPU clock speed.</div><div class="ttdef"><b>Definition</b> sys.c:62</div></div>
 <div class="ttc" id="asys_8h_html_a5895c9e5318a185513373001da752c93"><div class="ttname"><a href="sys_8h.html#a5895c9e5318a185513373001da752c93">b8SysReset</a></div><div class="ttdeci">void b8SysReset(void)</div><div class="ttdoc">Reset the system.</div><div class="ttdef"><b>Definition</b> sys.c:19</div></div>
 <div class="ttc" id="asys_8h_html_a60f402199eb0be1a10149166aaba298c"><div class="ttname"><a href="sys_8h.html#a60f402199eb0be1a10149166aaba298c">b8SysPutNum</a></div><div class="ttdeci">void b8SysPutNum(s32 data)</div><div class="ttdoc">Output a decimal number.</div><div class="ttdef"><b>Definition</b> sys.c:37</div></div>
 <div class="ttc" id="asys_8h_html_a7b1316f577177270c2e1c89204fe9798"><div class="ttname"><a href="sys_8h.html#a7b1316f577177270c2e1c89204fe9798">b8SysHalt</a></div><div class="ttdeci">void b8SysHalt(void)</div><div class="ttdoc">Halt the system.</div><div class="ttdef"><b>Definition</b> sys.c:7</div></div>
-<div class="ttc" id="asys_8h_html_a9c8a1bfe0201955bc0c0eec12f096cea"><div class="ttname"><a href="sys_8h.html#a9c8a1bfe0201955bc0c0eec12f096cea">b8SysSetupIrqWait</a></div><div class="ttdeci">int b8SysSetupIrqWait(u32 irq)</div><div class="ttdoc">Set up an IRQ wait handler.</div><div class="ttdef"><b>Definition</b> sys.c:99</div></div>
+<div class="ttc" id="asys_8h_html_a9c8a1bfe0201955bc0c0eec12f096cea"><div class="ttname"><a href="sys_8h.html#a9c8a1bfe0201955bc0c0eec12f096cea">b8SysSetupIrqWait</a></div><div class="ttdeci">int b8SysSetupIrqWait(u32 irq)</div><div class="ttdoc">Set up an IRQ wait handler.</div><div class="ttdef"><b>Definition</b> sys.c:127</div></div>
+<div class="ttc" id="asys_8h_html_ab842c95fc79ca81c9afe0223832763ee"><div class="ttname"><a href="sys_8h.html#ab842c95fc79ca81c9afe0223832763ee">b8SysIrqClearAndWait</a></div><div class="ttdeci">int b8SysIrqClearAndWait(u32 irq)</div><div class="ttdoc">Clear pending IRQ events and wait for the next occurrence.</div><div class="ttdef"><b>Definition</b> sys.c:111</div></div>
 <div class="ttc" id="asys_8h_html_ac3188cd3d23d76c48b3005d9f4ad81dc"><div class="ttname"><a href="sys_8h.html#ac3188cd3d23d76c48b3005d9f4ad81dc">b8SysPutCR</a></div><div class="ttdeci">void b8SysPutCR(void)</div><div class="ttdoc">Output a carriage return.</div><div class="ttdef"><b>Definition</b> sys.c:58</div></div>
 <div class="ttc" id="asys_8h_html_ad7483f23d6b4c6937b8a37b139069c58"><div class="ttname"><a href="sys_8h.html#ad7483f23d6b4c6937b8a37b139069c58">b8SysPuts</a></div><div class="ttdeci">void b8SysPuts(const char *str)</div><div class="ttdoc">Output a string.</div><div class="ttdef"><b>Definition</b> sys.c:23</div></div>
 </div><!-- fragment --></div><!-- contents -->

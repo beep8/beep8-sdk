@@ -1,7 +1,6 @@
 var searchData=
 [
-  ['no_5ferror_0',['NO_ERROR',['../pico8_8h.html#a1000af0e1cac801874976c14ea32118aa564a69387e001798cb88e2cff96fe8a9',1,'pico8']]],
-  ['nofill_1',['NoFill',['../array_8h.html#a18d6f8f7d38ce3f2529e7cd00a85c91ea0e5a754130b6b334d33b7cc6bb0f64b7',1,'ArrayOptions']]],
-  ['none_2',['None',['../struct_hif_point.html#a4891c3c66e9122e73494a940c7c0bd3daac6acf141a02715d43026e21fc2b0832',1,'HifPoint']]],
-  ['not_5fduring_5fdrawing_3',['NOT_DURING_DRAWING',['../pico8_8h.html#a1000af0e1cac801874976c14ea32118aa24694f484ff827a0dee1ac23b710693b',1,'pico8']]]
+  ['max_0',['MAX',['../nesctrl_8h.html#a15a0dab696bd041d08f465ab3c6e0358a26a4b44a837bf97b972628509912b4a5',1,'nesctrl.h']]],
+  ['metal_1',['METAL',['../tiles_8h.html#a54c02d122d5812e9d061dc0acdc6b382a20915141d7e2177e556464c24312f22d',1,'tiles']]],
+  ['mouse_2',['Mouse',['../struct_hif_point.html#a4891c3c66e9122e73494a940c7c0bd3daec567ad7b3ecaf5dca9c3f3891e65662',1,'HifPoint']]]
 ];

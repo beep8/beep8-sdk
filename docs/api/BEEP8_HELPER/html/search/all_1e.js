@@ -1,12 +1,7 @@
 var searchData=
 [
-  ['w_201_20u8_20h_201_20bool_20flip_5fx_20false_20bool_20flip_5fy_20false_20u8_20selpal_200_20tt_0',['Function: &lt;tt&gt;spr(int n, fx8 x = fx8(0), fx8 y = fx8(0), u8 w = 1, u8 h = 1, bool flip_x = false, bool flip_y = false, u8 selpal = 0)&lt;/tt&gt;',['../md_include_2_p_i_c_o8___a_p_i___b_e_e_p8.html#autotoc_md62',1,'']]],
-  ['watch_1',['WATCH',['../trace_8h.html#a742adba26c87ae50ef560f2ba4ebbc38',1,'trace.h']]],
-  ['white_2',['WHITE',['../pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1eadf3750bc6f0c666cf4be2673b9a11fb0',1,'pico8']]],
-  ['with_20beep_208_20color_20codes_3a_3',['Example usage with BEEP-8 Color codes:',['../pico8_8h.html#autotoc_md40',1,'']]],
-  ['with_20built_20in_20type_20int_4',['Basic Usage with Built-in Type (int)',['../array_8h.html#autotoc_md1',1,'']]],
-  ['with_20custom_20class_5',['Basic Usage with Custom Class',['../array_8h.html#autotoc_md2',1,'']]],
-  ['workdec_6',['WorkDec',['../struct_work_dec.html',1,'']]],
-  ['workenc_7',['WorkEnc',['../struct_work_enc.html',1,'']]],
-  ['wrap_5fat_8',['wrap_at',['../sublibc_8h.html#ab36892e61b00c052ba577bd42ffa06cf',1,'sublibc.h']]]
+  ['x_0',['x',['../structpico8_1_1_spr_cursor.html#a447711d48b80653e0eebe5cd2d04e751',1,'pico8::SprCursor::x'],['../structpico8_1_1_bg_cursor.html#a2fea889356489c2c7a6ed924d589f26e',1,'pico8::BgCursor::x'],['../structpico8_1_1_touch.html#a670f907b4028c64b35ba26b46d38ce67',1,'pico8::Touch::x']]],
+  ['xchgcursor_1',['XchgCursor',['../bgprint_8h.html#a2ea94c6df5b1232171d812fd14d345db',1,'bgprint']]],
+  ['xchgcursorarg_2',['XchgCursorArg',['../structbgprint_1_1_xchg_cursor_arg.html',1,'bgprint']]],
+  ['xorshift32_3',['Xorshift32',['../struct_xorshift32.html',1,'']]]
 ];

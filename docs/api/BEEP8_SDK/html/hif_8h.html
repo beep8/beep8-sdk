@@ -456,15 +456,7 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success; a negative error code on failure.</dd></dl>
-<dl class="retval"><dt>Return values</dt><dd>
-  <table class="retval">
-    <tr><td class="paramname">0</td><td>Success. </td></tr>
-    <tr><td class="paramname">-EINVAL</td><td>Invalid argument (e.g., <code>result</code> is NULL). </td></tr>
-    <tr><td class="paramname">Other</td><td>Error codes as returned by semaphore functions.</td></tr>
-  </table>
-  </dd>
-</dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on failure with errno set (EINVAL when <code>result</code> is NULL, otherwise whatever the semaphore functions set).</dd></dl>
 <dl class="section note"><dt>Note</dt><dd>The function is thread-safe and ensures that the events are copied atomically. </dd></dl>
 
 </div>
@@ -501,10 +493,10 @@ Functions</h2></td></tr>
 <div class="line">    <span class="keywordtype">int</span> y = status-&gt;<a class="code hl_variable" href="struct__b8_hif_mouse_status.html#a5156dd9b85000f9c1bfd79608f08e396">mouse_y</a>;</div>
 <div class="line">}</div>
 <div class="ttc" id="ahif_8h_html_aa0d26d127c6a2cbe29b04b570d8411da"><div class="ttname"><a href="#aa0d26d127c6a2cbe29b04b570d8411da">b8HifGetMouseStatus</a></div><div class="ttdeci">const b8HifMouseStatus * b8HifGetMouseStatus(void)</div><div class="ttdoc">Retrieve the current mouse or touch panel status.</div><div class="ttdef"><b>Definition</b> hif.c:164</div></div>
-<div class="ttc" id="astruct__b8_hif_mouse_status_html"><div class="ttname"><a href="struct__b8_hif_mouse_status.html">_b8HifMouseStatus</a></div><div class="ttdoc">Structure representing the current mouse or touch panel status.</div><div class="ttdef"><b>Definition</b> hif.h:193</div></div>
-<div class="ttc" id="astruct__b8_hif_mouse_status_html_a5156dd9b85000f9c1bfd79608f08e396"><div class="ttname"><a href="struct__b8_hif_mouse_status.html#a5156dd9b85000f9c1bfd79608f08e396">_b8HifMouseStatus::mouse_y</a></div><div class="ttdeci">s16 mouse_y</div><div class="ttdef"><b>Definition</b> hif.h:195</div></div>
-<div class="ttc" id="astruct__b8_hif_mouse_status_html_abea553b10fcdd9d287ad687216a3c489"><div class="ttname"><a href="struct__b8_hif_mouse_status.html#abea553b10fcdd9d287ad687216a3c489">_b8HifMouseStatus::mouse_x</a></div><div class="ttdeci">s16 mouse_x</div><div class="ttdef"><b>Definition</b> hif.h:194</div></div>
-<div class="ttc" id="astruct__b8_hif_mouse_status_html_acbdc8364d3346db06ed286fe04fbf784"><div class="ttname"><a href="struct__b8_hif_mouse_status.html#acbdc8364d3346db06ed286fe04fbf784">_b8HifMouseStatus::is_dragging</a></div><div class="ttdeci">u8 is_dragging</div><div class="ttdef"><b>Definition</b> hif.h:196</div></div>
+<div class="ttc" id="astruct__b8_hif_mouse_status_html"><div class="ttname"><a href="struct__b8_hif_mouse_status.html">_b8HifMouseStatus</a></div><div class="ttdoc">Structure representing the current mouse or touch panel status.</div><div class="ttdef"><b>Definition</b> hif.h:190</div></div>
+<div class="ttc" id="astruct__b8_hif_mouse_status_html_a5156dd9b85000f9c1bfd79608f08e396"><div class="ttname"><a href="struct__b8_hif_mouse_status.html#a5156dd9b85000f9c1bfd79608f08e396">_b8HifMouseStatus::mouse_y</a></div><div class="ttdeci">s16 mouse_y</div><div class="ttdef"><b>Definition</b> hif.h:192</div></div>
+<div class="ttc" id="astruct__b8_hif_mouse_status_html_abea553b10fcdd9d287ad687216a3c489"><div class="ttname"><a href="struct__b8_hif_mouse_status.html#abea553b10fcdd9d287ad687216a3c489">_b8HifMouseStatus::mouse_x</a></div><div class="ttdeci">s16 mouse_x</div><div class="ttdef"><b>Definition</b> hif.h:191</div></div>
+<div class="ttc" id="astruct__b8_hif_mouse_status_html_acbdc8364d3346db06ed286fe04fbf784"><div class="ttname"><a href="struct__b8_hif_mouse_status.html#acbdc8364d3346db06ed286fe04fbf784">_b8HifMouseStatus::is_dragging</a></div><div class="ttdeci">u8 is_dragging</div><div class="ttdef"><b>Definition</b> hif.h:193</div></div>
 </div><!-- fragment --><dl class="section note"><dt>Note</dt><dd><ul>
 <li>The returned pointer points to an internal structure; do not modify its contents.</li>
 <li>The function provides real-time information and is updated dynamically based on input events.</li>

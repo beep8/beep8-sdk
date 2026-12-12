@@ -91,33 +91,95 @@ $(function(){ initResizable(false); });
   <div class="headertitle"><div class="title">apu.h</div></div>
 </div><!--header-->
 <div class="contents">
-<div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">// ppu / Audio Processing Unit</span></div>
-<div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="preprocessor">#pragma once</span></div>
-<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="preprocessor">#include &lt;b8/type.h&gt;</span></div>
-<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span> </div>
-<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#define B8_APU_ADDR    (0xffff9000)</span></div>
-<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#define B8_APU_EXEC    _B8_REG(B8_APU_ADDR + 0x00)</span></div>
-<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span> </div>
-<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#define B8_APU_CMD_NOP         (0x00)</span></div>
-<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="preprocessor">#define B8_APU_CMD_HALT        (0xff)</span></div>
-<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="preprocessor">#define B8_APU_CMD_ATTACK      (0x01)</span></div>
-<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="preprocessor">#define B8_APU_CMD_ATTACKTIME  (0x02)</span></div>
-<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="preprocessor">#define B8_APU_CMD_ATTACKAMP   (0x03)</span></div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="preprocessor">#define B8_APU_CMD_DECAYTIME   (0x04)</span></div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="preprocessor">#define B8_APU_CMD_SUSTAINTIME (0x05)</span></div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="preprocessor">#define B8_APU_CMD_SUSTAINAMP  (0x06)</span></div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="preprocessor">#define B8_APU_CMD_RELEASETIME (0x07)</span></div>
-<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="preprocessor">#define B8_APU_CMD_SETFREQ     (0x10)</span></div>
-<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="preprocessor">#define B8_APU_CMD_SETWAVTYPE  (0x11)</span></div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="preprocessor">#define B8_APU_CMD_TRACKVOL    (0x13)</span></div>
-<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span> </div>
-<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span><span class="preprocessor">#define B8_APU_WAVE_SIN      (0)</span></div>
-<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="preprocessor">#define B8_APU_WAVE_SQUARE   (1)</span></div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="preprocessor">#define B8_APU_WAVE_TRIANGLE (2)</span></div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="preprocessor">#define B8_APU_WAVE_SAWTOOTH (3)</span></div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="preprocessor">#define B8_APU_WAVE_NOISE    (7)</span></div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span> </div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="preprocessor">#define B8_APU_EXEC_START  (0x1)</span></div>
+<a href="apu_8h.html">Go to the documentation of this file.</a><div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span> </div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="preprocessor">#pragma once</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="preprocessor">#include &lt;b8/type.h&gt;</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="preprocessor">#include &lt;<a class="code" href="register_8h.html">b8/register.h</a>&gt;</span></div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span> </div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="preprocessor">#ifdef  __cplusplus</span></div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="keyword">extern</span>  <span class="stringliteral">&quot;C&quot;</span> {</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="preprocessor">#endif</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span> </div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="comment">/* ============================================================================</span></div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment"> * Hardware constants</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment"> * ========================================================================== */</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno"><a class="line" href="apu_8h.html#ac0c70d143e7e8fe644e8fd1e154bf2cb">   43</a></span><span class="preprocessor">#define B8_APU_ADDR              (0xffff9000)  </span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno"><a class="line" href="apu_8h.html#a9bc6e39cae78cab3c23c6fe7a5f6f4ad">   45</a></span><span class="preprocessor">#define B8_APU_NUM_WSG_CH        (8)     </span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno"><a class="line" href="apu_8h.html#ab2cb6dfa5d4012815aa1292a48035546">   46</a></span><span class="preprocessor">#define B8_APU_NUM_NOISE_CH      (2)     </span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno"><a class="line" href="apu_8h.html#a7456257354f35599033b1c90b58957ec">   47</a></span><span class="preprocessor">#define B8_APU_NUM_WAVTYP        (16)    </span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno"><a class="line" href="apu_8h.html#a32b0323b3fc4d306149805a284fb92ed">   48</a></span><span class="preprocessor">#define B8_APU_SAMPLES_PER_WAV   (32)    </span></div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno"><a class="line" href="apu_8h.html#a3aa58f35acb522be6d3d2a751ba63acd">   49</a></span><span class="preprocessor">#define B8_APU_WAV_SAMPLE_MAX    (15)    </span></div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno"><a class="line" href="apu_8h.html#a4831963f0ced5f6c318e378e7c692656">   51</a></span><span class="preprocessor">#define B8_APU_OUT_FREQ          (24000) </span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno"><a class="line" href="apu_8h.html#a26fdda3b0a00f1d127ec7856d8e1342e">   52</a></span><span class="preprocessor">#define B8_APU_PHASE_BITS        (21)    </span></div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno"><a class="line" href="apu_8h.html#a39b658998cd86e76997a17bfb5a78fb0">   54</a></span><span class="preprocessor">#define B8_APU_CHVOL_MAX         (4095)  </span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno"><a class="line" href="apu_8h.html#a403f405565722210c4e7520f23eead23">   55</a></span><span class="preprocessor">#define B8_APU_REVDELAY_MAX      (4095)  </span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno"><a class="line" href="apu_8h.html#a9c3301b44f13ac0c241cbbc75da400c4">   56</a></span><span class="preprocessor">#define B8_APU_REVGAIN_MAX       (255)   </span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno"><a class="line" href="apu_8h.html#a5c0e389410dee09ca930a5b8857effba">   57</a></span><span class="preprocessor">#define B8_APU_NCHVOLDIV_MUTE    (16)    </span></div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span><span class="comment">/* ============================================================================</span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span><span class="comment"> * Register map</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span><span class="comment"> * ========================================================================== */</span></div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno"><a class="line" href="apu_8h.html#aaeb4e22f48a8ceadc23009e2c3bce477">   63</a></span><span class="preprocessor">#define B8_APU_INTCTRL    _B8_REG( B8_APU_ADDR + 0x00 )</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno"><a class="line" href="apu_8h.html#a389c345115ad28124e65289243c90556">   66</a></span><span class="preprocessor">#define B8_APU_WAVDATADDR _B8_REG( B8_APU_ADDR + 0x04 )</span></div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno"><a class="line" href="apu_8h.html#a0fd8ef4936aaf0072a66c0f49db20808">   68</a></span><span class="preprocessor">#define B8_APU_REVDELAY   _B8_REG( B8_APU_ADDR + 0x08 )</span></div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno"><a class="line" href="apu_8h.html#a3fbb7cc27a034806a5951318ba4aa922">   70</a></span><span class="preprocessor">#define B8_APU_REVGAIN    _B8_REG( B8_APU_ADDR + 0x0c )</span></div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno"><a class="line" href="apu_8h.html#af69494e8d532a75028eb7e48955a9dfa">   72</a></span><span class="preprocessor">#define B8_APU_MAXCH      _B8_REG( B8_APU_ADDR + 0x10 )</span></div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span> </div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno"><a class="line" href="apu_8h.html#aa24475065c287eb4187562f6e6831d76">   75</a></span><span class="preprocessor">#define B8_APU_CHVOL(n)   _B8_REG( B8_APU_ADDR + 0x20  + (n)*32 + 0 )</span></div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno"><a class="line" href="apu_8h.html#a17a20384f798509859995d4a8636b789">   77</a></span><span class="preprocessor">#define B8_APU_WAVTYP(n)  _B8_REG( B8_APU_ADDR + 0x20  + (n)*32 + 4 )</span></div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno"><a class="line" href="apu_8h.html#a637230106ff39300de5e9839566bafba">   79</a></span><span class="preprocessor">#define B8_APU_FREQ(n)    _B8_REG( B8_APU_ADDR + 0x20  + (n)*32 + 8 )</span></div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span> </div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno"><a class="line" href="apu_8h.html#adfddfc721929e5c8e774200aa1184b3a">   83</a></span><span class="preprocessor">#define B8_APU_NCHVOLDIV(n) _B8_REG( B8_APU_ADDR + 0x200 + (n)*32 + 0 )</span></div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno"><a class="line" href="apu_8h.html#a8bb09d4eff89eda9bcf22e3d5067cc6d">   85</a></span><span class="preprocessor">#define B8_APU_NFREQ(n)     _B8_REG( B8_APU_ADDR + 0x200 + (n)*32 + 8 )</span></div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span> </div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span><span class="comment">/* ============================================================================</span></div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span><span class="comment"> * Note numbering (for b8ApuGetNoteFreq)</span></div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span><span class="comment"> * ========================================================================== */</span></div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno"><a class="line" href="apu_8h.html#a2877617a8ee023442d65c7c8d3ef8d79">   91</a></span><span class="preprocessor">#define B8_APU_KEY_A0   (0)</span></div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno"><a class="line" href="apu_8h.html#acef9c237f7c2057ad1086a0669972895">   93</a></span><span class="preprocessor">#define B8_APU_KEY_A4   (48)</span></div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span> </div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span><span class="comment">/* ============================================================================</span></div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span><span class="comment"> * Low-level driver API</span></div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span><span class="comment"> * ========================================================================== */</span></div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span> </div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="apu_8h.html#a1a62ec06d3955cb3c4e67a5e30f537c6">b8ApuReset</a>(<span class="keywordtype">void</span>);</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span> </div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span><span class="keyword">extern</span> <span class="keyword">const</span> u8 <a class="code hl_variable" href="apu_8h.html#a6c88bb1f7c8ec756173cfa52fcd1a706">b8ApuDefaultWavtable</a>[ <a class="code hl_define" href="apu_8h.html#a7456257354f35599033b1c90b58957ec">B8_APU_NUM_WAVTYP</a> ][ <a class="code hl_define" href="apu_8h.html#a32b0323b3fc4d306149805a284fb92ed">B8_APU_SAMPLES_PER_WAV</a> ];</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span> </div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="apu_8h.html#a923f7365dace86448485f964a33def69">b8ApuSetWavtable</a>(<span class="keyword">const</span> u8 *wavtable);</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span> </div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="apu_8h.html#aaeb67357b049b130e6fb97b57a53c020">b8ApuSetReverb</a>(u32 delay, u32 gain);</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span> </div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="apu_8h.html#a5322b5ad2c8ed22e768f86e7fd2e69cb">b8ApuPlayTone</a>(u32 ch, u32 wavtyp, u32 vol, u32 freq);</div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span> </div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="apu_8h.html#a4b171f0b2423872dab821a796c54d747">b8ApuStopTone</a>(u32 ch);</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span> </div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="apu_8h.html#af0366e3b768e0fd729296d6606269184">b8ApuPlayNoise</a>(u32 ch, u32 voldiv, u32 freq);</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span> </div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span><span class="keyword">extern</span> <span class="keywordtype">void</span> <a class="code hl_function" href="apu_8h.html#ad1558c89827bebce6104aad05bf3a775">b8ApuStopNoise</a>(u32 ch);</div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span> </div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span><span class="keyword">extern</span> u32 <a class="code hl_function" href="apu_8h.html#a4317022cc563d151809cc554ce118ad8">b8ApuHzToFreq</a>(u32 hz);</div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span> </div>
+<div class="line"><a id="l00182" name="l00182"></a><span class="lineno">  182</span><span class="keyword">extern</span> u32 <a class="code hl_function" href="apu_8h.html#a188ff55c0643764367c67c97dc2e3bef">b8ApuGetNoteFreq</a>(s16 keynum);</div>
+<div class="line"><a id="l00183" name="l00183"></a><span class="lineno">  183</span> </div>
+<div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span><span class="keyword">extern</span> <span class="keywordtype">int</span> <a class="code hl_function" href="apu_8h.html#af23cd41fc71377294e5341e9f66d96ee">b8ApuSyncWait</a>(<span class="keywordtype">void</span>);</div>
+<div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span> </div>
+<div class="line"><a id="l00192" name="l00192"></a><span class="lineno">  192</span><span class="preprocessor">#ifdef  __cplusplus</span></div>
+<div class="line"><a id="l00193" name="l00193"></a><span class="lineno">  193</span>}</div>
+<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span><span class="preprocessor">#endif</span></div>
+<div class="ttc" id="aapu_8h_html_a188ff55c0643764367c67c97dc2e3bef"><div class="ttname"><a href="apu_8h.html#a188ff55c0643764367c67c97dc2e3bef">b8ApuGetNoteFreq</a></div><div class="ttdeci">u32 b8ApuGetNoteFreq(s16 keynum)</div><div class="ttdoc">Convert a musical key number to a FREQ phase increment.</div><div class="ttdef"><b>Definition</b> apu.c:81</div></div>
+<div class="ttc" id="aapu_8h_html_a1a62ec06d3955cb3c4e67a5e30f537c6"><div class="ttname"><a href="apu_8h.html#a1a62ec06d3955cb3c4e67a5e30f537c6">b8ApuReset</a></div><div class="ttdeci">void b8ApuReset(void)</div><div class="ttdoc">Reset the APU to a known, silent state.</div><div class="ttdef"><b>Definition</b> apu.c:33</div></div>
+<div class="ttc" id="aapu_8h_html_a32b0323b3fc4d306149805a284fb92ed"><div class="ttname"><a href="apu_8h.html#a32b0323b3fc4d306149805a284fb92ed">B8_APU_SAMPLES_PER_WAV</a></div><div class="ttdeci">#define B8_APU_SAMPLES_PER_WAV</div><div class="ttdef"><b>Definition</b> apu.h:48</div></div>
+<div class="ttc" id="aapu_8h_html_a4317022cc563d151809cc554ce118ad8"><div class="ttname"><a href="apu_8h.html#a4317022cc563d151809cc554ce118ad8">b8ApuHzToFreq</a></div><div class="ttdeci">u32 b8ApuHzToFreq(u32 hz)</div><div class="ttdoc">Convert a frequency in Hz to a FREQ phase increment.</div><div class="ttdef"><b>Definition</b> apu.c:75</div></div>
+<div class="ttc" id="aapu_8h_html_a4b171f0b2423872dab821a796c54d747"><div class="ttname"><a href="apu_8h.html#a4b171f0b2423872dab821a796c54d747">b8ApuStopTone</a></div><div class="ttdeci">void b8ApuStopTone(u32 ch)</div><div class="ttdoc">Silence a WSG channel (sets its volume to 0).</div><div class="ttdef"><b>Definition</b> apu.c:59</div></div>
+<div class="ttc" id="aapu_8h_html_a5322b5ad2c8ed22e768f86e7fd2e69cb"><div class="ttname"><a href="apu_8h.html#a5322b5ad2c8ed22e768f86e7fd2e69cb">b8ApuPlayTone</a></div><div class="ttdeci">void b8ApuPlayTone(u32 ch, u32 wavtyp, u32 vol, u32 freq)</div><div class="ttdoc">Start (or update) a tone on a WSG channel.</div><div class="ttdef"><b>Definition</b> apu.c:52</div></div>
+<div class="ttc" id="aapu_8h_html_a6c88bb1f7c8ec756173cfa52fcd1a706"><div class="ttname"><a href="apu_8h.html#a6c88bb1f7c8ec756173cfa52fcd1a706">b8ApuDefaultWavtable</a></div><div class="ttdeci">const u8 b8ApuDefaultWavtable[B8_APU_NUM_WAVTYP][B8_APU_SAMPLES_PER_WAV]</div><div class="ttdoc">The waveform table b8ApuReset loads.</div><div class="ttdef"><b>Definition</b> apu.c:13</div></div>
+<div class="ttc" id="aapu_8h_html_a7456257354f35599033b1c90b58957ec"><div class="ttname"><a href="apu_8h.html#a7456257354f35599033b1c90b58957ec">B8_APU_NUM_WAVTYP</a></div><div class="ttdeci">#define B8_APU_NUM_WAVTYP</div><div class="ttdef"><b>Definition</b> apu.h:47</div></div>
+<div class="ttc" id="aapu_8h_html_a923f7365dace86448485f964a33def69"><div class="ttname"><a href="apu_8h.html#a923f7365dace86448485f964a33def69">b8ApuSetWavtable</a></div><div class="ttdeci">void b8ApuSetWavtable(const u8 *wavtable)</div><div class="ttdoc">Load a waveform table into the APU.</div><div class="ttdef"><b>Definition</b> apu.c:24</div></div>
+<div class="ttc" id="aapu_8h_html_aaeb67357b049b130e6fb97b57a53c020"><div class="ttname"><a href="apu_8h.html#aaeb67357b049b130e6fb97b57a53c020">b8ApuSetReverb</a></div><div class="ttdeci">void b8ApuSetReverb(u32 delay, u32 gain)</div><div class="ttdoc">Configure the global reverb.</div><div class="ttdef"><b>Definition</b> apu.c:28</div></div>
+<div class="ttc" id="aapu_8h_html_ad1558c89827bebce6104aad05bf3a775"><div class="ttname"><a href="apu_8h.html#ad1558c89827bebce6104aad05bf3a775">b8ApuStopNoise</a></div><div class="ttdeci">void b8ApuStopNoise(u32 ch)</div><div class="ttdoc">Silence a noise channel.</div><div class="ttdef"><b>Definition</b> apu.c:70</div></div>
+<div class="ttc" id="aapu_8h_html_af0366e3b768e0fd729296d6606269184"><div class="ttname"><a href="apu_8h.html#af0366e3b768e0fd729296d6606269184">b8ApuPlayNoise</a></div><div class="ttdeci">void b8ApuPlayNoise(u32 ch, u32 voldiv, u32 freq)</div><div class="ttdoc">Start (or update) a noise channel.</div><div class="ttdef"><b>Definition</b> apu.c:64</div></div>
+<div class="ttc" id="aapu_8h_html_af23cd41fc71377294e5341e9f66d96ee"><div class="ttname"><a href="apu_8h.html#af23cd41fc71377294e5341e9f66d96ee">b8ApuSyncWait</a></div><div class="ttdeci">int b8ApuSyncWait(void)</div><div class="ttdoc">Block until the next APU sync interrupt (B8_IRQ_APUS).</div><div class="ttdef"><b>Definition</b> apu.c:104</div></div>
+<div class="ttc" id="aregister_8h_html"><div class="ttname"><a href="register_8h.html">register.h</a></div><div class="ttdoc">Peripheral register map definitions for the BEEP-8 system.</div></div>
 </div><!-- fragment --></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>

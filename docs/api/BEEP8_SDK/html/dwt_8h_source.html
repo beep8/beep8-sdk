@@ -97,7 +97,10 @@ $(function(){ initResizable(false); });
 <div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span> </div>
 <div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="preprocessor">#define B8_DWT_ADDR     (0xffff1000)</span></div>
 <div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="preprocessor">#define B8_DWT_CTRL     _B8_REG(B8_DWT_ADDR + 0x00)</span></div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="preprocessor">#define B8_DWT_CYCCNT   _B8_REG(B8_DWT_ADDR + 0x04)</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment">// Free-running 32-bit CPU cycle counter: zeroed once at boot, then only read.</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="comment">// b8os builds CLOCK_MONOTONIC from it (wrap-aware deltas), so apps may take</span></div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="comment">// (u32)(B8_DWT_CYCCNT - start) deltas but must never write it.</span></div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="preprocessor">#define B8_DWT_CYCCNT   _B8_REG(B8_DWT_ADDR + 0x04)</span></div>
 </div><!-- fragment --></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>

@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['watch_0',['WATCH',['../trace_8h.html#a742adba26c87ae50ef560f2ba4ebbc38',1,'trace.h']]]
+  ['trace_0',['TRACE',['../trace_8h.html#a494d31903e7b0333dfa03b0778679113',1,'trace.h']]]
 ];
