@@ -111,6 +111,15 @@ sem_t g_lock;
 volatile int g_bgm_vol_pct = 100;
 volatile int g_sfx_vol_pct = 100;
 
+// Echo, as the APU takes it: delay in output samples, feedback 0..255. Kept
+// here so that sndEcho() before the first sound needs no APU -- ensure_init()
+// applies whatever is current, the defaults if the game never asked.
+const int ECHO_HZ      = 24000;   // APU output rate (APU_OUT_FREQ in Apu.js)
+const int ECHO_MS_MAX  = 170;     // 170 ms = 4080 samples <= B8_APU_REVDELAY_MAX
+const int ECHO_PCT_MAX = 90;      // at 100% the feedback would never decay
+int g_echo_delay = SND_ECHO_DEFAULT_MS  * ECHO_HZ / 1000;
+int g_echo_gain  = SND_ECHO_DEFAULT_PCT * B8_APU_REVGAIN_MAX / 100;
+
 // Likewise readable unlocked, for sndBgmIsPlaying().
 volatile bool g_bgm_on = false;
 
@@ -233,6 +242,7 @@ void ensure_init(){
 
   b8ApuReset();        // enables B8_IRQ_APUS (and B8_APU_INTCTRL) as a side effect
   B8_APU_INTCTRL = 0;  // ... which tick_thread turns back on once it is waiting
+  b8ApuSetReverb( (u32)g_echo_delay, (u32)g_echo_gain );   // the reset left it dry
 
   // Take the waveform table over from the ROM copy b8ApuReset() just installed,
   // so that a slot can be redefined later without resetting the chip.
@@ -1263,6 +1273,19 @@ void sndResetWaves(){
 
 void sndBgmVolume( int pct ){ g_bgm_vol_pct = clampi( pct, 0, 100 ); }
 void sndSfxVolume( int pct ){ g_sfx_vol_pct = clampi( pct, 0, 100 ); }
+
+void sndEcho( int ms, int pct ){
+  // A delay of 0 is not "no delay" on the chip -- the tap then reads the slot
+  // about to be overwritten, a full buffer (4096 samples) back -- so off is
+  // always spelt as zero feedback.
+  if( ms <= 0 || pct <= 0 ){
+    g_echo_gain = 0;
+  } else {
+    g_echo_delay = clampi( ms, 1, ECHO_MS_MAX ) * ECHO_HZ / 1000;
+    g_echo_gain  = clampi( pct, 0, ECHO_PCT_MAX ) * B8_APU_REVGAIN_MAX / 100;
+  }
+  if( g_inited ) b8ApuSetReverb( (u32)g_echo_delay, (u32)g_echo_gain );
+}
 
 void sndStopAll(){
   if( !g_inited ) return;
