@@ -168,13 +168,14 @@ constexpr auto clamp_to_edge(const T& c, std::size_t i) -> const typename T::val
  *       this function will result in a build error due to the use of the `% N` operation.
  *       Always ensure that the array is non-empty before calling this function.
  *
- * @example
+ * @code
  * // Example 1: Using a predefined fixed-size array (two-line usage)
  * static const int numbers[] = {1, 2, 3, 4};
  * int selected = random_at(numbers);
  *
  * // Example 2: One-liner usage with a temporary array
  * int selected = random_at((int[]){10, 20, 30, 40});
+ * @endcode
  */
 template <typename T, std::size_t N>
 constexpr const T& random_at(const T (&array)[N]) {
@@ -197,7 +198,7 @@ constexpr const T& random_at(const T (&array)[N]) {
  * @note This function relies on an external random number generator `genrand_int32()`
  *       that generates a random 32-bit integer in the range [0, 0xffffffff].
  *
- * @example
+ * @code
  * // Example 1: Using a std::vector
  * std::vector<int> numbers = {1, 2, 3, 4};
  * int selected = random_at(numbers);
@@ -205,6 +206,7 @@ constexpr const T& random_at(const T (&array)[N]) {
  * // Example 2: Using a std::string
  * std::string text = "hello";
  * char selected_char = random_at(text);
+ * @endcode
  */
 template <typename T>
 constexpr const typename T::value_type& random_at(const T& container, const typename T::value_type& default_value = typename T::value_type{}) {
