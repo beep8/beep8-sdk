@@ -470,11 +470,14 @@ Functions</h2></td></tr>
 <tr class="memdesc:a788b31e8c23a00df6c31f837073cf83f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocates and initializes a no-operation (NOP) command in the PPU command buffer with a specified Z-order, adding it to the back of the order table.  <br /></td></tr>
 <tr class="separator:a788b31e8c23a00df6c31f837073cf83f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ae9b89f78fbf9c7c03e61fd953ad19764" id="r_ae9b89f78fbf9c7c03e61fd953ad19764"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a5c0da678c2ad9ad0e0a84030e63f3811">b8PpuFlush</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae9b89f78fbf9c7c03e61fd953ad19764">b8PpuFlushAlloc</a> (<a class="el" href="#a0a915c90bf7abb35535cc1e11252e9c6">b8PpuCmd</a> *cmd_)</td></tr>
-<tr class="memdesc:ae9b89f78fbf9c7c03e61fd953ad19764"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocates and initializes a flush command in the PPU command buffer.  <br /></td></tr>
+<tr class="memdesc:ae9b89f78fbf9c7c03e61fd953ad19764"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocate and initialize a flush command in the PPU command buffer.  <br /></td></tr>
 <tr class="separator:ae9b89f78fbf9c7c03e61fd953ad19764"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a3a41cf9c378ab084ae216bb45c2e6ced" id="r_a3a41cf9c378ab084ae216bb45c2e6ced"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a5c0da678c2ad9ad0e0a84030e63f3811">b8PpuFlush</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3a41cf9c378ab084ae216bb45c2e6ced">b8PpuFlushAllocZ</a> (<a class="el" href="#a0a915c90bf7abb35535cc1e11252e9c6">b8PpuCmd</a> *cmd_, u32 otz_)</td></tr>
-<tr class="memdesc:a3a41cf9c378ab084ae216bb45c2e6ced"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocates and initializes a flush command in the PPU command buffer with a specified Z-order.  <br /></td></tr>
+<tr class="memdesc:a3a41cf9c378ab084ae216bb45c2e6ced"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocate and initialize a flush command in the PPU command buffer with Z-order.  <br /></td></tr>
 <tr class="separator:a3a41cf9c378ab084ae216bb45c2e6ced"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a7de856e6f7820a27d1b59d01207a815b" id="r_a7de856e6f7820a27d1b59d01207a815b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a5c0da678c2ad9ad0e0a84030e63f3811">b8PpuFlush</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7de856e6f7820a27d1b59d01207a815b">b8PpuFlushAllocZPB</a> (<a class="el" href="#a0a915c90bf7abb35535cc1e11252e9c6">b8PpuCmd</a> *cmd_, u32 otz_)</td></tr>
+<tr class="memdesc:a7de856e6f7820a27d1b59d01207a815b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocate and initialize a flush command in the PPU command buffer with Z-order and back-of-OT insertion.  <br /></td></tr>
+<tr class="separator:a7de856e6f7820a27d1b59d01207a815b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a43a643f5c5e44fcb1eb815b702af1231" id="r_a43a643f5c5e44fcb1eb815b702af1231"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#adf35c6a835f9e50a4f68653f87763ea2">b8PpuHalt</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a43a643f5c5e44fcb1eb815b702af1231">b8PpuHaltAlloc</a> (<a class="el" href="#a0a915c90bf7abb35535cc1e11252e9c6">b8PpuCmd</a> *cmd_)</td></tr>
 <tr class="memdesc:a43a643f5c5e44fcb1eb815b702af1231"><td class="mdescLeft">&#160;</td><td class="mdescRight">Allocates and initializes a halt command in the PPU command buffer.  <br /></td></tr>
 <tr class="separator:a43a643f5c5e44fcb1eb815b702af1231"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -1228,16 +1231,15 @@ Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Allocates and initializes a flush command in the PPU command buffer. </p>
-<p>This function allocates memory for a <code>b8PpuFlush</code> structure within the PPU command buffer. The flush command forces the PPU to commit any cached changes to VRAM or palette to the actual hardware memory.</p>
-<p><b>Note:</b> Frequent use of this API can impact performance due to the overhead of flushing. It is recommended to limit flush operations by optimizing command ordering and only using the flush command when necessary.</p>
+<p>Allocate and initialize a flush command in the PPU command buffer. </p>
+<p>This function allocates space for a |b8PpuFlush| structure within the provided PPU command buffer, sets its command code to <code>B8_PPU_CMD_FLUSH</code>, and initializes both the palette and image flush flags to 0.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">cmd_</td><td>Pointer to the <code>b8PpuCmd</code> structure representing the PPU command buffer. </td></tr>
+    <tr><td class="paramname">cmd_</td><td>Pointer to the PPU command buffer structure. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Pointer to the newly allocated <code>b8PpuFlush</code> structure. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Pointer to the newly allocated |b8PpuFlush| command. </dd></dl>
 
 </div>
 </div>
@@ -1268,17 +1270,56 @@ Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Allocates and initializes a flush command in the PPU command buffer with a specified Z-order. </p>
-<p>This function allocates memory for a <code>b8PpuFlush</code> structure within the PPU command buffer and sets the Z-order for rendering. The flush command forces the PPU to commit any cached changes to VRAM or palette to the actual hardware memory.</p>
-<p><b>Note:</b> Frequent use of this API can impact performance due to the overhead of flushing. It is recommended to minimize flush operations and set Z-order carefully to optimize rendering and cache efficiency.</p>
+<p>Allocate and initialize a flush command in the PPU command buffer with Z-order. </p>
+<p>This function behaves like |b8PpuFlushAlloc| but also inserts the flush command into the Ordering Table (OT) at the front (highest priority) for the specified Z-layer.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">cmd_</td><td>Pointer to the <code>b8PpuCmd</code> structure representing the PPU command buffer. </td></tr>
-    <tr><td class="paramname">otz_</td><td>Z-order value for the flush operation, determining its rendering order. </td></tr>
+    <tr><td class="paramname">cmd_</td><td>Pointer to the PPU command buffer structure. </td></tr>
+    <tr><td class="paramname">otz_</td><td>Z-layer index at which to insert the flush command. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>Pointer to the newly allocated <code>b8PpuFlush</code> structure. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>Pointer to the newly allocated |b8PpuFlush| command. </dd></dl>
+
+</div>
+</div>
+<a id="a7de856e6f7820a27d1b59d01207a815b" name="a7de856e6f7820a27d1b59d01207a815b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7de856e6f7820a27d1b59d01207a815b">&#9670;&#160;</a></span>b8PpuFlushAllocZPB()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#a5c0da678c2ad9ad0e0a84030e63f3811">b8PpuFlush</a> * b8PpuFlushAllocZPB </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#a0a915c90bf7abb35535cc1e11252e9c6">b8PpuCmd</a> *</td>          <td class="paramname"><span class="paramname"><em>cmd_</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">u32</td>          <td class="paramname"><span class="paramname"><em>otz_</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Allocate and initialize a flush command in the PPU command buffer with Z-order and back-of-OT insertion. </p>
+<p>This function behaves like |b8PpuFlushAlloc| but also appends the flush command to the back (lowest priority) of the Ordering Table (OT) for the specified Z-layer.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">cmd_</td><td>Pointer to the PPU command buffer structure. </td></tr>
+    <tr><td class="paramname">otz_</td><td>Z-layer index at which to append the flush command. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Pointer to the newly allocated |b8PpuFlush| command. </dd></dl>
 
 </div>
 </div>
@@ -2707,7 +2748,8 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Waits for the next V-blank interval. </p>
-<p>This function blocks the current thread until the next vertical blanking interval occurs, ensuring synchronization with the display refresh rate. </p>
+<p>This function blocks the current thread until the next vertical blanking interval occurs, ensuring synchronization with the display refresh rate.</p>
+<dl class="section note"><dt>Note</dt><dd>A frame is 66,667 CPU cycles at 4 MHz, i.e. 59.9997 Hz &ndash; not exactly 60 Hz. Counting frames as 1/60 s drifts about 5 us per second against CLOCK_MONOTONIC; derive wall-clock time from clock_gettime() instead. </dd></dl>
 
 </div>
 </div>

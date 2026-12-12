@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['nesctrl_2eh_0',['nesctrl.h',['../nesctrl_8h.html',1,'']]]
+  ['leaderboard_2eh_0',['leaderboard.h',['../leaderboard_8h.html',1,'']]]
 ];

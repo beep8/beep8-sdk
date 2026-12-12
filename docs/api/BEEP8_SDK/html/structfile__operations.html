@@ -98,13 +98,9 @@ $(function(){ initResizable(false); });
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:aae3027ec3b61f4d7565b89fc56d70de8" id="r_aae3027ec3b61f4d7565b89fc56d70de8"><td class="memItemLeft" align="right" valign="top"><a id="aae3027ec3b61f4d7565b89fc56d70de8" name="aae3027ec3b61f4d7565b89fc56d70de8"></a>
-int(*&#160;</td><td class="memItemRight" valign="bottom"><b>open</b> )(<a class="el" href="struct_file.html">File</a> *filep)</td></tr>
-<tr class="memdesc:aae3027ec3b61f4d7565b89fc56d70de8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Function pointer to open a file. <br /></td></tr>
+<tr class="memitem:aae3027ec3b61f4d7565b89fc56d70de8" id="r_aae3027ec3b61f4d7565b89fc56d70de8"><td class="memItemLeft" align="right" valign="top">int(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aae3027ec3b61f4d7565b89fc56d70de8">open</a> )(<a class="el" href="struct_file.html">File</a> *filep)</td></tr>
 <tr class="separator:aae3027ec3b61f4d7565b89fc56d70de8"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:ac420eab422bd0afff039f4d78f597ca3" id="r_ac420eab422bd0afff039f4d78f597ca3"><td class="memItemLeft" align="right" valign="top"><a id="ac420eab422bd0afff039f4d78f597ca3" name="ac420eab422bd0afff039f4d78f597ca3"></a>
-int(*&#160;</td><td class="memItemRight" valign="bottom"><b>close</b> )(<a class="el" href="struct_file.html">File</a> *filep)</td></tr>
-<tr class="memdesc:ac420eab422bd0afff039f4d78f597ca3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Function pointer to close a file. <br /></td></tr>
+<tr class="memitem:ac420eab422bd0afff039f4d78f597ca3" id="r_ac420eab422bd0afff039f4d78f597ca3"><td class="memItemLeft" align="right" valign="top">int(*&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac420eab422bd0afff039f4d78f597ca3">close</a> )(<a class="el" href="struct_file.html">File</a> *filep)</td></tr>
 <tr class="separator:ac420eab422bd0afff039f4d78f597ca3"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:af8fea0cc1948595a80b97091178b3a98" id="r_af8fea0cc1948595a80b97091178b3a98"><td class="memItemLeft" align="right" valign="top"><a id="af8fea0cc1948595a80b97091178b3a98" name="af8fea0cc1948595a80b97091178b3a98"></a>
 ssize_t(*&#160;</td><td class="memItemRight" valign="bottom"><b>read</b> )(<a class="el" href="struct_file.html">File</a> *filep, char *buffer, size_t buflen)</td></tr>
@@ -126,7 +122,38 @@ int(*&#160;</td><td class="memItemRight" valign="bottom"><b>ioctl</b> )(<a class
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Represents the operations that can be performed on a file. </p>
 <p>This structure contains function pointers for various file operations such as opening, closing, reading, writing, seeking, and performing IOCTL commands. </p>
-</div><hr/>The documentation for this struct was generated from the following file:<ul>
+</div><h2 class="groupheader">Member Data Documentation</h2>
+<a id="ac420eab422bd0afff039f4d78f597ca3" name="ac420eab422bd0afff039f4d78f597ca3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac420eab422bd0afff039f4d78f597ca3">&#9670;&#160;</a></span>close</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int(* file_operations::close) (<a class="el" href="struct_file.html">File</a> *filep)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Close a file. Return 0, or a NEGATED errno (-EIO, -EBADF, ...) if the driver couldn't finish cleanly: _close() sets errno = -ret and returns -1, exactly like open. The slot is released either way (like <a class="el" href="#ac420eab422bd0afff039f4d78f597ca3">close(2)</a> on Linux: the fd is gone even when <a class="el" href="#ac420eab422bd0afff039f4d78f597ca3">close()</a> reports an error), so the path can always be reopened. -1 (the old bare "failed" convention, which is also -EPERM) is read as EIO for compatibility, so <a class="el" href="#ac420eab422bd0afff039f4d78f597ca3">close()</a> cannot report EPERM; return -EACCES or another errno instead. </p>
+
+</div>
+</div>
+<a id="aae3027ec3b61f4d7565b89fc56d70de8" name="aae3027ec3b61f4d7565b89fc56d70de8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aae3027ec3b61f4d7565b89fc56d70de8">&#9670;&#160;</a></span>open</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int(* file_operations::open) (<a class="el" href="struct_file.html">File</a> *filep)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<p>Open a file. Return 0 on success or a NEGATED errno (-EBUSY, -EINVAL, ...) on failure: _open_r() sets errno = -ret and releases the slot. Don't set errno yourself here, and don't return a bare -1/-2 (that reads as EPERM/ENOENT). </p>
+
+</div>
+</div>
+<hr/>The documentation for this struct was generated from the following file:<ul>
 <li>include/crt/<a class="el" href="crt_8h_source.html">crt.h</a></li>
 </ul>
 </div><!-- contents -->

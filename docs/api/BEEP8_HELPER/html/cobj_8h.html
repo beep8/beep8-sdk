@@ -130,6 +130,7 @@ HObj&#160;</td><td class="memItemRight" valign="bottom"><b>CObjHolder_Entry</b> 
 <tr class="separator:a40f66659b47f66fed18bcedc56ee0af6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a541866089f8e3170c9191a1494694ffa" id="r_a541866089f8e3170c9191a1494694ffa"><td class="memItemLeft" align="right" valign="top"><a id="a541866089f8e3170c9191a1494694ffa" name="a541866089f8e3170c9191a1494694ffa"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>CObjHolder_Remove</b> (HObj hObj)</td></tr>
+<tr class="memdesc:a541866089f8e3170c9191a1494694ffa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unregister obj from the holder and release its handle. Does NOT delete obj. <br /></td></tr>
 <tr class="separator:a541866089f8e3170c9191a1494694ffa"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1861fa111807f7cd9567f2fab0db75f9" id="r_a1861fa111807f7cd9567f2fab0db75f9"><td class="memItemLeft" align="right" valign="top"><a id="a1861fa111807f7cd9567f2fab0db75f9" name="a1861fa111807f7cd9567f2fab0db75f9"></a>
 void&#160;</td><td class="memItemRight" valign="bottom"><b>CObjHolder_Enum</b> (std::vector&lt; HObj &gt; &amp;dest_, u32 prio_, u32 type_id_)</td></tr>
@@ -162,10 +163,13 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>CObjHolder_Pause</b> 
 <div class="line">    CObjHolder_Step(cmd);</div>
 <div class="line">}</div>
 <div class="line"> </div>
-<div class="line"><span class="comment">// Remove and delete the object</span></div>
-<div class="line">CObjHolder_Remove(hObj);</div>
+<div class="line"><span class="comment">// Unregister only (releases the handle); the caller still owns and deletes obj.</span></div>
+<div class="line"><span class="comment">// Alternatively obj-&gt;ReqKill() lets CObjHolder_Step() delete it. A plain</span></div>
+<div class="line"><span class="comment">// `delete obj` is also safe: ~CObj() unregisters itself.</span></div>
+<div class="line"><a class="code hl_function" href="#a541866089f8e3170c9191a1494694ffa">CObjHolder_Remove</a>(hObj);</div>
 <div class="line"><span class="keyword">delete</span> obj;</div>
 <div class="ttc" id="acobj_8h_html"><div class="ttname"><a href="cobj_8h.html">cobj.h</a></div><div class="ttdoc">Header file for managing dynamic creation and destruction of objects in a game.</div></div>
+<div class="ttc" id="acobj_8h_html_a541866089f8e3170c9191a1494694ffa"><div class="ttname"><a href="#a541866089f8e3170c9191a1494694ffa">CObjHolder_Remove</a></div><div class="ttdeci">void CObjHolder_Remove(HObj hObj)</div><div class="ttdoc">Unregister obj from the holder and release its handle. Does NOT delete obj.</div><div class="ttdef"><b>Definition</b> cobj.cpp:72</div></div>
 </div><!-- fragment --> </div></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>

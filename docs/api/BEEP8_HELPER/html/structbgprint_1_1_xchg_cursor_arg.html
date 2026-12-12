@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.12.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>BEEP-8 Helper Lib: Tester Struct Reference</title>
+<title>BEEP-8 Helper Lib: bgprint::XchgCursorArg Struct Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -81,31 +81,48 @@ $(function(){ initResizable(false); });
 </div>
 </div>
 
+<div id="nav-path" class="navpath">
+  <ul>
+<li class="navelem"><b>bgprint</b></li><li class="navelem"><a class="el" href="structbgprint_1_1_xchg_cursor_arg.html">XchgCursorArg</a></li>  </ul>
+</div>
 </div><!-- top -->
 <div id="doc-content">
 <div class="header">
   <div class="summary">
-<a href="#pub-methods">Public Member Functions</a> &#124;
 <a href="#pub-attribs">Public Attributes</a> &#124;
-<a href="struct_tester-members.html">List of all members</a>  </div>
-  <div class="headertitle"><div class="title">Tester Struct Reference</div></div>
+<a href="structbgprint_1_1_xchg_cursor_arg-members.html">List of all members</a>  </div>
+  <div class="headertitle"><div class="title">bgprint::XchgCursorArg Struct Reference</div></div>
 </div><!--header-->
 <div class="contents">
+
+<p>ioctl payload for XCHG_CURSOR. Use <a class="el" href="bgprint_8h.html#a2ea94c6df5b1232171d812fd14d345db" title="Read the cursor and move it, in one round trip to the driver.">XchgCursor()</a> rather than this.  
+ <a href="#details">More...</a></p>
+
+<p><code>#include &lt;<a class="el" href="bgprint_8h_source.html">bgprint.h</a>&gt;</code></p>
 <table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
-Public Member Functions</h2></td></tr>
-<tr class="memitem:af4894a03bc3b56f5cd81e80f039570aa" id="r_af4894a03bc3b56f5cd81e80f039570aa"><td class="memItemLeft" align="right" valign="top"><a id="af4894a03bc3b56f5cd81e80f039570aa" name="af4894a03bc3b56f5cd81e80f039570aa"></a>
-u32&#160;</td><td class="memItemRight" valign="bottom"><b>next</b> ()</td></tr>
-<tr class="separator:af4894a03bc3b56f5cd81e80f039570aa"><td class="memSeparator" colspan="2">&#160;</td></tr>
-</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
-<tr class="memitem:ab47e83ee3962f0e804692391b15f8b31" id="r_ab47e83ee3962f0e804692391b15f8b31"><td class="memItemLeft" align="right" valign="top"><a id="ab47e83ee3962f0e804692391b15f8b31" name="ab47e83ee3962f0e804692391b15f8b31"></a>
-u32&#160;</td><td class="memItemRight" valign="bottom"><b>state</b> = 0xa5a5a5a5</td></tr>
-<tr class="separator:ab47e83ee3962f0e804692391b15f8b31"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aef7e3b45c0478fad84e4006dfc8b11be" id="r_aef7e3b45c0478fad84e4006dfc8b11be"><td class="memItemLeft" align="right" valign="top"><a id="aef7e3b45c0478fad84e4006dfc8b11be" name="aef7e3b45c0478fad84e4006dfc8b11be"></a>
+s16&#160;</td><td class="memItemRight" valign="bottom"><b>_x_locate</b> = 0</td></tr>
+<tr class="memdesc:aef7e3b45c0478fad84e4006dfc8b11be"><td class="mdescLeft">&#160;</td><td class="mdescRight">in: new X location. <br /></td></tr>
+<tr class="separator:aef7e3b45c0478fad84e4006dfc8b11be"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a80dd99cd951a23e2a737e9eb2f88dc84" id="r_a80dd99cd951a23e2a737e9eb2f88dc84"><td class="memItemLeft" align="right" valign="top"><a id="a80dd99cd951a23e2a737e9eb2f88dc84" name="a80dd99cd951a23e2a737e9eb2f88dc84"></a>
+s16&#160;</td><td class="memItemRight" valign="bottom"><b>_y_locate</b> = 0</td></tr>
+<tr class="memdesc:a80dd99cd951a23e2a737e9eb2f88dc84"><td class="mdescLeft">&#160;</td><td class="mdescRight">in: new Y location. <br /></td></tr>
+<tr class="separator:a80dd99cd951a23e2a737e9eb2f88dc84"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a63b1010c11950196f6d70153f6b00569" id="r_a63b1010c11950196f6d70153f6b00569"><td class="memItemLeft" align="right" valign="top"><a id="a63b1010c11950196f6d70153f6b00569" name="a63b1010c11950196f6d70153f6b00569"></a>
+u8&#160;</td><td class="memItemRight" valign="bottom"><b>_pal</b> = 0xff</td></tr>
+<tr class="memdesc:a63b1010c11950196f6d70153f6b00569"><td class="mdescLeft">&#160;</td><td class="mdescRight">in: new palette, &gt;= 4 leaves it alone. <br /></td></tr>
+<tr class="separator:a63b1010c11950196f6d70153f6b00569"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a20f1c6ef66023ec9dcb994c6ce037641" id="r_a20f1c6ef66023ec9dcb994c6ce037641"><td class="memItemLeft" align="right" valign="top"><a id="a20f1c6ef66023ec9dcb994c6ce037641" name="a20f1c6ef66023ec9dcb994c6ce037641"></a>
+<a class="el" href="structbgprint_1_1_info.html">Info</a>&#160;</td><td class="memItemRight" valign="bottom"><b>_prev</b></td></tr>
+<tr class="memdesc:a20f1c6ef66023ec9dcb994c6ce037641"><td class="mdescLeft">&#160;</td><td class="mdescRight">out: cursor state before the move. <br /></td></tr>
+<tr class="separator:a20f1c6ef66023ec9dcb994c6ce037641"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
-<hr/>The documentation for this struct was generated from the following file:<ul>
-<li>src/<b>submath.cpp</b></li>
+<a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>ioctl payload for XCHG_CURSOR. Use <a class="el" href="bgprint_8h.html#a2ea94c6df5b1232171d812fd14d345db" title="Read the cursor and move it, in one round trip to the driver.">XchgCursor()</a> rather than this. </p>
+</div><hr/>The documentation for this struct was generated from the following file:<ul>
+<li>include/<a class="el" href="bgprint_8h_source.html">bgprint.h</a></li>
 </ul>
 </div><!-- contents -->
 <!-- start footer part -->

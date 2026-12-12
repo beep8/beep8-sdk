@@ -24,10 +24,11 @@ var searchData=
   ['_5fb8ppusprite_21',['_b8PpuSprite',['../struct__b8_ppu_sprite.html',1,'']]],
   ['_5fb8ppuviewoffset_22',['_b8PpuViewoffset',['../struct__b8_ppu_viewoffset.html',1,'']]],
   ['_5fcast_23',['_Cast',['../struct___cast.html',1,'']]],
-  ['_5flist_24',['_List',['../struct___list.html',1,'']]],
-  ['_5fnode_25',['_Node',['../struct___node.html',1,'']]],
-  ['_5freqschedule_26',['_ReqSchedule',['../struct___req_schedule.html',1,'']]],
-  ['_5fsem_5ft_27',['_sem_t',['../struct__sem__t.html',1,'']]],
-  ['_5fsemaphore_28',['_Semaphore',['../struct___semaphore.html',1,'']]],
-  ['_5ftcb_29',['_Tcb',['../struct___tcb.html',1,'']]]
+  ['_5ffreestack_24',['_FreeStack',['../struct___free_stack.html',1,'']]],
+  ['_5flist_25',['_List',['../struct___list.html',1,'']]],
+  ['_5fnode_26',['_Node',['../struct___node.html',1,'']]],
+  ['_5freqschedule_27',['_ReqSchedule',['../struct___req_schedule.html',1,'']]],
+  ['_5fsem_5ft_28',['_sem_t',['../struct__sem__t.html',1,'']]],
+  ['_5fsemaphore_29',['_Semaphore',['../struct___semaphore.html',1,'']]],
+  ['_5ftcb_30',['_Tcb',['../struct___tcb.html',1,'']]]
 ];

@@ -175,6 +175,8 @@ Functions</h2></td></tr>
 <p>Retrieve the current error code. </p>
 <p>This function returns the current error code. A value of 0 indicates no error, while a positive value signifies an error, following UNIX conventions. Error codes are based on those defined in sys/errno.h.</p>
 <p>The error code is maintained per thread, and this function retrieves the error code for the thread that invokes it.</p>
+<p>Like POSIX <code>errno</code>, it is sticky: it holds the error of the most recent call that failed and is NOT reset by later calls that succeed. Check it only right after a call reported failure (e.g. a sem_* function returned -1), or clear it with set_errno(0) before the calls you want to watch.</p>
+<p>This is the b8 OS errno (shared by b8lib, pthread_*, sem_*, clock_* and the stdio/file layer in crt0). It is separate from newlib's <code>errno</code> (<code>_REENT-&gt;_errno</code>), which is what newlib's own functions (strtol(), malloc()/_sbrk, ...) set; the two are not synchronized.</p>
 <dl class="section return"><dt>Returns</dt><dd>The current error code (0 for no error, positive for error). </dd></dl>
 
 </div>
@@ -204,8 +206,8 @@ Functions</h2></td></tr>
 
 <p>Set the current error code. </p>
 <p>This function sets the current error code to the specified value. The error code follows the UNIX convention: 0 indicates no error, and positive values represent specific error conditions. Error codes are based on those defined in sys/errno.h.</p>
-<p>The error code is maintained per thread, meaning this function sets the error code for the thread that invokes it.</p>
-<p>If the function fails to set the error code, it returns -1. Otherwise, it returns 0 to indicate success.</p>
+<p>The error code is maintained per thread, meaning this function sets the error code for the thread that invokes it. <code>set_errno(0)</code> is the only way to clear it (see <a class="el" href="#a5fffe0511419896edbf079f62e03e27b" title="Retrieve the current error code.">get_errno()</a>).</p>
+<p>If the function fails to set the error code (negative <code>errcode</code>), it sets EINVAL and returns -1. Otherwise, it returns 0. Note that the return value is NOT the error code, so <code>return set_errno(EINVAL);</code> returns 0 (success) to the caller; write <code>set_errno(EINVAL); return -1;</code> instead.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">errcode</td><td>The error code to set (0 for no error, positive for error). </td></tr>

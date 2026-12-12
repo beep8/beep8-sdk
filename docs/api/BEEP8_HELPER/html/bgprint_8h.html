@@ -113,13 +113,20 @@ Classes</h2></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structbgprint_1_1_info.html">bgprint::Info</a></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structbgprint_1_1_xchg_cursor_arg.html">bgprint::XchgCursorArg</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">ioctl payload for XCHG_CURSOR. Use <a class="el" href="#a2ea94c6df5b1232171d812fd14d345db" title="Read the cursor and move it, in one round trip to the driver.">XchgCursor()</a> rather than this.  <a href="structbgprint_1_1_xchg_cursor_arg.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="enum-members" name="enum-members"></a>
 Enumerations</h2></td></tr>
-<tr class="memitem:ab38d644ccf42a5169adacf805465ef66" id="r_ab38d644ccf42a5169adacf805465ef66"><td class="memItemLeft" align="right" valign="top"><a id="ab38d644ccf42a5169adacf805465ef66" name="ab38d644ccf42a5169adacf805465ef66"></a>enum &#160;</td><td class="memItemRight" valign="bottom"><b>EnCmd</b> { <b>SET_SLOT_CONTEXT</b>
+<tr class="memitem:ab38d644ccf42a5169adacf805465ef66" id="r_ab38d644ccf42a5169adacf805465ef66"><td class="memItemLeft" align="right" valign="top"><a id="ab38d644ccf42a5169adacf805465ef66" name="ab38d644ccf42a5169adacf805465ef66"></a>enum &#160;</td><td class="memItemRight" valign="bottom"><b>EnCmd</b> { <br />
+&#160;&#160;<b>SET_SLOT_CONTEXT</b>
 , <b>SET_UV_SCROLL</b>
 , <b>EXPORT_PPU_CMD</b>
 , <b>GET_INFO</b>
+, <br />
+&#160;&#160;<b>XCHG_CURSOR</b>
+<br />
  }</td></tr>
 <tr class="separator:ab38d644ccf42a5169adacf805465ef66"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7ddfb5a972b1fa3dcf178cf0b19e52b9" id="r_a7ddfb5a972b1fa3dcf178cf0b19e52b9"><td class="memItemLeft" align="right" valign="top"><a id="a7ddfb5a972b1fa3dcf178cf0b19e52b9" name="a7ddfb5a972b1fa3dcf178cf0b19e52b9"></a>enum &#160;</td><td class="memItemRight" valign="bottom"><b>EnCh</b> { <br />
@@ -161,6 +168,9 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>bgprint::Pal</b> (FIL
 <tr class="memitem:a88359eb75f03a7a8c9e77651cc64e131" id="r_a88359eb75f03a7a8c9e77651cc64e131"><td class="memItemLeft" align="right" valign="top"><a id="a88359eb75f03a7a8c9e77651cc64e131" name="a88359eb75f03a7a8c9e77651cc64e131"></a>
 int&#160;</td><td class="memItemRight" valign="bottom"><b>bgprint::GetInfo</b> (FILE *fp_, <a class="el" href="structbgprint_1_1_info.html">Info</a> &amp;dest)</td></tr>
 <tr class="separator:a88359eb75f03a7a8c9e77651cc64e131"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a2ea94c6df5b1232171d812fd14d345db" id="r_a2ea94c6df5b1232171d812fd14d345db"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2ea94c6df5b1232171d812fd14d345db">bgprint::XchgCursor</a> (FILE *fp_, s16 lx_, s16 ly_, u8 pal_, <a class="el" href="structbgprint_1_1_info.html">Info</a> &amp;prev_)</td></tr>
+<tr class="memdesc:a2ea94c6df5b1232171d812fd14d345db"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read the cursor and move it, in one round trip to the driver.  <br /></td></tr>
+<tr class="separator:a2ea94c6df5b1232171d812fd14d345db"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Header file for the bgprint library. </p>
@@ -216,6 +226,53 @@ int&#160;</td><td class="memItemRight" valign="bottom"><b>bgprint::GetInfo</b> (
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>A pointer to FILE structure. </dd></dl>
+
+</div>
+</div>
+<a id="a2ea94c6df5b1232171d812fd14d345db" name="a2ea94c6df5b1232171d812fd14d345db"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2ea94c6df5b1232171d812fd14d345db">&#9670;&#160;</a></span>XchgCursor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int bgprint::XchgCursor </td>
+          <td>(</td>
+          <td class="paramtype">FILE *</td>          <td class="paramname"><span class="paramname"><em>fp_</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">s16</td>          <td class="paramname"><span class="paramname"><em>lx_</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">s16</td>          <td class="paramname"><span class="paramname"><em>ly_</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">u8</td>          <td class="paramname"><span class="paramname"><em>pal_</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="structbgprint_1_1_info.html">Info</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>prev_</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Read the cursor and move it, in one round trip to the driver. </p>
+<p>GetInfo() + Locate() + Pal() done as a single ioctl: the pending stream is flushed (so the move stays ordered against text already printed), the previous cursor state is copied into <em>prev_</em>, and the new position and palette are stored straight into the driver.</p>
+<p>This is the cheap path for a caller that just wants to move the cursor. The Locate()/Pal() escape sequences have to be formatted by the writer and then parsed back a character at a time by the driver's ANSI decoder, which on the 4 MHz core costs the better part of 2000 cycles per cursor move &ndash; enough that a full-screen redraw of background text overruns its frame.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">pal_</td><td>New palette 0..3; pass &gt;= 4 to leave the palette unchanged. </td></tr>
+    <tr><td class="paramname">prev_</td><td>Receives the cursor state as it was before the move. </td></tr>
+  </table>
+  </dd>
+</dl>
 
 </div>
 </div>

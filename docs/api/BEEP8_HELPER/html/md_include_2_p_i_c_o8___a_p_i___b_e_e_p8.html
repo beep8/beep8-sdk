@@ -87,107 +87,29 @@ $(function(){ initResizable(false); });
   <div class="headertitle"><div class="title">PICO-8-like API for BEEP-8 (C/C++)</div></div>
 </div><!--header-->
 <div class="contents">
-<div class="textblock"><p><a class="anchor" id="autotoc_md54"></a></p>
-<p>This document provides a reference for the PICO-8-like API implemented for the BEEP-8 system in C/C++. This API helps developers familiar with PICO-8 (a Lua-based fantasy console) transition to creating applications for BEEP-8 using C/C++.</p>
-<h1><a class="anchor" id="autotoc_md55"></a>
-API Overview</h1>
-<h2><a class="anchor" id="autotoc_md56"></a>
-Enum: <code>Color</code></h2>
-<p>The <code>Color</code> enum represents the 16-color palette used in BEEP-8, fully compatible with PICO-8's palette.</p>
-<ul>
-<li><code>BLACK</code> (0): Black</li>
-<li><code>DARK_BLUE</code> (1): Dark Blue</li>
-<li><code>DARK_PURPLE</code> (2): Dark Purple</li>
-<li><code>DARK_GREEN</code> (3): Dark Green</li>
-<li><code>BROWN</code> (4): Brown</li>
-<li><code>DARK_GREY</code> (5): Dark Grey</li>
-<li><code>LIGHT_GREY</code> (6): Light Grey</li>
-<li><code>WHITE</code> (7): White</li>
-<li><code>RED</code> (8): Red</li>
-<li><code>ORANGE</code> (9): Orange</li>
-<li><code>YELLOW</code> (10): Yellow</li>
-<li><code>GREEN</code> (11): Green</li>
-<li><code>BLUE</code> (12): Blue</li>
-<li><code>LAVENDER</code> (13): Lavender</li>
-<li><code>PINK</code> (14): Pink</li>
-<li><code>LIGHT_PEACH</code> (15): Light Peach</li>
-<li><code>CURRENT</code>: The current color state (used in drawing functions)</li>
-</ul>
-<h2><a class="anchor" id="autotoc_md57"></a>
-Function: <code>pal(Color c0, Color c1, u8 palsel=0)</code></h2>
-<p>Replaces instances of a specified color <code>c0</code> with another color <code>c1</code> in the selected palette. This function modifies the palette used for drawing operations.</p>
-<p><b>Parameters:</b></p><ul>
-<li><code>c0</code>: The original color to replace (from the <code>Color</code> enum).</li>
-<li><code>c1</code>: The new color to use (from the <code>Color</code> enum).</li>
-<li><code>palsel</code>: The palette selection index (default is <code>0</code>). BEEP-8 allows multiple palettes, so this argument specifies which palette to modify.</li>
-</ul>
-<p><b>Example:</b> </p><div class="fragment"><div class="line">pal(Color::DARK_GREEN, Color::LIGHT_GREY);  <span class="comment">// Replaces DARK_GREEN with LIGHT_GREY in the default palette.</span></div>
-<div class="line">pal(Color::DARK_PURPLE, Color::BLUE, 1);    <span class="comment">// Replaces DARK_PURPLE with BLUE in palette 1.</span></div>
-</div><!-- fragment --><p><b>Notes:</b></p><ul>
-<li>Unlike PICO-8, BEEP-8 supports multiple palettes (up to 16).</li>
-<li>In PICO-8, the third argument modifies either the draw or screen palette, but in BEEP-8, it selects which palette to modify.</li>
-</ul>
-<h2><a class="anchor" id="autotoc_md58"></a>
-Function: <code>cls(Color color = BLACK)</code></h2>
-<p>Clears the entire screen to the specified color. By default, the screen is cleared to black (color index 0). Optionally, a different color can be provided.</p>
-<p><b>Parameters:</b></p><ul>
-<li><code>color</code>: The color to clear the screen with (default is <code>BLACK</code>).</li>
-</ul>
-<h2><a class="anchor" id="autotoc_md59"></a>
-Function: <code>rectfill(fx8 x0, fx8 y0, fx8 x1, fx8 y1, Color color = CURRENT)</code></h2>
-<p>Draws a filled rectangle between <code>(x0, y0)</code> and <code>(x1, y1)</code>.</p>
-<p><b>Parameters:</b></p><ul>
-<li><code>x0, y0</code>: Coordinates of the top-left corner.</li>
-<li><code>x1, y1</code>: Coordinates of the bottom-right corner.</li>
-<li><code>color</code>: The color of the rectangle. Defaults to the current draw color.</li>
-</ul>
-<h2><a class="anchor" id="autotoc_md60"></a>
-Function: <code>line(fx8 x0, fx8 y0, fx8 x1, fx8 y1, Color color = CURRENT)</code></h2>
-<p>Draws a line from <code>(x0, y0)</code> to <code>(x1, y1)</code>.</p>
-<p><b>Parameters:</b></p><ul>
-<li><code>x0, y0</code>: Starting point coordinates.</li>
-<li><code>x1, y1</code>: Ending point coordinates.</li>
-<li><code>color</code>: The color of the line. Defaults to the current draw color.</li>
-</ul>
-<h2><a class="anchor" id="autotoc_md61"></a>
-Function: <code>circ(fx8 x, fx8 y, fx8 r = fx8(4), Color col = CURRENT)</code></h2>
-<p>Draws a circle with center <code>(x, y)</code> and radius <code>r</code>.</p>
-<p><b>Parameters:</b></p><ul>
-<li><code>x, y</code>: The center of the circle.</li>
-<li><code>r</code>: Radius (default is <code>4</code>).</li>
-<li><code>col</code>: Color of the circle (default is the current draw color).</li>
-</ul>
-<h2><a class="anchor" id="autotoc_md62"></a>
-Function: <code>spr(int n, fx8 x = fx8(0), fx8 y = fx8(0), u8 w = 1, u8 h = 1, bool flip_x = false, bool flip_y = false, u8 selpal = 0)</code></h2>
-<p>Draws a sprite from the sprite sheet at position <code>(x, y)</code>.</p>
-<p><b>Parameters:</b></p><ul>
-<li><code>n</code>: Sprite number.</li>
-<li><code>x, y</code>: Coordinates to draw the sprite.</li>
-<li><code>w, h</code>: Width and height of the sprite (in number of sprites).</li>
-<li><code>flip_x, flip_y</code>: Boolean values to flip the sprite horizontally or vertically.</li>
-<li><code>selpal</code>: Palette selection index (default is <code>0</code>).</li>
+<div class="textblock"><p><a class="anchor" id="autotoc_md50"></a></p>
+<p>This document is a reference for the PICO-8-like API implemented for the BEEP-8 system in C/C++ (<code><a class="el" href="pico8_8h.html" title="PICO-8-like API definitions for C/C++ in the BEEP-8 environment.">pico8.h</a></code> / <code>pico8.cpp</code>). It helps developers familiar with PICO-8 (a Lua-based fantasy console) transition to creating BEEP-8 applications in C/C++.</p>
+<p>Everything below lives in the <code>pico8</code> namespace. Signatures are given exactly as declared in <code><a class="el" href="pico8_8h.html" title="PICO-8-like API definitions for C/C++ in the BEEP-8 environment.">pico8.h</a></code>; the doc-comments in that header remain the authoritative, per-function reference. Coordinates typed <code>fx8</code> are 8.8 fixed-point but accept plain integer/float literals.</p>
+<p>Unless noted otherwise, drawing functions:</p><ul>
+<li>honor the current draw color set by <code>color()</code> when their color argument is <code>CURRENT</code>,</li>
+<li>honor the current depth set by <code>setz()</code>,</li>
+<li>are offset by <code>camera()</code> (the background layer drawn by <code>map()</code> is the exception — it ignores <code>camera()</code>),</li>
+<li>treat the end coordinate of a span (<code>x1</code>/<code>y1</code>) as <b>exclusive</b>, unlike PICO-8.</li>
 </ul>
 <hr  />
-<h1><a class="anchor" id="autotoc_md64"></a>
-Example Usage</h1>
-<p>Here is a simple example of how to use the <code>Pico8</code> class in BEEP-8:</p>
+<h1><a class="anchor" id="autotoc_md52"></a>
+Application skeleton</h1>
+<p>Subclass <code><a class="el" href="classpico8_1_1_pico8.html" title="Base class for creating PICO-8 compatible applications in C/C++.">pico8::Pico8</a></code> and override the reserved callbacks, then call <code>run()</code>:</p>
 <div class="fragment"><div class="line"><span class="preprocessor">#include &quot;<a class="code" href="pico8_8h.html">pico8.h</a>&quot;</span></div>
+<div class="line"><span class="keyword">using namespace </span>pico8;</div>
 <div class="line"> </div>
-<div class="line"><span class="keyword">class </span>MyApp : <span class="keyword">public</span> <a class="code hl_class" href="classpico8_1_1_pico8.html">pico8::Pico8</a> {</div>
-<div class="line"><span class="keyword">public</span>:</div>
-<div class="line">    <span class="keywordtype">void</span> _init()<span class="keyword"> override </span>{</div>
-<div class="line">        <span class="comment">// Initialization code</span></div>
-<div class="line">    }</div>
-<div class="line"> </div>
-<div class="line">    <span class="keywordtype">void</span> _update()<span class="keyword"> override </span>{</div>
-<div class="line">        <span class="comment">// Game logic</span></div>
-<div class="line">    }</div>
-<div class="line"> </div>
-<div class="line">    <span class="keywordtype">void</span> _draw()<span class="keyword"> override </span>{</div>
-<div class="line">        <span class="comment">// Draw to the screen</span></div>
-<div class="line">        <a class="code hl_function" href="pico8_8h.html#a3f3c6cdf7f73a55fb0247fb3861bbbb9">cls</a>(pico8::Color::BLACK);</div>
+<div class="line"><span class="keyword">class </span>MyApp : <span class="keyword">public</span> <a class="code hl_class" href="classpico8_1_1_pico8.html">Pico8</a> {</div>
+<div class="line">    <span class="keywordtype">void</span> _init()<span class="keyword">   override </span>{}          <span class="comment">// called once at startup</span></div>
+<div class="line">    <span class="keywordtype">void</span> _update()<span class="keyword"> override </span>{}          <span class="comment">// called every frame (game logic)</span></div>
+<div class="line">    <span class="keywordtype">void</span> _draw()<span class="keyword">   override </span>{           <span class="comment">// called every frame after _update()</span></div>
+<div class="line">        <a class="code hl_function" href="pico8_8h.html#a3f3c6cdf7f73a55fb0247fb3861bbbb9">cls</a>(BLACK);</div>
 <div class="line">        <a class="code hl_function" href="pico8_8h.html#a3fee132684e5ee90b7b9d88d6d81890f">spr</a>(1, 10, 10);</div>
-<div class="line">        <a class="code hl_function" href="pico8_8h.html#adee1dd9afe607d945c7cbeb0bd8c3f8e">rectfill</a>(20, 20, 40, 40, pico8::Color::RED);</div>
+<div class="line">        <a class="code hl_function" href="pico8_8h.html#adee1dd9afe607d945c7cbeb0bd8c3f8e">rectfill</a>(20, 20, 40, 40, RED);</div>
 <div class="line">    }</div>
 <div class="line">};</div>
 <div class="line"> </div>
@@ -196,22 +118,416 @@ Example Usage</h1>
 <div class="line">    app.run();</div>
 <div class="line">    <span class="keywordflow">return</span> 0;</div>
 <div class="line">}</div>
-<div class="ttc" id="aclasspico8_1_1_pico8_html"><div class="ttname"><a href="classpico8_1_1_pico8.html">pico8::Pico8</a></div><div class="ttdoc">Base class for creating PICO-8 compatible applications in C/C++.</div><div class="ttdef"><b>Definition</b> pico8.h:1790</div></div>
+<div class="ttc" id="aclasspico8_1_1_pico8_html"><div class="ttname"><a href="classpico8_1_1_pico8.html">pico8::Pico8</a></div><div class="ttdoc">Base class for creating PICO-8 compatible applications in C/C++.</div><div class="ttdef"><b>Definition</b> pico8.h:1999</div></div>
 <div class="ttc" id="apico8_8h_html"><div class="ttname"><a href="pico8_8h.html">pico8.h</a></div><div class="ttdoc">PICO-8-like API definitions for C/C++ in the BEEP-8 environment.</div></div>
-<div class="ttc" id="apico8_8h_html_a3f3c6cdf7f73a55fb0247fb3861bbbb9"><div class="ttname"><a href="pico8_8h.html#a3f3c6cdf7f73a55fb0247fb3861bbbb9">pico8::cls</a></div><div class="ttdeci">void cls(Color color=BLACK)</div><div class="ttdoc">Clears the entire screen to the specified color.</div><div class="ttdef"><b>Definition</b> pico8.cpp:422</div></div>
-<div class="ttc" id="apico8_8h_html_a3fee132684e5ee90b7b9d88d6d81890f"><div class="ttname"><a href="pico8_8h.html#a3fee132684e5ee90b7b9d88d6d81890f">pico8::spr</a></div><div class="ttdeci">void spr(int n, fx8 x=fx8(0), fx8 y=fx8(0), u8 w=1, u8 h=1, bool flip_x=false, bool flip_y=false, u8 selpal=0)</div><div class="ttdoc">Draws a sprite or a range of sprites on the screen.</div><div class="ttdef"><b>Definition</b> pico8.cpp:531</div></div>
-<div class="ttc" id="apico8_8h_html_adee1dd9afe607d945c7cbeb0bd8c3f8e"><div class="ttname"><a href="pico8_8h.html#adee1dd9afe607d945c7cbeb0bd8c3f8e">pico8::rectfill</a></div><div class="ttdeci">void rectfill(fx8 x0, fx8 y0, fx8 x1, fx8 y1, Color color=CURRENT)</div><div class="ttdoc">Draws a filled rectangle on the screen.</div><div class="ttdef"><b>Definition</b> pico8.cpp:452</div></div>
+<div class="ttc" id="apico8_8h_html_a3f3c6cdf7f73a55fb0247fb3861bbbb9"><div class="ttname"><a href="pico8_8h.html#a3f3c6cdf7f73a55fb0247fb3861bbbb9">pico8::cls</a></div><div class="ttdeci">void cls(Color color=BLACK)</div><div class="ttdoc">Clears the entire screen to the specified color.</div><div class="ttdef"><b>Definition</b> pico8.cpp:501</div></div>
+<div class="ttc" id="apico8_8h_html_a3fee132684e5ee90b7b9d88d6d81890f"><div class="ttname"><a href="pico8_8h.html#a3fee132684e5ee90b7b9d88d6d81890f">pico8::spr</a></div><div class="ttdeci">void spr(int n, fx8 x=fx8(0), fx8 y=fx8(0), u8 w=1, u8 h=1, bool flip_x=false, bool flip_y=false, u8 selpal=0)</div><div class="ttdoc">Draws a sprite or a range of sprites on the screen.</div><div class="ttdef"><b>Definition</b> pico8.cpp:619</div></div>
+<div class="ttc" id="apico8_8h_html_adee1dd9afe607d945c7cbeb0bd8c3f8e"><div class="ttname"><a href="pico8_8h.html#adee1dd9afe607d945c7cbeb0bd8c3f8e">pico8::rectfill</a></div><div class="ttdeci">void rectfill(fx8 x0, fx8 y0, fx8 x1, fx8 y1, Color color=CURRENT)</div><div class="ttdoc">Draws a filled rectangle on the screen.</div><div class="ttdef"><b>Definition</b> pico8.cpp:531</div></div>
 </div><!-- fragment --><hr  />
-<h1><a class="anchor" id="autotoc_md66"></a>
-Key Differences from PICO-8</h1>
+<blockquote class="doxtable">
+<p>&zwj;<b>Drawing calls are only legal inside <code>_draw()</code>.</b> <code>cls</code>, <code>pset</code>, <code>rect</code>, <code>rectfill</code>, <code>line</code>, <code>circ</code>, <code>circfill</code>, <code>poly</code>, <code>spr</code>, <code>sprb</code>, <code>map</code>, <code>pal</code> and <code>setpal</code> all emit PPU commands into the frame's command buffer, and each one asserts <code>NOT_DURING_DRAWING</code> if called from <code>_init()</code> or <code>_update()</code>. That compiles cleanly and then dies on the first frame with <code>PICO-8 API ERROR : 1</code>, so it is a runtime-only trap. One-time setup that happens to be a drawing call — <code>pal()</code>/<code>setpal()</code> are the usual cases — goes inside <code>_draw()</code> behind a first-frame flag; the palette itself persists once written. <code>lsp()</code> and <code>mapsetup()</code> are the setup calls that do belong in <code>_init()</code>.</p>
+<p><code>cursor()</code>, <code>print()</code>, <code>scursor()</code> and <code>sprint()</code> are <em>not</em> subject to this — they write to a text stream rather than the PPU command buffer.</p>
+<p><code>clip()</code> is legal anywhere, like <code>camera()</code>. Inside <code>_draw()</code> it takes effect immediately (on the depth <code>setz()</code> has selected); called from <code>_init()</code> or <code>_update()</code> the rectangle is kept and applied at the start of the next <code>_draw()</code>, ahead of everything that frame draws.</p>
+<p><code>lsp()</code> is the reverse case: it borrows the frame's command buffer, so it must <b>not</b> be called from <code>_draw()</code> — there it fails with <code>DURING_DRAWING</code> (<code>PICO-8 API ERROR : 5</code>). </p>
+</blockquote>
+<h1><a class="anchor" id="autotoc_md54"></a>
+Enums</h1>
+<h2><a class="anchor" id="autotoc_md55"></a>
+<code>Color</code></h2>
+<p>16-color palette identical to PICO-8's default, plus <code>CURRENT</code>.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">#   </th><th class="markdownTableHeadNone">name   </th><th class="markdownTableHeadNone">#   </th><th class="markdownTableHeadNone">name   </th><th class="markdownTableHeadNone">#   </th><th class="markdownTableHeadNone">name   </th><th class="markdownTableHeadNone">#   </th><th class="markdownTableHeadNone">name    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">0   </td><td class="markdownTableBodyNone"><code>BLACK</code>   </td><td class="markdownTableBodyNone">4   </td><td class="markdownTableBodyNone"><code>BROWN</code>   </td><td class="markdownTableBodyNone">8   </td><td class="markdownTableBodyNone"><code>RED</code>   </td><td class="markdownTableBodyNone">12   </td><td class="markdownTableBodyNone"><code>BLUE</code>    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">1   </td><td class="markdownTableBodyNone"><code>DARK_BLUE</code>   </td><td class="markdownTableBodyNone">5   </td><td class="markdownTableBodyNone"><code>DARK_GREY</code>   </td><td class="markdownTableBodyNone">9   </td><td class="markdownTableBodyNone"><code>ORANGE</code>   </td><td class="markdownTableBodyNone">13   </td><td class="markdownTableBodyNone"><code>LAVENDER</code>    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">2   </td><td class="markdownTableBodyNone"><code>DARK_PURPLE</code>   </td><td class="markdownTableBodyNone">6   </td><td class="markdownTableBodyNone"><code>LIGHT_GREY</code>   </td><td class="markdownTableBodyNone">10   </td><td class="markdownTableBodyNone"><code>YELLOW</code>   </td><td class="markdownTableBodyNone">14   </td><td class="markdownTableBodyNone"><code>PINK</code>    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">3   </td><td class="markdownTableBodyNone"><code>DARK_GREEN</code>   </td><td class="markdownTableBodyNone">7   </td><td class="markdownTableBodyNone"><code>WHITE</code>   </td><td class="markdownTableBodyNone">11   </td><td class="markdownTableBodyNone"><code>GREEN</code>   </td><td class="markdownTableBodyNone">15   </td><td class="markdownTableBodyNone"><code>LIGHT_PEACH</code>   </td></tr>
+</table>
+<p><code>CURRENT</code> (16) is a sentinel meaning "use the current draw color".</p>
+<h2><a class="anchor" id="autotoc_md56"></a>
+<code>Button</code></h2>
+<p><code>BUTTON_LEFT</code> (0), <code>BUTTON_RIGHT</code> (1), <code>BUTTON_UP</code> (2), <code>BUTTON_DOWN</code> (3), <code>BUTTON_O</code> (4, <code>z</code> key), <code>BUTTON_X</code> (5, <code>x</code> key), <code>BUTTON_MOUSE_LEFT</code> (6), <code>BUTTON_ANY</code> (0x10).</p>
+<h2><a class="anchor" id="autotoc_md57"></a>
+<code>BgPal</code> / <code>BgIndex</code></h2>
+<p><code>BgPal</code>: <code>BG_PAL_0</code>..<code>BG_PAL_3</code>, <code>BG_PAL_CURRENT</code>. <code>BgIndex</code>: <code>BG_0</code>..<code>BG_3</code>, <code>BG_MAX</code>.</p>
+<h2><a class="anchor" id="autotoc_md58"></a>
+<code>MouseBtn</code></h2>
+<p><code>LEFT</code> (1&lt;&lt;0), <code>RIGHT</code> (1&lt;&lt;1, reserved).</p>
+<h2><a class="anchor" id="autotoc_md59"></a>
+<code>Error</code></h2>
+<p><code>NO_ERROR</code> (0), <code>NOT_DURING_DRAWING</code> (1), <code>INVALID_PARAM</code> (2), <code>NOT_INITIALIZED</code> (3), <code>EMPTY_SPAN</code> (4), <code>DURING_DRAWING</code> (5). The first error stops the app and is printed as <code>PICO-8 API ERROR : &lt;n&gt;</code>; most functions no-op on invalid parameters.</p>
+<hr  />
+<h1><a class="anchor" id="autotoc_md61"></a>
+Drawing state</h1>
+<div class="fragment"><div class="line"><a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color(<a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color);                       <span class="comment">// set draw color, returns previous</span></div>
+<div class="line"><span class="keywordtype">int</span>   setz(<span class="keywordtype">int</span> otz);                            <span class="comment">// set depth [0, maxz()], returns previous</span></div>
+<div class="line"><span class="keywordtype">int</span>   getz();                                   <span class="comment">// current depth</span></div>
+<div class="line"><span class="keywordtype">int</span>   maxz();                                   <span class="comment">// maximum depth</span></div>
+<div class="line"><span class="keyword">const</span> <a class="code hl_class" href="class_vec.html">Vec</a>&amp;  camera(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x = 0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y = 0);       <span class="comment">// set camera offset, returns previous</span></div>
+<div class="line"><span class="keyword">const</span> <a class="code hl_struct" href="struct_rect.html">Rect</a>&amp; clip(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> w, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> h);   <span class="comment">// set clip rect, returns previous</span></div>
+<div class="line"><span class="keyword">const</span> <a class="code hl_struct" href="struct_rect.html">Rect</a>&amp; clip(<span class="keyword">const</span> <a class="code hl_struct" href="struct_rect.html">Rect</a>&amp; rc);               <span class="comment">// set clip rect from Rect</span></div>
+<div class="line"><span class="keyword">const</span> <a class="code hl_struct" href="struct_rect.html">Rect</a>&amp; clip();                             <span class="comment">// reset clip to full screen</span></div>
+<div class="ttc" id="aclass_vec_html"><div class="ttname"><a href="class_vec.html">Vec</a></div><div class="ttdef"><b>Definition</b> submath.h:125</div></div>
+<div class="ttc" id="aclassfpm_1_1fixed_html"><div class="ttname"><a href="classfpm_1_1fixed.html">fpm::fixed&lt; std::int32_t, std::int64_t, 8 &gt;</a></div></div>
+<div class="ttc" id="apico8_8h_html_ac6c7b86a4104cf9323f769a3db36ce1e"><div class="ttname"><a href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">pico8::Color</a></div><div class="ttdeci">Color</div><div class="ttdoc">Represents the color palette for drawing operations.</div><div class="ttdef"><b>Definition</b> pico8.h:147</div></div>
+<div class="ttc" id="astruct_rect_html"><div class="ttname"><a href="struct_rect.html">Rect</a></div><div class="ttdoc">A structure for representing rectangles with fixed-point coordinates.</div><div class="ttdef"><b>Definition</b> submath.h:372</div></div>
+</div><!-- fragment --><p>Higher <code>setz()</code> values are drawn <b>behind</b> lower ones. <code>color()</code> affects graphics only — text color is managed separately (see <code>sprint()</code> / <code>cursor()</code>).</p>
+<hr  />
+<h1><a class="anchor" id="autotoc_md63"></a>
+Primitive drawing</h1>
+<div class="fragment"><div class="line"><span class="keywordtype">void</span> cls(<a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color = BLACK);                                  <span class="comment">// clear whole screen (ignores clip/setz)</span></div>
+<div class="line"><span class="keywordtype">void</span> pset(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color = CURRENT);                 <span class="comment">// single pixel</span></div>
+<div class="line"><span class="keywordtype">void</span> line(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x1, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y1, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color = CURRENT);</div>
+<div class="line"><span class="keywordtype">void</span> line(<span class="keyword">const</span> <a class="code hl_struct" href="struct_line.html">Line</a>&amp; ln, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color = CURRENT);</div>
+<div class="line"><span class="keywordtype">void</span> rect(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x1, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y1, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color = CURRENT);      <span class="comment">// outline</span></div>
+<div class="line"><span class="keywordtype">void</span> rectfill(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x1, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y1, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color = CURRENT);  <span class="comment">// filled</span></div>
+<div class="line"><span class="keywordtype">void</span> circ(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> r = 4, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> col = CURRENT);              <span class="comment">// outline</span></div>
+<div class="line"><span class="keywordtype">void</span> circfill(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> r = 4, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> col = CURRENT);          <span class="comment">// filled</span></div>
+<div class="line"><span class="keywordtype">void</span> poly(<span class="keyword">const</span> <a class="code hl_struct" href="struct_poly.html">Poly</a>&amp; pol, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color = CURRENT);                          <span class="comment">// filled triangle</span></div>
+<div class="line"><span class="keywordtype">void</span> poly(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x1, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y1, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x2, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y2, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color = CURRENT);</div>
+<div class="ttc" id="astruct_line_html"><div class="ttname"><a href="struct_line.html">Line</a></div><div class="ttdoc">Represents a line segment in 2D space defined by two points.</div><div class="ttdef"><b>Definition</b> submath.h:327</div></div>
+<div class="ttc" id="astruct_poly_html"><div class="ttname"><a href="struct_poly.html">Poly</a></div><div class="ttdoc">Represents a triangle in 2D space using three points.</div><div class="ttdef"><b>Definition</b> submath.h:355</div></div>
+</div><!-- fragment --><p><code>rectfill</code>/<code>rect</code>/<code>line</code> end coordinates are exclusive. <code>rect(x0,y0,x1,y1)</code> outlines exactly the box <code>rectfill(x0,y0,x1,y1)</code> fills — the outline is drawn inside it, on columns <code>x0</code>/<code>x1-1</code> and rows <code>y0</code>/<code>y1-1</code> — so the two can be layered without a 1px mismatch. <code>poly</code> (filled triangle) is a BEEP-8 extension not present in PICO-8.</p>
+<hr  />
+<h1><a class="anchor" id="autotoc_md65"></a>
+Sprites &amp; VRAM banks</h1>
+<p>BEEP-8 VRAM is 4-bit color, 512×512 px, addressed as a 4×4 grid of 16 banks of 128×128 px (16×16 sprites of 8×8). Banks 14 and 15 are reserved for system use (font data).</p>
+<div class="fragment"><div class="line"><span class="keywordtype">void</span> spr(<span class="keywordtype">int</span> n, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x = 0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y = 0, u8 w = 1, u8 h = 1,</div>
+<div class="line">         <span class="keywordtype">bool</span> flip_x = <span class="keyword">false</span>, <span class="keywordtype">bool</span> flip_y = <span class="keyword">false</span>, u8 selpal = 0);       <span class="comment">// bank 0 only, n in [0,255]</span></div>
+<div class="line"><span class="keywordtype">void</span> sprb(u8 bank, <span class="keywordtype">int</span> n, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x = 0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y = 0, u8 w = 1, u8 h = 1,</div>
+<div class="line">          <span class="keywordtype">bool</span> flip_x = <span class="keyword">false</span>, <span class="keywordtype">bool</span> flip_y = <span class="keyword">false</span>, u8 selpal = 0);      <span class="comment">// any bank 0-15</span></div>
+<div class="line"><span class="keywordtype">void</span> lsp(u8 bank, <span class="keyword">const</span> uint8_t* srcimg);       <span class="comment">// load 8192-byte (4bpp 128x128) sheet into bank 0-13</span></div>
+<div class="line"><a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> sget(u8 x, u8 y, u8 bank = 0);            <span class="comment">// read sprite-sheet pixel color (bank 0-13)</span></div>
+</div><!-- fragment --><p><code>selpal</code> selects one of the palettes configured with <code>setpal()</code>/<code>pal()</code>. <code>spr()</code> is limited to bank 0; use <code>sprb()</code> for other banks. <code>lsp()</code> is blocking, the bank must be free, and it must not be called from <code>_draw()</code>. It accepts banks 0-13 only (14 and 15 hold the font), and bank 13 is <code>tiles::BANK</code> — leave it alone if the app uses <code>&lt;<a class="el" href="tiles_8h.html" title="A ready-made set of 8x8 background tiles, for apps that want a tilemap without drawing one.">tiles.h</a>&gt;</code>.</p>
+<hr  />
+<h1><a class="anchor" id="autotoc_md67"></a>
+Palettes</h1>
+<div class="fragment"><div class="line"><span class="keywordtype">void</span> pal(<a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> c0, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> c1, u8 palsel = 0);                    <span class="comment">// remap c0 -&gt; c1 in palette palsel (0-15)</span></div>
+<div class="line"><span class="keywordtype">void</span> setpal(<span class="keywordtype">int</span> palsel, <span class="keyword">const</span> std::array&lt;unsigned char, 16&gt;&amp; pidx);  <span class="comment">// set all 16 entries of a palette</span></div>
+</div><!-- fragment --><p>Unlike PICO-8 (whose 3rd <code>pal()</code> argument chooses draw vs. screen palette), BEEP-8's 3rd argument <code>palsel</code> selects <b>which of up to 16 palettes</b> to modify.</p>
+<hr  />
+<h1><a class="anchor" id="autotoc_md69"></a>
+Text — sprite layer (<code>sprint</code>)</h1>
+<p>Rendered as sprites (per-pixel positioning, depth-sortable). Because sprites are part of the framebuffer, these must be re-issued <b>every frame</b>; <code>cls()</code> erases them.</p>
+<div class="fragment"><div class="line"><span class="keyword">struct </span><a class="code hl_struct" href="structpico8_1_1_spr_cursor.html">SprCursor</a> { <span class="keywordtype">int</span> x, y; <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color; <span class="keywordtype">int</span> z; <span class="keywordtype">void</span> Reset(); };</div>
+<div class="line"><span class="keyword">const</span> <a class="code hl_struct" href="structpico8_1_1_spr_cursor.html">SprCursor</a>&amp; scursor(<span class="keywordtype">int</span> x = 0, <span class="keywordtype">int</span> y = 0, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color = CURRENT, <span class="keywordtype">int</span> z = 0);</div>
+<div class="line"><span class="keywordtype">void</span> sprint(std::string_view format, ...);                     <span class="comment">// uses current scursor</span></div>
+<div class="line"><span class="keywordtype">void</span> sprint(<span class="keywordtype">int</span> x, <span class="keywordtype">int</span> y, <a class="code hl_enumeration" href="pico8_8h.html#ac6c7b86a4104cf9323f769a3db36ce1e">Color</a> color, std::string_view format, ...);</div>
+<div class="ttc" id="astructpico8_1_1_spr_cursor_html"><div class="ttname"><a href="structpico8_1_1_spr_cursor.html">pico8::SprCursor</a></div><div class="ttdoc">Represents the cursor state for sprite-based text rendering.</div><div class="ttdef"><b>Definition</b> pico8.h:789</div></div>
+</div><!-- fragment --><p>Supports ANSI-style escape sequences for BEEP-8 color codes, e.g. <code>sprint("\e[50mRed\e[0m\n")</code> (foreground 50), <code>sprint("\e[57;72mWhite on purple\n")</code>.</p>
+<p><b><code>scursor()</code> takes pixels, and the font is 8x8.</b> A glyph advances 8 px horizontally and a line of text is 8 px tall, so consecutive lines must be <b>8 or more pixels apart</b> — <code>scursor(x, 8)</code>, <code>scursor(x, 16)</code>, <code>scursor(x, 24)</code> … Passing row numbers (<code>scursor(x, 1)</code>, <code>scursor(x, 2)</code>) stacks every line on top of the previous one.</p>
+<p>The unit is pixels because this layer draws text as <em>sprites</em>, which are not bound to the tile grid. The background layer below writes into the 8x8 tilemap, so its <code>cursor()</code> is in tile units — one unit there is eight here: <code>cursor(2, 3)</code> puts text where <code>scursor(16, 24)</code> would.</p>
+<p><code>sprint()</code> neither wraps nor clips. At the default 128 px width a line holds at most 16 characters; anything past the right edge is drawn off-screen and silently lost, so the string just looks truncated. Check <code>x + strlen(text) * 8 &lt;= resw()</code>, counting what <code>d</code>/<code>s</code> expand to rather than the length of the format string.</p>
+<p>Non-ASCII text is not supported by <code>print()</code>/<code>sprint()</code>: bytes outside printable ASCII 0x20..0x7e render as <code>?</code> (one <code>?</code> per UTF-8 character; a lone high byte such as Latin-1 <code>0xB0</code> is one <code>?</code> too), <code>\r</code> is ignored and <code>\t</code> is drawn as a single space; the rest of the string is still drawn.</p>
+<h1><a class="anchor" id="autotoc_md70"></a>
+Text — background layer (<code>print</code>)</h1>
+<p>Rendered as 8×8 background tiles using palette colors. Persists across frames without re-issuing (closer to PICO-8's <code>print()</code>).</p>
+<div class="fragment"><div class="line"><span class="keyword">struct </span><a class="code hl_struct" href="structpico8_1_1_bg_cursor.html">BgCursor</a> { <span class="keywordtype">int</span> x, y; BgPal pal; <span class="keywordtype">void</span> Reset(); };</div>
+<div class="line"><span class="keyword">const</span> <a class="code hl_struct" href="structpico8_1_1_bg_cursor.html">BgCursor</a>&amp; cursor(<span class="keywordtype">int</span> x = 0, <span class="keywordtype">int</span> y = 0, BgPal pal = BG_PAL_CURRENT);  <span class="comment">// x,y in TILE units</span></div>
+<div class="line"><span class="keywordtype">void</span> print(std::string_view format, ...);</div>
+<div class="line"><span class="keywordtype">void</span> print(<span class="keywordtype">int</span> x, <span class="keywordtype">int</span> y, BgPal pal, std::string_view format, ...);</div>
+<div class="ttc" id="astructpico8_1_1_bg_cursor_html"><div class="ttname"><a href="structpico8_1_1_bg_cursor.html">pico8::BgCursor</a></div><div class="ttdoc">Represents the cursor state for background-based text rendering.</div><div class="ttdef"><b>Definition</b> pico8.h:916</div></div>
+</div><!-- fragment --><p>Escape sequences: <code>\e[row;colH</code> (move), <code>\e[Nq</code> (select palette N), <code>\e[2J</code> (clear).</p>
+<hr  />
+<h1><a class="anchor" id="autotoc_md72"></a>
+Background maps</h1>
+<p>BEEP-8's map API differs from PICO-8: you configure a background layer, then draw the whole layer at a pixel scroll offset (it always fills the screen and ignores <code>camera()</code>).</p>
+<div class="fragment"><div class="line"><span class="keywordtype">void</span> mapsetup(BgTiles wtile, BgTiles htile,</div>
+<div class="line">              std::optional&lt;BgTilesPtr&gt; tiles = std::nullopt,</div>
+<div class="line">              u8 uwrap = B8_PPU_BG_WRAP_CLAMP, u8 vwrap = B8_PPU_BG_WRAP_CLAMP,</div>
+<div class="line">              BgIndex index = BG_0);</div>
+<div class="line"><span class="keywordtype">void</span> map(s16 upix, s16 vpix, BgIndex index = BG_0);       <span class="comment">// draw layer at pixel offset</span></div>
+<div class="line"><span class="keywordtype">void</span> mapdraw(s16 upix, s16 vpix, BgIndex index = BG_0);   <span class="comment">// alias of map()</span></div>
+</div><!-- fragment --><p><code>BgTiles</code> is a power-of-two enum: <code>TILES_8</code>, <code>TILES_16</code>, <code>TILES_32</code>, <code>TILES_64</code>. 64 is the PPU's limit on each axis (<code>B8_PPU_MAX_WTILE</code> / <code>B8_PPU_MAX_HTILE</code>); <code>mapsetup()</code> rejects anything else with <code>INVALID_PARAM</code>. Call <code>mapsetup()</code> before <code>map()</code>.</p>
+<p>Tile access:</p>
+<div class="fragment"><div class="line">b8PpuBgTile mgett(u32 x, u32 y, BgIndex index = BG_0);    <span class="comment">// get full tile struct</span></div>
+<div class="line">u16 mget(u32 x, u32 y, BgIndex index = BG_0);             <span class="comment">// get tile id (YTILE*16 + XTILE)</span></div>
+<div class="line"><span class="keywordtype">void</span> mset(u32 x, u32 y, u8 v, u8 bank = 0, BgIndex index = BG_0, uint8_t pal = 0);</div>
+<div class="line"><span class="keywordtype">void</span> msett(u32 x, u32 y, b8PpuBgTile tile, BgIndex index = BG_0);   <span class="comment">// set full tile struct</span></div>
+<div class="line"><span class="keywordtype">void</span> mcls(b8PpuBgTile tile = b8PpuBgTile{0,0,0,0,0}, BgIndex index = BG_0);  <span class="comment">// fill map</span></div>
+</div><!-- fragment --><hr  />
+<h1><a class="anchor" id="autotoc_md74"></a>
+Ready-made tiles — <code>&lt;tiles.h&gt;</code></h1>
+<p>A stock set of 32 8x8 tiles, so a tilemap needs no sprite sheet and no artwork. It is the tile counterpart of <code><a class="el" href="sound_8h.html" title="BEEP-8 sound helper — preset sound effects + MML background music.">sound.h</a></code>'s <code>SFX_*</code> presets.</p>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &lt;<a class="code" href="tiles_8h.html">tiles.h</a>&gt;</span></div>
+<div class="line"> </div>
+<div class="line">tiles::Load();                                   <span class="comment">// once, in _init(); idempotent</span></div>
+<div class="line">mset(x, y, tiles::BRICK, tiles::BANK);           <span class="comment">// tiles::BANK is the bank argument</span></div>
+<div class="line">sprb(tiles::BANK, tiles::COIN, px, py);          <span class="comment">// or draw one as a sprite</span></div>
+<div class="ttc" id="atiles_8h_html"><div class="ttname"><a href="tiles_8h.html">tiles.h</a></div><div class="ttdoc">A ready-made set of 8x8 background tiles, for apps that want a tilemap without drawing one.</div></div>
+</div><!-- fragment --><p>Terrain and structure: <code>BLANK</code> (fully transparent), <code>SOLID</code>, <code>BRICK</code>, <code>STONE</code>, <code>DIRT</code>, <code>GRASS</code>, <code>WATER</code>, <code>LAVA</code>, <code>SAND</code>, <code>WOOD</code>, <code>METAL</code>, <code>ROCK</code>, <code>BUSH</code>, <code>TREE</code>, <code>LADDER</code>, <code>PLATFORM</code> (a thin slab at the top of the cell, empty below — a one-way floor), <code>SPIKE</code>, <code>DITHER</code> (50% checkerboard), <code>GRID</code> (one empty board cell; its line runs along the top and left edges only, so tiled cells share a 1px lattice), <code>STARS</code> (scatter it over a mostly-<code>BLANK</code> layer — a screen filled with it is a haze), <code>CLOUD</code>, <code>FLAG</code>. Objects: <code>COIN</code>, <code>GEM</code>, <code>KEY</code>, <code>DOOR</code>, <code>CHEST</code>, <code>CRATE</code>, <code>HEART</code>, <code>STAR</code>, <code>BOMB</code>, <code>TARGET</code> (corner marks round an empty middle — where a crate goes, a checkpoint, a landing pad).</p>
+<p>Those groups are by meaning; the enum's ids run in the order the tiles were added, since an id is part of the contract (<code>Art()</code> takes one, and a game may have written one into savedata).</p>
+<p>The set lives in its own VRAM region — sprite bank <code>tiles::BANK</code> (13), at cell (16,48) — so it never collides with a sprite sheet on bank 0 or with the built-in font. Object tiles have transparent surroundings: put a terrain tile on a second BG layer behind them, or let <code>cls()</code> show through.</p>
+<p><code>tiles::Art(id)</code> returns a tile's 64-character pixel string (8 rows of 8, one hex digit per pixel, 0 = transparent) — the format to copy when writing your own tiles into a bank of your own.</p>
+<hr  />
+<h1><a class="anchor" id="autotoc_md76"></a>
+Sprite flags</h1>
+<div class="fragment"><div class="line"><span class="keywordtype">void</span> fset(u8 sprite_index, u8 flag_index = 0xff, u8 value = 0, u8 sprite_pattern_bank = 0);</div>
+<div class="line">u8   fget(u8 sprite_index, u8 flag_index = 0xff, u8 sprite_pattern_bank = 0);</div>
+</div><!-- fragment --><p>8 flags per sprite (0-7). <code>flag_index == 0xff</code> reads/writes all flags as a bit field. <code>sprite_pattern_bank</code> is a BEEP-8 extension (PICO-8 has a single bank).</p>
+<hr  />
+<h1><a class="anchor" id="autotoc_md78"></a>
+Input</h1>
+<div class="fragment"><div class="line">u32  btn(<a class="code hl_enumeration" href="pico8_8h.html#a162c64b54e656114c4fb99ad809c84b9">Button</a> button = BUTTON_ANY, u8 player = 0);   <span class="comment">// held; no arg -&gt; bitmask of all buttons</span></div>
+<div class="line"><span class="keywordtype">bool</span> btnp(<a class="code hl_enumeration" href="pico8_8h.html#a162c64b54e656114c4fb99ad809c84b9">Button</a> button, u8 player = 0);               <span class="comment">// just-pressed (auto-repeat after 15f, every 4f)</span></div>
+<div class="line">u32  btnr(<a class="code hl_enumeration" href="pico8_8h.html#a162c64b54e656114c4fb99ad809c84b9">Button</a> button, u8 player = 0);               <span class="comment">// frames since released (BEEP-8 extension)</span></div>
+<div class="ttc" id="apico8_8h_html_a162c64b54e656114c4fb99ad809c84b9"><div class="ttname"><a href="pico8_8h.html#a162c64b54e656114c4fb99ad809c84b9">pico8::Button</a></div><div class="ttdeci">Button</div><div class="ttdef"><b>Definition</b> pico8.h:201</div></div>
+</div><!-- fragment --><p>Only player 0 is supported. <code>btn()</code> with no argument returns a bitmask (bit N = <code>BUTTON_N</code>). <code>btn(BUTTON_MOUSE_LEFT)</code> is nonzero while a finger is down or the left mouse button is held — the same state as <code>mousestatus() &amp; LEFT</code>.</p>
+<p>Mouse / touch:</p>
+<div class="fragment"><div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> mousex();          <span class="comment">// sub-pixel X</span></div>
+<div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> mousey();          <span class="comment">// sub-pixel Y</span></div>
+<div class="line">u32 mousestatus();     <span class="comment">// bitmask, MouseBtn::LEFT etc.</span></div>
+<div class="line">s32 stat(<span class="keywordtype">int</span> index);   <span class="comment">// PICO-8 compat: 32=mouse X (int), 33=mouse Y (int), 34=left button</span></div>
+</div><!-- fragment --><p>Prefer <code>mousex()</code>/<code>mousey()</code>/<code>mousestatus()</code>; <code>stat()</code> exists only for PICO-8 compatibility. The one BEEP-8 index is <code>stat(1000)</code>: the number of 32-bit words of this frame's PPU command buffer used so far (16384 in all) — read it at the end of <code>_draw()</code> to see how close a frame comes to the limit. Every other index returns 0.</p>
+<p>These describe a single pointer: the most recently begun touch that is still down, or the mouse. A one-finger game needs nothing else on either phone or desktop.</p>
+<p>Multi-touch (BEEP-8 extension; use only when two or more fingers must be distinguished):</p>
+<div class="fragment"><div class="line"><span class="keyword">struct </span><a class="code hl_struct" href="structpico8_1_1_touch.html">Touch</a> {</div>
+<div class="line">  u8   id;        <span class="comment">// constant while this contact lives (1..255; 0 = invalid)</span></div>
+<div class="line">  <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a>  x, y;      <span class="comment">// current position          -- same units as mousex()/mousey()</span></div>
+<div class="line">  <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a>  px, py;    <span class="comment">// position last frame       -- (x - px) is this frame&#39;s movement</span></div>
+<div class="line">  u16  frames;    <span class="comment">// frames alive (1 on the frame it began)</span></div>
+<div class="line">  <span class="keywordtype">bool</span> pressed;   <span class="comment">// began on this frame</span></div>
+<div class="line">  <span class="keywordtype">bool</span> released;  <span class="comment">// ended on this frame; x,y hold the final position</span></div>
+<div class="line">  <span class="keywordtype">bool</span> ismouse;   <span class="comment">// mouse rather than finger</span></div>
+<div class="line">};</div>
+<div class="line"> </div>
+<div class="line"><span class="keywordtype">int</span>          touchcount();       <span class="comment">// contacts tracked right now (0..PICO8_TOUCH_MAX, = 8)</span></div>
+<div class="line"><span class="keyword">const</span> <a class="code hl_struct" href="structpico8_1_1_touch.html">Touch</a>&amp; touch(<span class="keywordtype">int</span> idx);     <span class="comment">// idx&#39;th contact, oldest-first; out of range -&gt; id == 0</span></div>
+<div class="line"><span class="keyword">const</span> <a class="code hl_struct" href="structpico8_1_1_touch.html">Touch</a>* touchbyid(u8 <span class="keywordtype">id</span>);   <span class="comment">// follow one contact across frames; nullptr once gone</span></div>
+<div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a>  touchx(<span class="keywordtype">int</span> idx);  <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a>  touchy(<span class="keywordtype">int</span> idx);</div>
+<div class="line"><span class="keywordtype">bool</span> touchp(<span class="keywordtype">int</span> idx);  <span class="keywordtype">bool</span> touchr(<span class="keywordtype">int</span> idx);   <span class="comment">// pressed / released</span></div>
+<div class="ttc" id="astructpico8_1_1_touch_html"><div class="ttname"><a href="structpico8_1_1_touch.html">pico8::Touch</a></div><div class="ttdoc">One contact point – a finger on the touch panel, or the mouse while its left button is held.</div><div class="ttdef"><b>Definition</b> pico8.h:1441</div></div>
+</div><!-- fragment --><p>Two things to know:</p>
+<ul>
+<li>A contact stays listed for exactly one frame after it is lifted, carrying <code>released</code> &ndash; that is the only frame the release is visible on, and it still counts towards <code>touchcount()</code>. Skip the entries whose <code>released</code> is set when you mean "fingers still down". A finger that touches and lifts inside one frame appears once with both <code>pressed</code> and <code>released</code>; the mouse is sampled once per frame, so a sub-frame click is missed, as it always was for <code>mousestatus()</code>.</li>
+<li><code>idx</code> is not a handle &ndash; lifting an earlier contact shifts the later ones down. Remember <code>Touch::id</code> and use <code>touchbyid()</code> to follow one finger, and never keep the returned pointer past the current frame.</li>
+</ul>
+<hr  />
+<h1><a class="anchor" id="autotoc_md80"></a>
+Math &amp; random</h1>
+<p>Trig uses <b>radians</b> (2π per turn), not PICO-8's [0,1] range. Prefer the <code>pico8::</code>-qualified name to avoid colliding with libc.</p>
+<div class="fragment"><div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> cos(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> rad);      <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> sin(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> rad);      <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> atan2(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x);  <span class="comment">// note (y, x) order</span></div>
+<div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> abs(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x);        <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> flr(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x);        <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> cel(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x);           <span class="comment">// cel = ceil</span></div>
+<div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> max(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y); <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> min(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> y); <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> mid(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> a, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> b, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> c);</div>
+<div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> clamp(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> lo, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> v, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> hi);   <span class="comment">// alias of mid()</span></div>
+<div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> sgn(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x);        <span class="comment">// sgn(0) == 1, per PICO-8</span></div>
+<div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> sqrt(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x);       <span class="comment">// sqrt(negative) == 0, per PICO-8</span></div>
+</div><!-- fragment --><p>Random:</p>
+<div class="fragment"><div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> rnd(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x = 1.0);          <span class="comment">// [0, x), fractional</span></div>
+<div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> rndi(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x);               <span class="comment">// [0, floor(x)), integer value</span></div>
+<div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> rndf(<a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x0, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> x1);      <span class="comment">// [x0, x1], fractional</span></div>
+<div class="line">u32 rndu();                    <span class="comment">// full 32-bit</span></div>
+<div class="line"><span class="keywordtype">void</span> srand(u32 seed);          <span class="comment">// seed the generator</span></div>
+<div class="line"><span class="keyword">template</span>&lt;<span class="keyword">class</span> T&gt; <span class="keyword">const</span> T&amp; rndt(std::span&lt;const T&gt;);   <span class="comment">// random element of a container/array</span></div>
+</div><!-- fragment --><p>All of these draw from one generator, so <code>pico8::srand(seed)</code> makes every one of them — <code>rndt()</code> included — repeat the same sequence.</p>
+<blockquote class="doxtable">
+<p>&zwj;<b>Passing a plain <code>int</code> to these needs care.</b> libc's own <code>srand</code>, <code>sqrt</code> and <code>sin</code> are visible in every app — <code>&lt;<a class="el" href="pico8_8h.html" title="PICO-8-like API definitions for C/C++ in the BEEP-8 environment.">pico8.h</a>&gt;</code> pulls the standard headers in — so they take part in overload resolution alongside these. <code>srand(12345)</code> does not compile: <code>::srand(unsigned)</code> and <code><a class="el" href="pico8_8h.html#ad0a150e5e8f98375a3d442156cf12a8a" title="Initializes the random number generator with a specified seed.">pico8::srand(u32)</a></code> are an equally good match for an <code>int</code> literal (<code>u32</code> is <code>unsigned long</code> on arm-none-eabi), so the call is ambiguous — write <code>pico8::srand(12345)</code> or <code>srand(u32(12345))</code>. The quieter half of the same problem is silent: where a libc overload exists, an <code>int</code> argument WINS it outright, because <code>int</code>→<code>double</code> is a standard conversion while <code>int</code>→<code>fx8</code> is a user-defined one. So <code>sqrt(100)</code> and <code>sin(2)</code> call libc's <code>double</code> versions, not these. Pass an <code>fx8</code> — <code>sqrt(fx8(100))</code> — or name the namespace. </p>
+</blockquote>
+<p>Screen size:</p>
+<div class="fragment"><div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> resw();    <span class="comment">// screen width in pixels</span></div>
+<div class="line"><a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a> resh();    <span class="comment">// screen height in pixels</span></div>
+</div><!-- fragment --><hr  />
+<h1><a class="anchor" id="autotoc_md82"></a>
+Sound — <code>&lt;sound.h&gt;</code></h1>
+<p>Sound is not part of <code><a class="el" href="pico8_8h.html" title="PICO-8-like API definitions for C/C++ in the BEEP-8 environment.">pico8.h</a></code>; it lives in its own header and needs no assets.</p>
+<div class="fragment"><div class="line"><span class="preprocessor">#include &lt;<a class="code" href="sound_8h.html">sound.h</a>&gt;</span></div>
+<div class="ttc" id="asound_8h_html"><div class="ttname"><a href="sound_8h.html">sound.h</a></div><div class="ttdoc">BEEP-8 sound helper — preset sound effects + MML background music.</div></div>
+</div><!-- fragment --><p>Nothing has to be initialised and nothing has to be ticked. The first call that asks for a sound resets the APU and starts a small sequencer thread, clocked by the APU's own 120 Hz interrupt rather than by the game loop (<code>Pico8::run()</code> does not touch sound at all) — so a slow frame does not drag the tempo. A game that never calls into <code>&lt;<a class="el" href="sound_8h.html" title="BEEP-8 sound helper — preset sound effects + MML background music.">sound.h</a>&gt;</code> never touches the APU.</p>
+<p><code>&lt;<a class="el" href="sound_8h.html" title="BEEP-8 sound helper — preset sound effects + MML background music.">sound.h</a>&gt;</code> owns every APU channel. Do not call <code>b8Apu*</code> or write <code>B8_APU_*</code> registers while using it; the low-level driver in <code>&lt;b8/apu.h&gt;</code> is for tools that want raw register control (the sound editor), not for games. For a sound the game steers itself, frame by frame, use <code>tone()</code> (below) instead.</p>
+<h2><a class="anchor" id="autotoc_md83"></a>
+Sound effects</h2>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Function   </th><th class="markdownTableHeadNone">Notes    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code><a class="el" href="sound_8h.html#a08549928a7be55c0cc1a4e3612edbb46" title="Play a preset sound effect once.">sndSfx(SndSfx id)</a></code>   </td><td class="markdownTableBodyNone">Fire-and-forget one-shot. Safe to call while music plays; the effects side owns two tone voices and one noise voice, and the oldest effect is dropped when they are all busy.   </td></tr>
+</table>
+<p>Presets, grouped by the kind of game event:</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Group   </th><th class="markdownTableHeadNone">Presets    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Player action   </td><td class="markdownTableBodyNone"><code>SFX_JUMP</code>, <code>SFX_DOUBLEJUMP</code>, <code>SFX_LAND</code>, <code>SFX_STEP</code>, <code>SFX_SWIPE</code>, <code>SFX_DASH</code>, <code>SFX_SHOOT</code>, <code>SFX_CHARGE</code>    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Weapons   </td><td class="markdownTableBodyNone"><code>SFX_LASER</code>, <code>SFX_MISSILE</code>, <code>SFX_ZAP</code>, <code>SFX_RELOAD</code>    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Impact / destruction   </td><td class="markdownTableBodyNone"><code>SFX_HIT</code>, <code>SFX_BOUNCE</code>, <code>SFX_BREAK</code>, <code>SFX_BLOCK</code>, <code>SFX_CRUSH</code>, <code>SFX_DAMAGE</code>    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Explosions   </td><td class="markdownTableBodyNone"><code>SFX_EXPLODE</code> (mid), <code>SFX_BOOM</code> (deep and long), <code>SFX_BLAST</code> (a sharp crack falling into a low tail), <code>SFX_RUMBLE</code> (a distant roar)    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Pickups / rewards   </td><td class="markdownTableBodyNone"><code>SFX_COIN</code>, <code>SFX_GEM</code>, <code>SFX_HEAL</code>, <code>SFX_POWERUP</code>, <code>SFX_LEVELUP</code>, <code>SFX_UNLOCK</code>, <code>SFX_EXTRALIFE</code>    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Menus / UI   </td><td class="markdownTableBodyNone"><code>SFX_SELECT</code>, <code>SFX_CONFIRM</code>, <code>SFX_CANCEL</code>, <code>SFX_DENY</code>, <code>SFX_BLIP</code>, <code>SFX_TEXT</code>, <code>SFX_PAUSE</code>    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone">Game state   </td><td class="markdownTableBodyNone"><code>SFX_ALARM</code>, <code>SFX_COUNTDOWN</code>, <code>SFX_START</code>, <code>SFX_CLEAR</code>, <code>SFX_VICTORY</code>, <code>SFX_GAMEOVER</code>    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone">Environment   </td><td class="markdownTableBodyNone"><code>SFX_SPLASH</code>, <code>SFX_BUBBLE</code>, <code>SFX_WIND</code>, <code>SFX_FIRE</code>, <code>SFX_DOOR</code>, <code>SFX_ENGINE</code>, <code>SFX_MAGIC</code>, <code>SFX_WARP</code>   </td></tr>
+</table>
+<p>Those 50 names are the complete list. Several of them are two voices at once (a noise body under a pitched thump, a fanfare doubled an octave up), which is why there is no way to layer two of them yourself: pick the one whose name matches the event and let it be one sound.</p>
+<h2><a class="anchor" id="autotoc_md84"></a>
+Music (MML)</h2>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Function   </th><th class="markdownTableHeadNone">Notes    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code><a class="el" href="sound_8h.html#a6b78c39696c1fe1086cf789c33f8adda" title="Play one of the ready-made pieces (SndBgm).">sndBgmPreset(SndBgm id)</a></code>   </td><td class="markdownTableBodyNone">One of six ready-made pieces — music with no MML at all.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>sndBgmPlay(t0, …, t5)</code>   </td><td class="markdownTableBodyNone">Up to 6 tracks, loops forever. <code>t1</code>–<code>t5</code> are optional.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>sndBgmPlayOnce(t0, …)</code>   </td><td class="markdownTableBodyNone">Same, but stops at the end — for jingles.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code><a class="el" href="sound_8h.html#afe7d1965d8c4208cfa6d9a7a01d3bc91" title="Stop the music immediately (sound effects keep working).">sndBgmStop()</a></code> / <code><a class="el" href="sound_8h.html#afc58341fa24150a2ad3272f32cf8cf1b" title="True while music is still playing — useful after sndBgmPlayOnce.">sndBgmIsPlaying()</a></code>   </td><td class="markdownTableBodyNone">Stop / query.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>sndBgmVolume(pct)</code> / <code>sndSfxVolume(pct)</code>   </td><td class="markdownTableBodyNone">Master trims, 0–100.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code><a class="el" href="sound_8h.html#ae1378355dbb511e52fa10837f9c120f5" title="Stop everything — music and all sound effects.">sndStopAll()</a></code>   </td><td class="markdownTableBodyNone">Music and effects.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>sndEcho(ms, pct)</code>   </td><td class="markdownTableBodyNone">Global echo on everything played: delay 1–170 ms, feedback 0–90 %. <b>On by default at 100 ms / 50 %</b>; <code>sndEcho(0, 0)</code> turns it off.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>sndSetWave(slot, "…")</code>   </td><td class="markdownTableBodyNone">Define waveform <code>slot</code> (0–15) from 32 hex digits.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>sndSetWaveData(slot, u8[32])</code>   </td><td class="markdownTableBodyNone">Same, from an array of samples 0–15.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code><a class="el" href="sound_8h.html#a2e319e73831d3f37d70c5ac695338482" title="Restore all 16 waveform slots to the factory table.">sndResetWaves()</a></code>   </td><td class="markdownTableBodyNone">Restore all 16 slots to the factory table.   </td></tr>
+</table>
+<p>Ready-made pieces, the music counterpart of the <code>SFX_*</code> presets — pick a mood and a game has a soundtrack in one line:</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Preset   </th><th class="markdownTableHeadNone">Mood    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>BGM_TITLE</code>   </td><td class="markdownTableBodyNone">Calm and bright — a title screen, a menu, a quiet hub.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>BGM_ACTION</code>   </td><td class="markdownTableBodyNone">Driving, with drums — arcade action, a shooter, a chase.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>BGM_BOSS</code>   </td><td class="markdownTableBodyNone">Minor and urgent, with drums — a boss, a timer running out.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>BGM_PUZZLE</code>   </td><td class="markdownTableBodyNone">Slow and sparse — a puzzle, a map screen, a calm level.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>BGM_CLEAR</code>   </td><td class="markdownTableBodyNone">A one-shot fanfare — stage clear, a win. Does <b>not</b> loop.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>BGM_GAMEOVER</code>   </td><td class="markdownTableBodyNone">A one-shot fall — game over. Does <b>not</b> loop.   </td></tr>
+</table>
+<p>The first four loop forever; the two jingles stop at the end, and either way the music that was playing is replaced — so after a jingle the game is silent until something starts a loop again.</p>
+<p>Tracks are parsed lazily straight off the caller's string, so the strings must outlive playback — string literals or statics, never a local buffer.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">MML   </th><th class="markdownTableHeadNone">Meaning    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>t120</code>   </td><td class="markdownTableBodyNone">Tempo BPM (20–300, global).    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>o4</code> / <code>&gt;</code> / <code>&lt;</code>   </td><td class="markdownTableBodyNone">Octave 1–7 (<code>o4 c</code> = middle C) / up / down.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>l8</code>   </td><td class="markdownTableBodyNone">Default note length: 1, 2, 4, 8, 16, 32.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>v10</code>   </td><td class="markdownTableBodyNone">Volume 0–15.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>q6</code>   </td><td class="markdownTableBodyNone">Gate 1–8 — the note sounds for <code>q/8</code> of its length. 8 = legato.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>@0</code>   </td><td class="markdownTableBodyNone">Waveform 0–15 (0 pulse, 1 saw, 2–7 shaped, 8–15 your own).    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>@w8={…}</code>   </td><td class="markdownTableBodyNone">Define waveform 8 here, as 32 hex digits — see below.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>@n</code>   </td><td class="markdownTableBodyNone">Switch the track to the noise generator, for drums. Low octaves read as kicks, high ones as hats. Only one track at a time — there is a single noise generator, and the track's own tone channel goes silent.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>cdefgab</code>   </td><td class="markdownTableBodyNone">A note; optional <code>+</code>/<code>#</code>/<code>-</code>, then a length (<code>c16</code>), then dots (<code>c4.</code>).    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>r</code> / <code>^</code>   </td><td class="markdownTableBodyNone">Rest / tie.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>[ … ]4</code>   </td><td class="markdownTableBodyNone">Repeat 4 times (nests 4 deep).    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>n60</code>   </td><td class="markdownTableBodyNone">A note by absolute key number 0–95 (48 = <code>o4 a</code> = A4 440 Hz). A length needs a comma: <code>n60,16</code>.   </td></tr>
+</table>
+<p>Whitespace and <code>|</code> are ignored.</p>
+<p>Per-track voicing. These stay set until changed, so they normally sit at the head of a track:</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">MML   </th><th class="markdownTableHeadNone">Meaning    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>mp6,40</code>   </td><td class="markdownTableBodyNone">Vibrato: 6 Hz, ±40 cents. Full form <code>mp&lt;hz&gt;,&lt;cents&gt;,&lt;delay_ms&gt;,&lt;shape&gt;</code>; <code>mp0</code> off.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>mv5,50</code>   </td><td class="markdownTableBodyNone">Tremolo: 5 Hz, dipping 50 % at the bottom of each cycle. Same arguments; <code>mv0</code> off.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>me4</code>   </td><td class="markdownTableBodyNone">Volume envelope decay 0–15. <code>me0</code> holds the level for the whole note (organ, pad); <code>me12</code> is a hard pluck. Default 6.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>me0,300</code>   </td><td class="markdownTableBodyNone">… with a 300 ms fade-in: <code>me&lt;decay&gt;,&lt;attack_ms&gt;</code>.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>ms-600</code>   </td><td class="markdownTableBodyNone">Pitch sweep in cents per second from the start of every note. Negative falls; <code>ms0</code> off.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>mg80</code>   </td><td class="markdownTableBodyNone">Portamento: each note slides in from the previous one over 80 ms. <code>mg0</code> off.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>k-8</code>   </td><td class="markdownTableBodyNone">Detune the track by ±cents. Two tracks a few cents apart read as one thick voice.   </td></tr>
+</table>
+<p>LFO shapes are <code>0</code> sine (default), <code>1</code> triangle, <code>2</code> square — a trill, not a waver — and <code>3</code> a falling ramp. Both LFOs are sampled on the sequencer's 120 Hz tick, so 1–10 Hz is the smooth range and 20 Hz is the ceiling. On an <code>@n</code> noise track only <code>mp</code> does anything: that generator's volume moves in 6 dB steps, too coarse for a tremolo or an envelope.</p>
+<h2><a class="anchor" id="autotoc_md85"></a>
+Your own waveforms</h2>
+<p><code>@0</code>–<code>@15</code> pick one of the chip's 16 waveform slots. Slots 0–7 hold the factory tones; slots <b>8–15 start silent and are yours</b>. A waveform is 32 samples of 4 bits, so it is written as <b>32 hex digits</b>: <code>0</code> the bottom of the wave, <code>f</code> the top, <code>8</code> the middle (silence). Whitespace and <code>|</code> between digits are ignored, and fewer than 32 digits are padded with <code>8</code>.</p>
+<p>Define one from the music itself, or from code — same digits either way:</p>
+<div class="fragment"><div class="line"><a class="code hl_function" href="sound_8h.html#ad56e4b0e96ede813a92af1146d5dc40c">sndBgmPlay</a>(<span class="stringliteral">&quot;@w8={89abcdeffedcba98 7654321001234567} @8 t120 o4 l8 cdefg&quot;</span>);</div>
+<div class="line"> </div>
+<div class="line"><a class="code hl_function" href="sound_8h.html#a0a999457099d383dbec639c7b89e29e9">sndSetWave</a>( 8, <span class="stringliteral">&quot;89abcdeffedcba98 7654321001234567&quot;</span> );   <span class="comment">// a triangle</span></div>
+<div class="line"><a class="code hl_function" href="sound_8h.html#a0a999457099d383dbec639c7b89e29e9">sndSetWave</a>( 9, <span class="stringliteral">&quot;ffffffffffffffff 0000000000000000&quot;</span> );   <span class="comment">// a hard square</span></div>
+<div class="line"><a class="code hl_function" href="sound_8h.html#ad56e4b0e96ede813a92af1146d5dc40c">sndBgmPlay</a> ( <span class="stringliteral">&quot;@8 t120 o4 l8 cdefg&quot;</span>, <span class="stringliteral">&quot;@9 t120 o3 l4 c g&quot;</span> );</div>
+<div class="ttc" id="asound_8h_html_a0a999457099d383dbec639c7b89e29e9"><div class="ttname"><a href="sound_8h.html#a0a999457099d383dbec639c7b89e29e9">sndSetWave</a></div><div class="ttdeci">void sndSetWave(int slot, const char *shape)</div><div class="ttdoc">Define one of the 16 waveform slots, as 32 hex digits.</div><div class="ttdef"><b>Definition</b> sound.cpp:1249</div></div>
+<div class="ttc" id="asound_8h_html_ad56e4b0e96ede813a92af1146d5dc40c"><div class="ttname"><a href="sound_8h.html#ad56e4b0e96ede813a92af1146d5dc40c">sndBgmPlay</a></div><div class="ttdeci">void sndBgmPlay(const char *t0, const char *t1=0, const char *t2=0, const char *t3=0, const char *t4=0, const char *t5=0)</div><div class="ttdoc">Start background music from MML text, looping forever.</div><div class="ttdef"><b>Definition</b> sound.cpp:1215</div></div>
+</div><!-- fragment --><p>Slots are global, not per track: <code>@w8</code> in one track redefines slot 8 for every track using it, which is what makes it a shared instrument. Slots 0–7 can be overwritten too, but <code>sndSfx</code> builds its tone presets out of them — change those and the effects change with them.</p>
+<p>Six tracks is a melody, a counter-melody, a three-note chord and a bass at once — or a lead doubled by a second track a few cents away (<code>k</code>) over a smaller arrangement. Sound effects get the remaining two tone voices plus the effects noise generator.</p>
+<div class="fragment"><div class="line"><span class="keywordtype">void</span> _init()<span class="keyword"> override </span>{</div>
+<div class="line">  <a class="code hl_function" href="sound_8h.html#ad56e4b0e96ede813a92af1146d5dc40c">sndBgmPlay</a>(<span class="stringliteral">&quot;t130 o5 l8 v10 q6 mp6,35,150 [ c e g &gt; c &lt; ]2&quot;</span>,  <span class="comment">// melody, with vibrato</span></div>
+<div class="line">             <span class="stringliteral">&quot;t130 o3 l4 v11 @1 me2 [ c c g g ]2&quot;</span>,             <span class="comment">// bass, long decay</span></div>
+<div class="line">             <span class="stringliteral">&quot;t130 o4 l2 v6  q8 @2 me0 [ e g ]2&quot;</span>,              <span class="comment">// pad, held flat</span></div>
+<div class="line">             <span class="stringliteral">&quot;t130 o4 l2 v6  q8 @2 me0 k8 [ e g ]2&quot;</span>,           <span class="comment">// ... detuned twin</span></div>
+<div class="line">             0,                                                <span class="comment">// (unused)</span></div>
+<div class="line">             <span class="stringliteral">&quot;@n t130 o5 l8 v9 [ c r &gt; c &lt; c ]4&quot;</span>);             <span class="comment">// drums</span></div>
+<div class="line">}</div>
+<div class="line"><span class="keywordtype">void</span> _update()<span class="keyword"> override </span>{ <span class="keywordflow">if</span>( btnp(BUTTON_O) ) <a class="code hl_function" href="sound_8h.html#a08549928a7be55c0cc1a4e3612edbb46">sndSfx</a>(<a class="code hl_enumvalue" href="sound_8h.html#a981093053eaad49cee8732ea3a9bd7ccaf46e84361cb3482754820bd6e8730229">SFX_JUMP</a>); }</div>
+<div class="ttc" id="asound_8h_html_a08549928a7be55c0cc1a4e3612edbb46"><div class="ttname"><a href="sound_8h.html#a08549928a7be55c0cc1a4e3612edbb46">sndSfx</a></div><div class="ttdeci">void sndSfx(SndSfx id)</div><div class="ttdoc">Play a preset sound effect once.</div><div class="ttdef"><b>Definition</b> sound.cpp:1198</div></div>
+<div class="ttc" id="asound_8h_html_a981093053eaad49cee8732ea3a9bd7ccaf46e84361cb3482754820bd6e8730229"><div class="ttname"><a href="sound_8h.html#a981093053eaad49cee8732ea3a9bd7ccaf46e84361cb3482754820bd6e8730229">SFX_JUMP</a></div><div class="ttdeci">@ SFX_JUMP</div><div class="ttdef"><b>Definition</b> sound.h:68</div></div>
+</div><!-- fragment --><h2><a class="anchor" id="autotoc_md86"></a>
+Continuous tones (<code>tone</code>, BEEP-8 extension)</h2>
+<p>For a sound whose pitch and level follow the game continuously — an engine that tracks the revs, a siren, a charging hum, a theremin — neither a fixed <code>SFX_*</code> preset nor MML fits. <code>tone()</code> holds a raw tone on a channel the game drives itself.</p>
+<p>The chip has <b>eight</b> wave channels — six music tracks and two effect voices — so a tone channel has to be reserved first: <code>tonech(n)</code> lends the top <code>n</code> music tracks to the game (tone ch 0 = track 5, ch 1 = track 4, …). A lent track goes quiet but keeps its place in the piece (its <code>@n</code> drums keep playing, since they sound on the noise channel); music written for <code>6 - n</code> tracks or fewer loses nothing. The effect voices are never touched.</p>
+<table class="markdownTable">
+<tr class="markdownTableHead">
+<th class="markdownTableHeadNone">Function   </th><th class="markdownTableHeadNone">Notes    </th></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>tonech(n)</code>   </td><td class="markdownTableBodyNone">Reserve <code>n</code> tone channels, 0–4 (clamped). Call once, e.g. in <code>_init()</code>. <code>tonech(0)</code> hands them all back; a returned track rejoins on its next note. <code>tonech()</code> returns the current count.    </td></tr>
+<tr class="markdownTableRowEven">
+<td class="markdownTableBodyNone"><code>tone(ch, wave, hz, vol)</code>   </td><td class="markdownTableBodyNone">Channel <code>0</code>..<code>tonech()-1</code> (anything else does nothing); waveform slot 0–15 (same as <code>@0</code>–<code>@15</code>); <code>hz</code> is an <code>fx8</code> frequency in Hz, fractions count; <code>vol</code> 0–255, perceptual curve, ~180 ≈ a music track at <code>v15</code>. Keeps sounding at the last values until <code>toneoff()</code>. Call it every frame — pitch changes glide with no click. <code>hz &lt;= 0</code> or <code>vol == 0</code> silences.    </td></tr>
+<tr class="markdownTableRowOdd">
+<td class="markdownTableBodyNone"><code>toneoff(ch = -1)</code>   </td><td class="markdownTableBodyNone">Silence one channel, or all reserved ones. <code><a class="el" href="sound_8h.html#ae1378355dbb511e52fa10837f9c120f5" title="Stop everything — music and all sound effects.">sndStopAll()</a></code> silences them too (the reservation stays).   </td></tr>
+</table>
+<div class="fragment"><div class="line"><span class="keywordtype">void</span> _init()<span class="keyword"> override </span>{ tonech(2); }   <span class="comment">// the music keeps tracks 0..3</span></div>
+<div class="line"><span class="keywordtype">void</span> _update()<span class="keyword"> override </span>{</div>
+<div class="line">  rpm = btn(BUTTON_O) ? min(rpm + 150, <a class="code hl_typedef" href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a>(12000)) : max(rpm - 100, <a class="code hl_class" href="classfpm_1_1fixed.html">fx8</a>(1500));</div>
+<div class="line">  tone(0, 1, rpm / 60, 160);   <span class="comment">// saw at the firing frequency</span></div>
+<div class="line">  tone(1, 0, rpm / 120, 90);   <span class="comment">// square an octave below, for body</span></div>
+<div class="line">}</div>
+<div class="ttc" id="asubmath_8h_html_a3c7575e4052233f0448150e835947be1"><div class="ttname"><a href="submath_8h.html#a3c7575e4052233f0448150e835947be1">fx8</a></div><div class="ttdeci">fpm::fixed&lt; std::int32_t, std::int64_t, 8 &gt; fx8</div><div class="ttdoc">Alias for fixed-point type with 8 fractional bits.</div><div class="ttdef"><b>Definition</b> submath.h:56</div></div>
+</div><!-- fragment --><p>Loud tones on top of loud music add up and can clip — keep <code>vol</code> around 100–170 under music. Remember to <code>toneoff()</code> on pause / game over; nothing stops a tone on its own.</p>
+<blockquote class="doxtable">
+<p>&zwj;Browsers only start audio after the first tap/click on the page, so the opening moment of a game is silent no matter what this API does. A "TAP TO START" hint is the usual fix. </p>
+</blockquote>
+<h1><a class="anchor" id="autotoc_md87"></a>
+Key differences from PICO-8</h1>
 <ol type="1">
-<li><b>Multiple Palettes:</b> <br  />
- BEEP-8 allows selecting from multiple palettes (up to 16), unlike PICO-8, which only allows switching between the draw and screen palettes.</li>
-<li><b>C/C++ Environment:</b> <br  />
- While PICO-8 is Lua-based, BEEP-8 runs in a C/C++ environment, offering improved performance and access to C/C++ libraries and functions.</li>
-<li><b>Enhanced Drawing Functions:</b> <br  />
- Drawing functions such as <code>rectfill</code> and <code>circ</code> in BEEP-8 are slightly different from PICO-8, including additional features like depth handling with <code>setz()</code>. </li>
+<li><b>C/C++ instead of Lua</b> — subclass <code>Pico8</code>, override <code>_init</code>/<code>_update</code>/<code>_draw</code>, call <code>run()</code>.</li>
+<li><b>Multiple palettes</b> — up to 16, selected via <code>palsel</code>/<code>selpal</code>; <code>pal()</code>'s 3rd argument picks the palette, not draw-vs-screen.</li>
+<li><b>Multiple VRAM banks</b> — 16 banks of 128×128; <code>sprb()</code>/<code>lsp()</code> reach banks beyond bank 0.</li>
+<li><b>Depth sorting</b> — <code>setz()</code>/<code>getz()</code>/<code>maxz()</code> give every draw call an explicit z; there is no <code>flip()</code>.</li>
+<li><b>Exclusive end coordinates</b> — <code>rect</code>/<code>rectfill</code>/<code>line</code> do not draw the <code>x1</code>/<code>y1</code> edge (PICO-8 is inclusive on both). <code>rect</code> and <code>rectfill</code> cover the same box for the same args.</li>
+<li><b>Two text layers</b> — <code>sprint()</code> (sprite layer, re-issue each frame) vs. <code>print()</code> (background tiles, persistent). Text color is independent of <code>color()</code>.</li>
+<li><b>Radians</b> — <code>sin</code>/<code>cos</code>/<code>atan2</code> use radians; <code>atan2</code> takes <code>(y, x)</code>.</li>
+<li><b>Extensions</b> — <code>poly()</code> (filled triangle), <code>btnr()</code>, <code>rndi/rndf/rndu/rndt</code>, sub-pixel mouse (<code>mousex</code>/<code>mousey</code>), multi-touch (<code>touchcount</code>/<code>touch</code>/<code>touchbyid</code>), and continuous tones (<code>tone</code>/<code>toneoff</code>).</li>
+<li><b>No <code>sfx()</code> / <code>music()</code></b> — those are PICO-8-only. BEEP-8's sound is <code>&lt;<a class="el" href="sound_8h.html" title="BEEP-8 sound helper — preset sound effects + MML background music.">sound.h</a>&gt;</code> (preset effects + MML music) plus <code>tone()</code> for sounds the game steers itself; see the Sound section above.</li>
+<li><b>Different <code>map()</code></b> — configure with <code>mapsetup()</code>, then <code>map(upix, vpix)</code> draws the whole layer at a scroll offset (ignores <code>camera()</code>); it is not PICO-8's <code>map(cel_x, cel_y, sx, sy, ...)</code>.</li>
 </ol>
+<h2><a class="anchor" id="autotoc_md88"></a>
+Not currently supported</h2>
+<p><code>sspr</code> (scaled sprite blit), <code>flip()</code>, <code>palt()</code> (per-color transparency), <code>pget()</code>, and <code>sset()</code> are not implemented. </p>
 </div></div><!-- contents -->
 </div><!-- PageDoc -->
 <!-- start footer part -->

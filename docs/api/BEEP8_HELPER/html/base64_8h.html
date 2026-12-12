@@ -5,7 +5,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=11"/>
 <meta name="generator" content="Doxygen 1.12.0"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>BEEP-8 Helper Lib: Member List</title>
+<title>BEEP-8 Helper Lib: include/base64.h File Reference</title>
 <link href="tabs.css" rel="stylesheet" type="text/css"/>
 <script type="text/javascript" src="jquery.js"></script>
 <script type="text/javascript" src="dynsections.js"></script>
@@ -83,20 +83,41 @@ $(function(){ initResizable(false); });
 
 <div id="nav-path" class="navpath">
   <ul>
-<li class="navelem"><b>pico8</b></li><li class="navelem"><a class="el" href="structpico8_1_1_large_struct.html">LargeStruct</a></li>  </ul>
+<li class="navelem"><a class="el" href="dir_d44c64559bbebec7f509842c48db8b23.html">include</a></li>  </ul>
 </div>
 </div><!-- top -->
 <div id="doc-content">
 <div class="header">
-  <div class="headertitle"><div class="title">pico8::LargeStruct Member List</div></div>
+  <div class="summary">
+<a href="#func-members">Functions</a>  </div>
+  <div class="headertitle"><div class="title">base64.h File Reference</div></div>
 </div><!--header-->
 <div class="contents">
 
-<p>This is the complete list of members for <a class="el" href="structpico8_1_1_large_struct.html">pico8::LargeStruct</a>, including all inherited members.</p>
-<table class="directory">
-  <tr bgcolor="#f0f0f0" class="even"><td class="entry"><b>data</b> (defined in <a class="el" href="structpico8_1_1_large_struct.html">pico8::LargeStruct</a>)</td><td class="entry"><a class="el" href="structpico8_1_1_large_struct.html">pico8::LargeStruct</a></td><td class="entry"></td></tr>
-  <tr bgcolor="#f0f0f0" class="odd"><td class="entry"><b>x</b> (defined in <a class="el" href="structpico8_1_1_large_struct.html">pico8::LargeStruct</a>)</td><td class="entry"><a class="el" href="structpico8_1_1_large_struct.html">pico8::LargeStruct</a></td><td class="entry"></td></tr>
-</table></div><!-- contents -->
+<p>Base64url (RFC 4648 §5) encode/decode &ndash; no padding, URL-safe alphabet.  
+<a href="#details">More...</a></p>
+
+<p><a href="base64_8h_source.html">Go to the source code of this file.</a></p>
+<table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
+Functions</h2></td></tr>
+<tr class="memitem:a848b5d836cd2df1b6ecfac209d2bc5c9" id="r_a848b5d836cd2df1b6ecfac209d2bc5c9"><td class="memItemLeft" align="right" valign="top"><a id="a848b5d836cd2df1b6ecfac209d2bc5c9" name="a848b5d836cd2df1b6ecfac209d2bc5c9"></a>
+int&#160;</td><td class="memItemRight" valign="bottom"><b>base64::encodedLen</b> (int len)</td></tr>
+<tr class="separator:a848b5d836cd2df1b6ecfac209d2bc5c9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a83a1559f8e5cd99f22c57e7be2ef24cd" id="r_a83a1559f8e5cd99f22c57e7be2ef24cd"><td class="memItemLeft" align="right" valign="top"><a id="a83a1559f8e5cd99f22c57e7be2ef24cd" name="a83a1559f8e5cd99f22c57e7be2ef24cd"></a>
+int&#160;</td><td class="memItemRight" valign="bottom"><b>base64::decodedLen</b> (int len)</td></tr>
+<tr class="separator:a83a1559f8e5cd99f22c57e7be2ef24cd"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:aed3fe066b8ba0b729b640299018f06ba" id="r_aed3fe066b8ba0b729b640299018f06ba"><td class="memItemLeft" align="right" valign="top"><a id="aed3fe066b8ba0b729b640299018f06ba" name="aed3fe066b8ba0b729b640299018f06ba"></a>
+int&#160;</td><td class="memItemRight" valign="bottom"><b>base64::encode</b> (const void *src, int srclen, char *dst, int dstcap)</td></tr>
+<tr class="separator:aed3fe066b8ba0b729b640299018f06ba"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac25e7aec591c90688108743049959e7d" id="r_ac25e7aec591c90688108743049959e7d"><td class="memItemLeft" align="right" valign="top"><a id="ac25e7aec591c90688108743049959e7d" name="ac25e7aec591c90688108743049959e7d"></a>
+int&#160;</td><td class="memItemRight" valign="bottom"><b>base64::decode</b> (const char *src, int srclen, void *dst, int dstcap)</td></tr>
+<tr class="separator:ac25e7aec591c90688108743049959e7d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+</table>
+<a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>Base64url (RFC 4648 §5) encode/decode &ndash; no padding, URL-safe alphabet. </p>
+<p>Uses '-' and '_' in place of '+' and '/' and omits '=' padding, so the output can be embedded directly in a URL query string with no percent- escaping (same convention already used by the score server's submit token, see b8helper/leaderboard.cpp). Intended companion to <a class="el" href="cloudsave_8h.html" title="Global (server-backed) key-value storage shared across all clients of an app – the networked counterp...">cloudsave.h</a> for storing binary blobs (e.g. PNG bytes) as opaque strings. </p>
+</div></div><!-- contents -->
 <!-- start footer part -->
 <hr class="footer"/><address class="footer"><small>
 Generated by&#160;<a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0

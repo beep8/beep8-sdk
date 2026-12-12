@@ -136,6 +136,9 @@ Functions</h2></td></tr>
 <tr class="memitem:a022532279b71dff6ffd578fd76ae0602" id="r_a022532279b71dff6ffd578fd76ae0602"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a022532279b71dff6ffd578fd76ae0602">b8SysIrqWait</a> (u32 irq)</td></tr>
 <tr class="memdesc:a022532279b71dff6ffd578fd76ae0602"><td class="mdescLeft">&#160;</td><td class="mdescRight">Wait for an IRQ.  <br /></td></tr>
 <tr class="separator:a022532279b71dff6ffd578fd76ae0602"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ab842c95fc79ca81c9afe0223832763ee" id="r_ab842c95fc79ca81c9afe0223832763ee"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab842c95fc79ca81c9afe0223832763ee">b8SysIrqClearAndWait</a> (u32 irq)</td></tr>
+<tr class="memdesc:ab842c95fc79ca81c9afe0223832763ee"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clear pending IRQ events and wait for the next occurrence.  <br /></td></tr>
+<tr class="separator:ab842c95fc79ca81c9afe0223832763ee"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>System utility functions for the BEEP-8 system. </p>
@@ -250,6 +253,43 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="ab842c95fc79ca81c9afe0223832763ee" name="ab842c95fc79ca81c9afe0223832763ee"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab842c95fc79ca81c9afe0223832763ee">&#9670;&#160;</a></span>b8SysIrqClearAndWait()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int b8SysIrqClearAndWait </td>
+          <td>(</td>
+          <td class="paramtype">u32</td>          <td class="paramname"><span class="paramname"><em>irq</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">extern</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Clear pending IRQ events and wait for the next occurrence. </p>
+<p>This function discards every occurrence of the IRQ that has already happened &ndash; the helper thread's sem_post backlog and an occurrence the kernel is still holding as pending for that thread (see <a class="el" href="#a022532279b71dff6ffd578fd76ae0602" title="Wait for an IRQ.">b8SysIrqWait()</a>) &ndash; in one step, then waits for the next IRQ event. Use this API when you want to ensure that only the next interrupt will cause the wait to return (<a class="el" href="ppu_8h.html#adc0d6690bf2a8e1eaf437e57b32baf0e" title="Waits for the next V-blank interval.">b8PpuVsyncWait()</a> uses it, so a frame that overran 16.7 ms waits for the next VBLANK instead of returning on the one it missed).</p>
+<p>An occurrence the helper thread has been woken for but not posted yet (it was preempted in between) is discarded too: the kernel drops that one post.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">irq</td><td>The IRQ number to clear and wait for. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on failure (errno is set to EINVAL if irq is invalid). </dd></dl>
+<dl class="section see"><dt>See also</dt><dd><a class="el" href="#a022532279b71dff6ffd578fd76ae0602" title="Wait for an IRQ.">b8SysIrqWait</a> </dd></dl>
+
+</div>
+</div>
 <a id="a022532279b71dff6ffd578fd76ae0602" name="a022532279b71dff6ffd578fd76ae0602"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a022532279b71dff6ffd578fd76ae0602">&#9670;&#160;</a></span>b8SysIrqWait()</h2>
 
@@ -274,14 +314,16 @@ Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Wait for an IRQ. </p>
-<p>This function waits for the specified IRQ to occur.</p>
+<p>This function waits for the specified IRQ to occur. It does not clear any pending IRQ events that occurred before this call. If you need to discard pending events before waiting, see </p><dl class="section see"><dt>See also</dt><dd><a class="el" href="#ab842c95fc79ca81c9afe0223832763ee" title="Clear pending IRQ events and wait for the next occurrence.">b8SysIrqClearAndWait</a>.</dd></dl>
+<p>Each IRQ occurrence is posted to a per-IRQ semaphore by a helper thread. An occurrence that arrives while that helper is still busy with the previous one is not dropped: the kernel marks it pending and the helper posts it as soon as it gets back to waiting. Occurrences that pile up in that window coalesce into one.</p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">irq</td><td>The IRQ number to wait for. </td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success; an error code on failure. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on failure (errno is set accordingly). </dd></dl>
+<dl class="section see"><dt>See also</dt><dd><a class="el" href="#ab842c95fc79ca81c9afe0223832763ee" title="Clear pending IRQ events and wait for the next occurrence.">b8SysIrqClearAndWait</a> </dd></dl>
 
 </div>
 </div>
@@ -474,7 +516,7 @@ Functions</h2></td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>0 on success; an error code on failure. </dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>0 on success; -1 on failure (errno is set, see <a class="el" href="errno_8h.html" title="Error handling functions and definitions for the BEEP-8 system.">b8/errno.h</a>). </dd></dl>
 
 </div>
 </div>
