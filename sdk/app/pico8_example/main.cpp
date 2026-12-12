@@ -218,9 +218,6 @@ static  void  update() {
 }
 
 static  void  draw() {
-  // Enable or disable the debug string output via dprint().
-  dprintenable(false);
-
   // Initialize the camera state.
   camera();
 
@@ -257,9 +254,9 @@ static  void  draw() {
     print("Coin:%d", cnt_coin_disp);
   }
 
-  // Perform a debug print every 32 frames.
-  // Enable by setting dprintenable(true).
-  if (!(frame & 31)) dprint("frame=%d\n", frame);
+  // Debug output: printf() writes to the log console, not to the screen.
+  // Uncomment to print the frame counter every 32 frames.
+  // if (!(frame & 31)) printf("frame=%d\n", frame);
 
   spr(SPR_DRAGONFLY + ((frame>>1)&1), pos_dragon_fly.x-4, pos_dragon_fly.y-4-20);
   setz(maxz() - 1);
