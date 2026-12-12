@@ -34,3 +34,7 @@
 **/obj/
 
 .DS_Store
+
+# Library listings written next to the archives by the build
+*.a.lst
+*.a.size
