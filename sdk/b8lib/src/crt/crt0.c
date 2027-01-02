@@ -654,8 +654,9 @@ int _fork(void){
   `used` alone is check-then-set: two threads opening the same path could
   both see it 0 and both call the driver's open; the loser's failure path
   then cleared `used` / f_priv under the winner. Likewise two close() calls
-  could both run the driver's close on the same File. With the lock the
-  second thread gets EBUSY, as it would have had it arrived a moment later.
+  could both run the driver's close on the same File. With the lock a
+  second open gets EBUSY, as it would have had it arrived a moment later;
+  a close waits for the lock instead (see _close()).
   (_b8SysAtomicSwap() is one SWP instruction, see sys.c.)
 */
 extern  u32 _b8SysAtomicSwap( volatile u32* addr, u32 value );
@@ -738,9 +739,14 @@ int _close( int file) {
     return -1;
   }
 
-  if( !file_trylock( file ) ){
-    set_errno(EBUSY);   // another thread is opening / closing this fd right now
-    return -1;
+  // Wait for the lock rather than fail: a close() that gave up here would leave
+  // the slot `used` with the FILE already freed by newlib, locking the path out
+  // for the rest of the run. Whoever holds it is either an _open_r() about to
+  // see `used` and back off with EBUSY, or another close() (after which `used`
+  // is 0 and this one returns EINVAL below) -- an open that is inside the
+  // driver cannot be racing a close of the same slot, since `used` was 0.
+  while( !file_trylock( file ) ){
+    pthread_yield();
   }
 
   if( 0 == pfile->used ){

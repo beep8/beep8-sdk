@@ -85,6 +85,15 @@ static  void* _b8HifRecvThread(void* arg ){
         const u16 yhi = _b8HifRecvSci();
         ev.yp = (yhi<<8) | ylo;
 
+        // Queue the event before touching _mouse_status. A reader that samples
+        // is_dragging and then drains the queue (pico8's hif_update()) must never
+        // see a finger's is_dragging without that finger's TOUCH_START, or it
+        // takes the finger for the mouse and counts one touch twice (TODO 148).
+        // In this order the worst it can see is the event without the flag,
+        // which it handles: the finger contact alone, or a mouse press one
+        // frame later.
+        _b8HifEventPushBack( &ev );
+
         switch( type ){
           case  B8_HIF_EV_MOUSE_DOWN:
           case  B8_HIF_EV_MOUSE_MOVE:
@@ -117,8 +126,6 @@ static  void* _b8HifRecvThread(void* arg ){
         } else if ( type == B8_HIF_EV_MOUSE_UP ){
           _mouse_status.is_dragging = 0;
         }
-
-        _b8HifEventPushBack( &ev );
       }break;
 
       default:break;
