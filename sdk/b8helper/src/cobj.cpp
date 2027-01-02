@@ -64,6 +64,11 @@ void  CObjHolder_Reset(){
       }
       _list_doomed.splice( _list_doomed.end(), _list_all_cobj[ ii ] );
     }
+    // Blank the entries in place (iterators stay valid; gc erases them), so
+    // that a following Handle_Reset() cannot make them alias new handles.
+    for( ii=0 ; ii < N_MAX_PRIORITY ; ++ii ){
+      for( HObj& h : _list_hobjs[ ii ] ) h = HANDLE_NULL;
+    }
     return;
   }
 
