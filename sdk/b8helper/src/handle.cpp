@@ -39,13 +39,23 @@ void  Handle_Dump(){
 }
 
 u32		Handle_Entry( void* pPtr ) {
-	const u32 hdl = _Handle++;
-	u32* pw = &_Table[ (hdl & H_TABLE_MASK) << (EXP_2_WIDTH+1) ];
-  u32 ii = 0;
-  for( ; ii < W_TABLE ; ++ii,pw+=2 ){
-    if( 0 == *pw )  break;
+  // A handle lives in bucket (hdl & H_TABLE_MASK). If that bucket is full,
+  // skip the number and try the next one, which maps to the next bucket.
+  // The extra try makes up for skipping HANDLE_NULL when _Handle wraps.
+  u32 hdl = HANDLE_NULL;
+  u32* pw = nullptr;
+  for( u32 nn=0 ; nn <= H_TABLE && !pw ; ++nn ){
+    hdl = _Handle++;
+    if( HANDLE_NULL == hdl ) continue;
+    u32* pr = &_Table[ (hdl & H_TABLE_MASK) << (EXP_2_WIDTH+1) ];
+    for( u32 ii=0 ; ii < W_TABLE ; ++ii,pr+=2 ){
+      if( 0 == *pr ){
+        pw = pr;
+        break;
+      }
+    }
   }
-  _ASSERT( ii < W_TABLE , "not enough work memory in handle.cpp" );
+  _ASSERT( pw , "not enough work memory in handle.cpp" );
 
 	*pw++ = static_cast< u32 >( hdl );
 	_StrongCast scast;
