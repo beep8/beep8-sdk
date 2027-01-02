@@ -49,7 +49,7 @@
    - change N -> MT_N
    - change the file name "mt19937ar.c" -> "MT.h"
 */
-#include <stdint.h>
+#include <mt.h>
 
 /* Period parameters */
 #define MT_N 624
@@ -161,13 +161,16 @@ int32_t genrand_min_max(int32_t min_, int32_t max_) {
 
   const uint32_t range = (uint32_t)max_ - (uint32_t)min_ + 1;
 
-  if (range > 0x7fffffff) {
-      int32_t random_val;
+  /* range wraps to 0 when [min_, max_] covers all of int32_t. */
+  if (range == 0) return (int32_t)genrand_int32();
+
+  /* genrand_int31() only has 2^31 values, so wider ranges need 32 bits. */
+  if (range > 0x80000000UL) {
+      uint32_t random_val;
       do {
-          random_val = genrand_int31();
-      } while ((uint32_t)random_val >= range);
-      return min_ + random_val;
-  } else {
-      return min_ + genrand_int31() % range;
+          random_val = genrand_int32();
+      } while (random_val >= range);
+      return (int32_t)((uint32_t)min_ + random_val);
   }
+  return min_ + genrand_int31() % range;
 }

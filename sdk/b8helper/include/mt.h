@@ -89,7 +89,7 @@ extern int32_t genrand_int31(void);
  * @param max_ The maximum value of the range.
  * @return A random number in the specified range.
  */
-extern int32_t genrand_min_max(int min_, int max_);
+extern int32_t genrand_min_max(int32_t min_, int32_t max_);
 
 #ifdef __cplusplus
 }
