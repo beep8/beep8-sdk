@@ -33,7 +33,8 @@ static long json_int( const char* json, const char* field, long defval ){
 }
 
 // Copy the string value following `field` (e.g. field="\"data\":\"") into dst
-// up to dstcap-1 bytes. No escaping is expected (values are base64url/ASCII).
+// up to dstcap-1 bytes. JSON escapes are not decoded, so a value containing
+// '"' or '\\' cannot be read back (see cloudsave.h).
 // Returns the copied length, or -1 if the field is absent or its closing quote
 // is not reached (a response cut short, or one longer than dst).
 static int json_str( const char* json, const char* field, char* dst, int dstcap ){
@@ -100,8 +101,8 @@ bool cloudsave::Set( const char* key, const char* value, int len ){
     int n = len - off;
     if( n > CHUNK ) n = CHUNK;
 
-    // value is caller-guaranteed URL-safe (base64url, or plain alnum/JSON
-    // with no reserved characters) -- see cloudsave.h. No percent-encoding.
+    // No percent-encoding: the caller passes base64url or other characters
+    // that survive as-is -- see cloudsave.h.
     int wlen = snprintf( url, sizeof(url), "%s/set?key=%s&off=%d&total=%d&data=",
                           CS_BASE, key, off, len );
     memcpy( url + wlen, value + off, n );
