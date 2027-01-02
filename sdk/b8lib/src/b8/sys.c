@@ -63,6 +63,20 @@ u32   b8SysGetCpuClock(void){
   return  B8_INF_CPUCLK;
 }
 
+/*
+  Atomic exchange: store `value` at `addr` and return what was there. SWP is
+  one instruction, so no other thread can run between the load and the store
+  (single core; user mode cannot mask the scheduler tick). This is the
+  test-and-set behind the try-locks in b8SysSetupIrqWait() and crt0.c's
+  _open_r()/_close(). Internal: not declared in a public header.
+*/
+u32   _b8SysAtomicSwap( volatile u32* addr, u32 value ){
+  u32 old;
+  __asm__ volatile( "swp %0, %1, [%2]" : "=&r"(old) : "r"(value), "r"(addr) : "memory" );
+  return old;
+}
+
+static  volatile u32  _irq_setup_lock = 0;
 static  u32       _irq_use_map = 0x00000000;
 static  sem_t     _sem_irq_sync[ B8_IRQ_NUM_OF_INTERRUPTS ] = {0};
 static  pthread_t _irq_thread  [ B8_IRQ_NUM_OF_INTERRUPTS ] = {0};
@@ -124,12 +138,29 @@ int   b8SysSetupIrqWait( u32 irq ){
     return -1;
   }
 
-  if( _irq_use_map & (1<<irq) ){
+  if( _irq_use_map & (1u<<irq) ){
+    return  B8_OS_OK;
+  }
+
+  // One setup at a time. Without this, two threads setting up the same IRQ
+  // could both see it unused: both sem_init() the same sem_t (leaking a
+  // slot), and the one whose pthread_create() lost would sem_destroy() the
+  // semaphore the winner's IRQ thread posts to. The holder only runs
+  // sem_init() + pthread_create() (it never blocks), so yield until it is
+  // done, then look at the map again.
+  while( _b8SysAtomicSwap( &_irq_setup_lock , 1 ) ){
+    pthread_yield();
+  }
+  if( _irq_use_map & (1u<<irq) ){
+    _irq_setup_lock = 0;
     return  B8_OS_OK;
   }
 
   int ret = sem_init( &_sem_irq_sync[ irq ] , 0, 0);
-  if( ret < 0 ) return -1;    // errno already set
+  if( ret < 0 ){
+    _irq_setup_lock = 0;
+    return -1;                // errno already set
+  }
 
   pthread_attr_t attr;
   pthread_attr_init(&attr);
@@ -140,10 +171,12 @@ int   b8SysSetupIrqWait( u32 irq ){
   ret = pthread_create( &_irq_thread[irq] , &attr, _b8SysIrqThread, &_sem_irq_sync[ irq ] );
   if( ret != 0 ){             // pthread_create() returns the errno value
     sem_destroy( &_sem_irq_sync[ irq ] );   // don't leak the slot; a retry inits it again
+    _irq_setup_lock = 0;
     set_errno( ret );
     return -1;
   }
 
-  _irq_use_map |= 1<<irq;
+  _irq_use_map |= 1u<<irq;
+  _irq_setup_lock = 0;
   return  0;
 }

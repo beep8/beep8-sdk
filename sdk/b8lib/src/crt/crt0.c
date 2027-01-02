@@ -649,6 +649,24 @@ int _fork(void){
   return -1;  // Always fails
 }
 
+/*
+  One try-lock per file slot, taken for the whole of an open or a close.
+  `used` alone is check-then-set: two threads opening the same path could
+  both see it 0 and both call the driver's open; the loser's failure path
+  then cleared `used` / f_priv under the winner. Likewise two close() calls
+  could both run the driver's close on the same File. With the lock the
+  second thread gets EBUSY, as it would have had it arrived a moment later.
+  (_b8SysAtomicSwap() is one SWP instruction, see sys.c.)
+*/
+extern  u32 _b8SysAtomicSwap( volatile u32* addr, u32 value );
+static  volatile u32 _file_busy[ N_MAX_FILES ];
+static  int   file_trylock( int fd ){
+  return  0 == _b8SysAtomicSwap( &_file_busy[ fd ] , 1 );
+}
+static  void  file_unlock( int fd ){
+  _file_busy[ fd ] = 0;
+}
+
 int _open_r(struct _reent *r, const char *buf, int flags, int mode) {
   (void)r;(void)flags;(void)mode;
   for( int fd=0 ; fd < N_MAX_FS_DRIVER ; ++fd ){
@@ -668,7 +686,13 @@ int _open_r(struct _reent *r, const char *buf, int flags, int mode) {
       return -1;
     }
 
+    if( !file_trylock( fd ) ){
+      set_errno( EBUSY );  // another thread is opening / closing this path right now
+      return -1;
+    }
+
     if( pfile->used ){
+      file_unlock( fd );
       set_errno( EBUSY );  // same path is already open
       return -1;
     }
@@ -683,10 +707,12 @@ int _open_r(struct _reent *r, const char *buf, int flags, int mode) {
       if( ret < 0 ){
         pfile->used   = 0;
         pfile->f_priv = 0;
+        file_unlock( fd );
         set_errno( -ret );
         return -1;
       }
     }
+    file_unlock( fd );
     return fd;
   }
   set_errno( ENOENT );
@@ -712,7 +738,13 @@ int _close( int file) {
     return -1;
   }
 
+  if( !file_trylock( file ) ){
+    set_errno(EBUSY);   // another thread is opening / closing this fd right now
+    return -1;
+  }
+
   if( 0 == pfile->used ){
+    file_unlock( file );
     set_errno(EINVAL);
     return -1;
   }
@@ -725,6 +757,7 @@ int _close( int file) {
 
   pfile->used = 0;
   pfile->f_priv = 0;
+  file_unlock( file );
   if( ret < 0 ){
     // The driver's negated errno, as _open_r() does -- except a bare -1, which
     // drivers written to the old contract ("<0 = failed") return: that one
