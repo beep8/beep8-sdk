@@ -548,7 +548,7 @@ static void* internal_sbrk(ptrdiff_t incr, int* err) {
   prev_heap_end = heap_end;
 
   if (heap_end + incr >= (char*)&__stack_top) {
-    *err = -ENOMEM;
+    *err = ENOMEM;        // errno values are positive (was -ENOMEM: TODO 154)
     return (void*) -1;
   }
 
