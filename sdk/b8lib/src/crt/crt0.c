@@ -579,6 +579,15 @@ void* _sbrk_r(struct _reent *reent_ptr, ptrdiff_t incr) {
 
 extern  pthread_t pthread_self(void);
 
+/*
+  Recursive lock: last_thread_id is the thread holding sem_heap, 0 = nobody.
+  Comparing it outside the semaphore is safe (TODO 175): only the holder
+  writes it -- its own id after sem_wait(), 0 before sem_post() -- so it can
+  equal pthread_self() only if this very thread stored it and still holds the
+  lock, whatever the other threads do meanwhile. lock_count is touched by the
+  holder only. A pid is never 0 (os.c, _b8OsAllocTcb()), and sem_wait() /
+  sem_post() are external calls the compiler can't move these globals across.
+*/
 pthread_t last_thread_id = 0;
 int lock_count = 0;
 
