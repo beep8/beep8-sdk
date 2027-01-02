@@ -81,6 +81,10 @@ inline u32 tone_wsg( int ch ){ return BGM_CH0 + (u32)( BGM_TRACKS - 1 - ch ); }
 
 const int MML_REP_DEPTH = 4;
 
+// How many characters of note-less repeat bodies one parse_next() may re-read
+// before it stops honouring their counts -- see the ']' there.
+const int MML_SPIN_MAX = 1024;
+
 // The sequencer's clock. The APU raises B8_IRQ_APUS once per step and steps
 // 120 times a second (200 samples of its 24kHz output per step), so one tick is
 // one interrupt: no counting, no phase to get wrong, and note boundaries land
@@ -963,12 +967,15 @@ void read_wavedef( MmlTrack& t ){
 // starts. Returns false once the track has finished for good.
 bool parse_next( MmlTrack& t, int idx ){
   int wraps = 0;
+  int spin  = 0;             // characters re-read by note-less repeats so far
+  int timed = t.rep_sp;      // levels below this have a note in the current pass
 
   for(;;){
     char c = *t.p;
 
     if( c == 0 ){
       t.rep_sp = 0;                       // tolerate an unbalanced '['
+      timed    = 0;
       // The second wrap without a single note means the string has no playable
       // content at all -- stop instead of spinning forever on it.
       if( g_bgm_loop && ++wraps < 2 ){ t.p = t.start; continue; }
@@ -1042,8 +1049,20 @@ bool parse_next( MmlTrack& t, int idx ){
         if( t.rep_sp > 0 ){
           const int sp = t.rep_sp - 1;
           if( t.rep_n[ sp ] < 0 ) t.rep_n[ sp ] = n;
-          if( --t.rep_n[ sp ] > 0 ) t.p = t.rep_p[ sp ];
-          else                      --t.rep_sp;
+          // A pass that took no time is free to come straight back here, and
+          // four levels of ']9999' would do so 10^16 times with g_lock held.
+          // So note-less passes share a budget, after which their loop just
+          // ends. All they can repeat is commands like '>' or 'v', which have
+          // long settled by then; a loop with a note, rest or tie in it always
+          // gets its full count.
+          const bool idle = sp >= timed;
+          if( --t.rep_n[ sp ] > 0 && !( idle && spin >= MML_SPIN_MAX ) ){
+            if( idle ) spin += (int)( t.p - t.rep_p[ sp ] );
+            t.p = t.rep_p[ sp ];
+          } else {
+            --t.rep_sp;
+          }
+          if( timed > sp ) timed = sp;    // the next pass has no note yet
         }
         continue;
       }
