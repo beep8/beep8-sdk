@@ -191,14 +191,16 @@ EscapeOut& CEscapeSeqDecoder::Stream( s32 code_ ){
           // The parameter is a single palette digit, so read it directly --
           // strtol() is a surprisingly expensive libc call to make on the
           // 4 MHz core for something this hot.
-          int pal = 0;
+          unsigned pal = 0;   // unsigned: an absurdly long number must not wrap negative
           for( char cc : _impl->_Str_0x5b ){
             if( cc < '0' || cc > '9' ) break;
             pal = pal * 10 + ( cc - '0' );
           }
-          _ASSERT( pal>=0 && pal<= 3, "INVALID PAL");
-          eout._Ope = ESO_SEL_PAL;
-          eout._EscapePAL = (EscapePAL)pal;
+          // Anything else is not ours (ESC [ 5 SP q is a terminal's cursor shape).
+          if( pal <= 3 ){
+            eout._Ope = ESO_SEL_PAL;
+            eout._EscapePAL = (EscapePAL)pal;
+          }
           _impl->_EscState = ES_IDLE;
         }break;
 

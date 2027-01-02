@@ -144,8 +144,10 @@ static ssize_t bgprint_write(File* filep,const char *buffer, size_t len) {
       case  ESO_SEL_PAL:{
         dp->_EscapePAL =  (EscapePAL)eout._EscapePAL;
       }break;
+      // Colours, partial clears, z, shadow: nothing a BG tile can honour. Dropped
+      // as sprprint does -- the text may come from outside (an HTTP reply, say)
+      // and must not be able to halt the console.
       default:
-        _ASSERT(false,"[NOTIMPL]");
         break;
     }
   }
