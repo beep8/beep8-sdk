@@ -242,9 +242,12 @@ static  void  touch_advance( u8 hif_id, s32 raw_x, s32 raw_y, bool ended ){
 // on MOUSE_DOWN, so a point born from a hover stays MOUSE_HOVER_MOVE until the
 // next move and the map cannot say whether the button is down.
 //
-// That view is a mouse *emulation*, though: a finger raises is_dragging as well
-// (b8/hif.h documents it), and it already has a contact of its own. So no mouse
-// contact begins while a finger is being tracked, or every touch would count twice.
+// It has to be the mouse-only view: b8HifGetMouseStatus() is a mouse *emulation*
+// that a finger drives as well (b8/hif.h documents it), and a finger already has a
+// contact of its own -- every touch would count twice, and a finger would move or
+// release a mouse being held (TODO 148 / 173). No mouse contact begins while a
+// finger is being tracked; one pressed meanwhile begins when the fingers are gone.
+extern "C" const b8HifMouseStatus* _b8HifGetMouseOnly(void);  // b8lib/src/b8/hif.c, internal
 static  void  touch_advance_mouse( const b8HifMouseStatus* ms, bool dragging ){
   TouchSlot* ss = touch_find_mouse();
   if( dragging ){
@@ -368,10 +371,8 @@ static  void  hif_update(){
 
   touch_frame_begin();
 
-  // Sampled before GetStatus() drains the events: the HIF thread can run in between,
-  // and an is_dragging raised by a finger whose TOUCH_START is not in this frame's
-  // batch yet would be taken for the mouse (see touch_advance_mouse()).
-  const b8HifMouseStatus* ms = _hif_decoder->GetMouseStatus();
+  // Sampled before GetStatus() drains the events, as the HIF thread can run in between.
+  const b8HifMouseStatus* ms = _b8HifGetMouseOnly();
   const bool dragging = ms->is_dragging;
 
   // GetStatus() erases the contacts that ended on the previous call before it
