@@ -1331,7 +1331,15 @@ void pico8::tonech( int n ){
   // was holding, and one handed back stays quiet until its next note.
   const int lo = n < g_tone_n ? n : g_tone_n;
   const int hi = n < g_tone_n ? g_tone_n : n;
-  for( int i = lo ; i < hi ; ++i ) b8ApuStopTone( tone_wsg( i ) );
+  for( int i = lo ; i < hi ; ++i ){
+    b8ApuStopTone( tone_wsg( i ) );
+    // The note the track is in the middle of is over as far as the sequencer is
+    // concerned, or track_modulate() would go on writing its envelope to a
+    // channel that still has tone()'s pitch and waveform. A drum track sounds
+    // on the noise channel, which never changed hands.
+    MmlTrack& t = g_trk[ BGM_TRACKS - 1 - i ];
+    if( !t.noise ) t.sounding = false;
+  }
   g_tone_n = n;
 }
 
