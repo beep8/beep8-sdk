@@ -31,8 +31,6 @@
  *   - pthread_detach
  *   - pthread_join
  *   - pthread_cancel
- *   - pthread_setcanceltype
- *   - pthread_testcancel
  *
  * - The following functions can be called and will set attributes, but the actual scheduling
  *   policy or affinity settings are ignored in this BEEP-8 environment, making them effectively unsupported:
@@ -428,27 +426,6 @@ extern int pthread_join(pthread_t thread, pthread_addr_t *value);
  */
 extern int pthread_cancel(pthread_t thread);
 
-/**
- * @brief Sets the cancelability type of the calling thread.
- *
- * This function is part of the POSIX standard and is used to set the cancelability type (deferred or asynchronous) of the calling thread.
- * However, in this OS environment, this function is not supported and always returns ENOSYS.
- *
- * @param type The new cancelability type.
- * @param oldtype A pointer to an integer where the previous cancelability type will be stored.
- * @return ENOSYS indicating that this function is not supported.
- */
-extern int pthread_setcanceltype(int type, int *oldtype);
-
-/**
- * @brief Creates a cancellation point in the calling thread.
- *
- * This function is part of the POSIX standard and is used to create a cancellation point in the calling thread,
- * allowing it to be canceled if a cancellation request is pending. However, in this OS environment, this function is not supported
- * and does not perform any action.
- */
-extern void pthread_testcancel(void);
-
 /*
 Note: The following functions are not supported and are not defined in this environment.
 - pthread_attr_setinheritsched
@@ -459,6 +436,9 @@ Note: The following functions are not supported and are not defined in this envi
 - pthread_getaffinity_np
 - pthread_setschedprio
 - pthread_setcancelstate(int state, int *oldstate);
+- pthread_setcanceltype(int type, int *oldtype);
+- pthread_testcancel(void);
+  (thread cancellation does not exist here: pthread_cancel() returns ENOSYS)
 */
 
 #ifdef  __cplusplus
