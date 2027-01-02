@@ -1117,8 +1117,15 @@ Vec& Vec::clamp(fx8 xLow, fx8 xHigh, fx8 yLow, fx8 yHigh) {
 
 // Wrap coordinates around range
 Vec& Vec::wrap(fx8 xLow, fx8 xHigh, fx8 yLow, fx8 yHigh) {
-    x = fpm::fmod(x - xLow, xHigh - xLow) + xLow;
-    y = fpm::fmod(y - yLow, yHigh - yLow) + yLow;
+    // fmod keeps the sign of the dividend, so shift negative remainders up.
+    const fx8 w = xHigh - xLow;
+    const fx8 h = yHigh - yLow;
+    fx8 rx = fpm::fmod(x - xLow, w);
+    fx8 ry = fpm::fmod(y - yLow, h);
+    if( rx < fx8(0) ) rx += w;
+    if( ry < fx8(0) ) ry += h;
+    x = rx + xLow;
+    y = ry + yLow;
     return *this;
 }
 
