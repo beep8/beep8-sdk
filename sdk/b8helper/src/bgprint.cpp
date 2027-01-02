@@ -130,8 +130,10 @@ static ssize_t bgprint_write(File* filep,const char *buffer, size_t len) {
         dp->_x_locate++;
       }break;
       case  ESO_MOVE_CURSOR:{
-        dp->_x_locate = eout._x;
-        dp->_y_locate = eout._y;
+        // The decoder reports the sign for sprprint, which can draw partly off
+        // screen. A tile cursor has no such position; the sign stays ignored here.
+        dp->_x_locate = eout._x < 0 ? -eout._x : eout._x;
+        dp->_y_locate = eout._y < 0 ? -eout._y : eout._y;
       }break;
       case  ESO_CLEAR_ENTIRE_SCREEN:{
         bgprint_clear_all( dp );

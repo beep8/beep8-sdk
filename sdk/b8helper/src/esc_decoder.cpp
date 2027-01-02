@@ -31,9 +31,12 @@ class ImplCEscapeSeqDecoder{
   vector<int> params;
   EscapeOut eout;
 
-  const vector<int>& parseParams(const char* x_) {
+  // signed_: honour a '-' that leads a parameter. Only the cursor position takes
+  // one; everywhere else (colour, z) a '-' is skipped like any unknown byte.
+  const vector<int>& parseParams(const char* x_, bool signed_ = false) {
     params.clear();
     int currentParam = 0;
+    bool negative = false;
     char prevChar = '\0';
 
     while (*x_) {
@@ -43,8 +46,12 @@ class ImplCEscapeSeqDecoder{
           currentParam = currentParam * 10 + (c - '0');
           break;
         case ';':
-          params.push_back(currentParam);
+          params.push_back(negative ? -currentParam : currentParam);
           currentParam = 0;
+          negative = false;
+          break;
+        case '-':
+          if( signed_ && (prevChar == '\0' || prevChar == ';') ) negative = true;
           break;
         default:
           break;
@@ -53,7 +60,7 @@ class ImplCEscapeSeqDecoder{
     }
 
     if (currentParam != 0 || prevChar == '0') {
-        params.push_back(currentParam);
+        params.push_back(negative ? -currentParam : currentParam);
     }
     return params;
   }
@@ -291,7 +298,7 @@ EscapeOut& CEscapeSeqDecoder::Stream( s32 code_ ){
 
 				case	'H': {
           eout.ResetMoveCursor();
-          const auto& params = _impl->parseParams( _impl->_Str_0x5b.c_str() );
+          const auto& params = _impl->parseParams( _impl->_Str_0x5b.c_str(), true );
           if( params.size() >= 1 )  eout._y = params[0];
           if( params.size() >= 2 )  eout._x = params[1];
 					_impl->_EscState = ES_IDLE;
