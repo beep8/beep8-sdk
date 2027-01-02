@@ -131,20 +131,23 @@ CRleDecoder::DecodeResult  CRleDecoder::Decode(){
   while( _pipe_in->Pop( reg8 ) ){
     fc8._du8 = reg8;
     if( fc8._ds8 > 0){
-      _pipe_in->Pop( reg8 );
+      if( ! _pipe_in->Pop( reg8 ) ) return  CRleDecoder::DECODE_ERR_INVALID_DATA;
       for( s8 ii=0 ; ii<fc8._ds8 ; ++ii ){
         _pipe_out->Push( reg8 );
       }
     } else if( fc8._ds8 < 0){
+      // The encoder emits at most -127; -128 is not a valid count.
+      if( fc8._ds8 == -128 ) return  CRleDecoder::DECODE_ERR_INVALID_DATA;
       for( s8 ii=0 ; ii< -fc8._ds8 ; ++ii ){
-        _pipe_in->Pop( reg8 );
+        if( ! _pipe_in->Pop( reg8 ) ) return  CRleDecoder::DECODE_ERR_INVALID_DATA;
         _pipe_out->Push( reg8 );
       }
     } else if (fc8._du8 == END_OF_MARK ){
       return  CRleDecoder::DECODE_OK;
     }
   }
-  return  CRleDecoder::DECODE_OK;
+  // Input ran out before END_OF_MARK (the encoder always appends it).
+  return  CRleDecoder::DECODE_ERR_INVALID_DATA;
 }
 
 } // namespace Rle
