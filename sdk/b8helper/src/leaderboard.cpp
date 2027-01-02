@@ -90,6 +90,8 @@ bool leaderboard::start( const char* game, char* tokenOut, int tokenCap,
 int leaderboard::submit( const char* game, const char* name, int score,
                          const char* token, int window,
                          Entry* out, int max, int* rankOut ){
+  if( rankOut ) *rankOut = -1;           // holds on every failure path below
+
   // name (A-Z only) and the base64url token are URL-safe, so no escaping needed.
   char url[320];
   snprintf( url, sizeof(url), "%s/submit?game=%s&name=%s&score=%d&token=%s&window=%s",
@@ -98,14 +100,11 @@ int leaderboard::submit( const char* game, const char* name, int score,
   static char buf[2048];
   int n = http_get( url, buf, sizeof(buf) );
   if( n <= 0 ) return -1;
-  if( !strstr( buf, "\"ok\":true" ) ){
-    if( rankOut ) *rankOut = -1;
-    return -1;
-  }
+  if( !strstr( buf, "\"ok\":true" ) ) return -1;
 
   if( rankOut ){
     const char* r = strstr( buf, "\"rank\":" );
-    *rankOut = r ? atoi( r + 7 ) : -1;
+    if( r ) *rankOut = atoi( r + 7 );
   }
   return parse_board( buf, out, max );
 }
