@@ -177,6 +177,14 @@ static  TouchSlot*  touch_find_mouse(){
   return  nullptr;
 }
 
+static  bool  touch_any_finger(){
+  for( size_t nn=0 ; nn < numof( _touch_slot ) ; ++nn ){
+    const TouchSlot& ss = _touch_slot[ nn ];
+    if( ss.active && !ss.pub.ismouse ) return true;
+  }
+  return  false;
+}
+
 // Returns nullptr once PICO8_TOUCH_MAX contacts are already live; the extra
 // fingers are then ignored until one of them is lifted.
 static  TouchSlot*  touch_begin( bool ismouse, u8 hif_id, s32 raw_x, s32 raw_y ){
@@ -233,10 +241,17 @@ static  void  touch_advance( u8 hif_id, s32 raw_x, s32 raw_y, bool ended ){
 // rather than by GetStatus(): CHifDecoder never rewrites an existing point's type
 // on MOUSE_DOWN, so a point born from a hover stays MOUSE_HOVER_MOVE until the
 // next move and the map cannot say whether the button is down.
-static  void  touch_advance_mouse( const b8HifMouseStatus* ms ){
+//
+// That view is a mouse *emulation*, though: a finger raises is_dragging as well
+// (b8/hif.h documents it), and it already has a contact of its own. So no mouse
+// contact begins while a finger is being tracked, or every touch would count twice.
+static  void  touch_advance_mouse( const b8HifMouseStatus* ms, bool dragging ){
   TouchSlot* ss = touch_find_mouse();
-  if( ms->is_dragging ){
-    if( !ss ) ss = touch_begin( true, 0, ms->mouse_x, ms->mouse_y );
+  if( dragging ){
+    if( !ss ){
+      if( touch_any_finger() ) return;
+      ss = touch_begin( true, 0, ms->mouse_x, ms->mouse_y );
+    }
     if( !ss ) return;
     ss->seen  = true;
     ss->pub.x = touch_raw_to_fx8( ms->mouse_x );
@@ -353,6 +368,12 @@ static  void  hif_update(){
 
   touch_frame_begin();
 
+  // Sampled before GetStatus() drains the events: the HIF thread can run in between,
+  // and an is_dragging raised by a finger whose TOUCH_START is not in this frame's
+  // batch yet would be taken for the mouse (see touch_advance_mouse()).
+  const b8HifMouseStatus* ms = _hif_decoder->GetMouseStatus();
+  const bool dragging = ms->is_dragging;
+
   // GetStatus() erases the contacts that ended on the previous call before it
   // drains new events, so an end is visible exactly once -- which also means it
   // must be called exactly once per frame. Everything the frame needs from it is
@@ -383,8 +404,7 @@ static  void  hif_update(){
     }
   }
 
-  const b8HifMouseStatus* ms = _hif_decoder->GetMouseStatus();
-  touch_advance_mouse( ms );
+  touch_advance_mouse( ms, dragging );
   touch_frame_end();
 
   // Single-pointer compatibility view. Held state is the whole contact set rather
