@@ -38,3 +38,7 @@
 # Library listings written next to the archives by the build
 *.a.lst
 *.a.size
+
+# png2c output that the build keeps, for the apps that do not track theirs
+sdk/app/playground/data/export/*.png.cpp
+sdk/app/tonetest/data/export/*.png.cpp
