@@ -153,10 +153,12 @@ class CObj{
 };
 
 /// Delete every CObj (entered or not), then restart IDs and clear Pause.
-/// May be called from vOnStep / vOnTouch / vOnDraw or a destructor: during
-/// CObjHolder_Step() the old objects get no further calls from it and their
-/// handles die at once, but they are deleted when it returns. Objects created
-/// after the call survive.
+/// May be called during CObjHolder_Step() (vOnStep / vOnTouch / vOnDraw, or a
+/// destructor that Step() itself runs): the old objects get no further calls
+/// from it and their handles die at once, but they are deleted at its end, so
+/// their destructors run AFTER the constructors of objects created in between.
+/// Objects created after the call survive. Never call it from a destructor
+/// outside Step(): the object being destroyed would be deleted again.
 extern  void  CObjHolder_Reset();
 extern  HObj  CObjHolder_Entry( CObj* obj , u32 priority );
 /// Unregister obj from the holder and release its handle. Does NOT delete obj.

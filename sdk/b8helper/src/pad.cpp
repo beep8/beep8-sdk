@@ -90,7 +90,8 @@ CPadObj::CPadObj( u32 idx_ , const CfgNesCtrl* pcfg_ )
 }
 
 CPadObj::~CPadObj(){
-  _cpadobj[ _idx ] = nullptr;
+  // A CObjHolder_Reset() during Step() deletes this after its successor was made.
+  if( _cpadobj[ _idx ] == this ) _cpadobj[ _idx ] = nullptr;
   delete impl;
 }
 
