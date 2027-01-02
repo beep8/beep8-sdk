@@ -87,16 +87,6 @@ static  void* _b8SysIrqThread( void* arg ){
   return NULL;
 }
 
-static  void* _b8SysIrqThreadUndefinedInstruction( void* arg ){
-  (void)arg;
-  while(1){
-    pthread_yield();
-    b8SysPuts( "Caught undefined instruction\n" ); 
-    b8SysHalt();
-  }
-  return NULL;
-}
-
 int b8SysIrqWait( u32 irq ){
   if( irq >= B8_IRQ_NUM_OF_INTERRUPTS || !( _irq_use_map & (1u<<irq)) ){
     set_errno( EINVAL );
@@ -125,7 +115,11 @@ int b8SysIrqClearAndWait(u32 irq){
 }
 
 int   b8SysSetupIrqWait( u32 irq ){
-  if( irq >= B8_IRQ_NUM_OF_INTERRUPTS ){
+  // UNDF / DABT are fault exceptions, not events: the CPU goes to __undef /
+  // __data_abort (bootloader.S), which report and halt, and the kernel halts
+  // too if one ever reached the PIC dispatch. A thread waiting on them would
+  // hold a TCB, a 2 KB stack and a semaphore without ever waking.
+  if( irq >= B8_IRQ_NUM_OF_INTERRUPTS || irq == B8_IRQ_UNDF || irq == B8_IRQ_DABT ){
     set_errno( EINVAL );
     return -1;
   }
@@ -143,11 +137,7 @@ int   b8SysSetupIrqWait( u32 irq ){
   pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
   pthread_attr_setstacksize(&attr, 0x800);
   attr.irq_no = irq;
-  if( irq == B8_IRQ_UNDF ){
-    ret = pthread_create( &_irq_thread[irq] , &attr, _b8SysIrqThreadUndefinedInstruction, &_sem_irq_sync[ irq ] );
-  } else { 
-    ret = pthread_create( &_irq_thread[irq] , &attr, _b8SysIrqThread, &_sem_irq_sync[ irq ] );
-  }
+  ret = pthread_create( &_irq_thread[irq] , &attr, _b8SysIrqThread, &_sem_irq_sync[ irq ] );
   if( ret != 0 ){             // pthread_create() returns the errno value
     sem_destroy( &_sem_irq_sync[ irq ] );   // don't leak the slot; a retry inits it again
     set_errno( ret );

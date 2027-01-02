@@ -24,7 +24,7 @@
  * Resource limits:
  *   - At most 64 semaphores can exist at the same time. The system uses
  *     several of them: the heap lock, the touch-input buffer lock, one per
- *     IRQ set up with b8SysSetupIrqWait() (always UNDF and VBLK, plus APUS /
+ *     IRQ set up with b8SysSetupIrqWait() (always VBLK, plus APUS /
  *     timers when used) and the ones inside sound.h.
  *   - Each sem_init() takes a slot until sem_destroy() gives it back. When
  *     none are left, sem_init() fails with errno ENOSPC. So pair every

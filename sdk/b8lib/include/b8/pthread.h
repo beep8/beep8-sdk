@@ -49,7 +49,7 @@
  *   - At most 32 threads can exist at the same time (TCB slots).
  *     The system itself takes several: the idle thread, the main thread, the
  *     touch-input (HIF) receiver and one helper per IRQ set up with
- *     b8SysSetupIrqWait() (always UNDF and VBLK; APUS when sound.h /
+ *     b8SysSetupIrqWait() (always VBLK; APUS when sound.h /
  *     b8ApuReset() is used, one per b8TmrSetup() channel), plus the sound.h
  *     sequencer thread. Expect roughly 25 slots left for the app.
  *   - Thread stacks come from a fixed 64 KB pool (allocated in 8-byte steps):

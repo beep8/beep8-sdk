@@ -91,6 +91,10 @@ extern u32 b8SysGetCpuClock(void);
  * @brief Set up an IRQ wait handler.
  * 
  * This function sets up an IRQ wait handler for the specified IRQ.
+ * Each IRQ set up takes one thread slot, a 2 KB stack and one semaphore.
+ *
+ * B8_IRQ_UNDF and B8_IRQ_DABT cannot be waited on (EINVAL): they are fault
+ * exceptions that report and halt the system before anything is dispatched.
  * 
  * @param irq The IRQ number to set up.
  * @return 0 on success; -1 on failure (errno is set, see b8/errno.h).

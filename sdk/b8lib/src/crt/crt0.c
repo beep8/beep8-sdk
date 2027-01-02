@@ -887,7 +887,9 @@ int _crt_main(void){
   ioctl(STDOUT,0);
   set_errno(0);
 
-  b8SysSetupIrqWait( B8_IRQ_UNDF );
+  // No IRQ thread for B8_IRQ_UNDF: an undefined instruction enters __undef
+  // (bootloader.S), which reports through crt0_undef() and halts, so a
+  // thread waiting on it would never wake (TODO 155).
 
   void (**ppFunc)(void) = (void*) &__ctors_end;
   while ((u32)ppFunc > (u32)&__ctors){
