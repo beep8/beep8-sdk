@@ -882,6 +882,16 @@ _ssize_t _read_r(struct _reent *r, int fd, void *buf, size_t nbytes) {
     return -1;
   }
 
+  if( pfile->used == 0 ){
+    set_errno(EBADF);
+    return -1;
+  }
+
+  // As in _write_r(), a close() from another thread while the driver is in
+  // here is NOT guarded (TODO 174): a read can block for seconds, so holding
+  // the slot lock would stall close() and full-duplex use. Threads sharing an
+  // fd must finish their I/O before one of them closes it -- FILE* users have
+  // to anyway, newlib's per-FILE locks being no-ops in this build.
   if( 0 == fs->_fops->read )  return 0;
 
   return  (*fs->_fops->read)(pfile,buf,nbytes);
