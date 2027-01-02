@@ -149,6 +149,7 @@ public:
   Vec& clamp(fx8 xLow, fx8 xHigh, fx8 yLow, fx8 yHigh);
 
   // Wraps the vector's coordinates around the specified range
+  // [low, high). Requires low <= high; if low == high the result is low.
   Vec& wrap(fx8 xLow, fx8 xHigh, fx8 yLow, fx8 yHigh);
 
   // Sets the vector by using an angle and a length

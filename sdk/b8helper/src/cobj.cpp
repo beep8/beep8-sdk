@@ -19,6 +19,9 @@ static s32 _cnt_pause = 0;
 // True while CObjHolder_Step() is iterating _list_hobjs.
 static bool _in_step = false;
 
+// Objects discarded by a CObjHolder_Reset() during Step(), deleted at its end.
+static list< CObj* > _list_doomed;
+
 void  CObj::Step(){
   this->vOnStep();
 }
@@ -38,6 +41,7 @@ CObj::~CObj(){
   // Safe for a direct `delete` too: unregister so CObjHolder_Reset() never
   // double-deletes, and release the handle if it is still alive.
   _list_all_cobj[ _id_cobj & (N_COBJ_LIST-1) ].remove( this );
+  _list_doomed.remove( this );
   if( _hObj != HANDLE_NULL && Handle_IsAlive( _hObj ) ){
     Handle_Remove( _hObj );
   }
@@ -48,6 +52,21 @@ void  CObjHolder_Reset(){
   u32 ii;
   id_cobj = 1;
   _cnt_pause = 0;
+
+  if( _in_step ){
+    // The caller may be one of these objects and Step() is iterating
+    // _list_hobjs, so only release the handles now (which skips them for the
+    // rest of this Step) and delete later. Objects created from here on stay.
+    for( ii=0 ; ii < N_COBJ_LIST ; ++ii ){
+      for( CObj* obj : _list_all_cobj[ ii ] ){
+        if( Handle_IsAlive( obj->GetHandle() ) ) Handle_Remove( obj->GetHandle() );
+        obj->SetHandle( HANDLE_NULL );
+      }
+      _list_doomed.splice( _list_doomed.end(), _list_all_cobj[ ii ] );
+    }
+    return;
+  }
+
   for( ii=0 ; ii < N_MAX_PRIORITY ; ++ii){
     _list_hobjs[ ii ].clear();
   }
@@ -154,6 +173,12 @@ void  CObjHolder_Step( b8PpuCmd* cmd_ ){
         ++it;
       }
     }
+  }
+
+  // Deferred CObjHolder_Reset(). ~CObj() unlinks itself, so take the front.
+  // Still _in_step: a destructor calling Reset() again only queues more.
+  while( !_list_doomed.empty() ){
+    delete _list_doomed.front();
   }
   _in_step = false;
 }

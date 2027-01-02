@@ -1120,8 +1120,9 @@ Vec& Vec::wrap(fx8 xLow, fx8 xHigh, fx8 yLow, fx8 yHigh) {
     // fmod keeps the sign of the dividend, so shift negative remainders up.
     const fx8 w = xHigh - xLow;
     const fx8 h = yHigh - yLow;
-    fx8 rx = fpm::fmod(x - xLow, w);
-    fx8 ry = fpm::fmod(y - yLow, h);
+    // A zero-width range holds only xLow (and fmod by zero asserts).
+    fx8 rx = w == fx8(0) ? fx8(0) : fpm::fmod(x - xLow, w);
+    fx8 ry = h == fx8(0) ? fx8(0) : fpm::fmod(y - yLow, h);
     if( rx < fx8(0) ) rx += w;
     if( ry < fx8(0) ) ry += h;
     x = rx + xLow;
