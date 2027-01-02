@@ -16,13 +16,14 @@
  * #include <vector>
  * #include "shell.h"
  * 
- * // Custom command class
+ * // Custom command class. The help text is given at construction, so the
+ * // built-in `help` command can list it without running the command.
  * class CMyShellCmd : public CShellCmd {
  * public:
- *     CMyShellCmd() : CShellCmd("mycmd") {}
+ *     CMyShellCmd() : CShellCmd("mycmd", "Usage: mycmd [options]\n") {}
  * 
  *     int vOnMain(const std::vector<str16>& tokens) override {
- *         if (ShowHelp(tokens, "Usage: mycmd [options]\n")) {
+ *         if (ShowHelp(tokens)) {   // "mycmd --help"
  *             return 0;
  *         }
  *         // Command execution logic here
@@ -66,6 +67,7 @@ class CShellObj;
 class CShellCmd{
   friend  class CShellObj;
   str16 _name;
+  std::string _help;
   /**
    * @brief This method is called to execute the main functionality of the command.
    * @param tokens The command line arguments passed to the command.
@@ -75,9 +77,35 @@ class CShellCmd{
 protected:
   CShellObj* _pShellObj = nullptr;
   /**
-   * @brief Displays help information for the command.
+   * @brief Prints this command's help. Must not have side effects.
+   *
+   * The built-in `help` command calls this for every registered command
+   * (it never calls vOnMain()), and ShowHelp(tokens) calls it for
+   * "<command> --help". The default prints the text given to the constructor
+   * or SetHelp(), or "(no help text)" when there is none. Override it when
+   * the help is generated (e.g. from an argument parser).
+   */
+  virtual void  vOnHelp();
+  /**
+   * @brief Sets (replaces) the help text printed by the default vOnHelp().
+   * @param help_ The help text; it is copied. Printed verbatim ('%' is not special).
+   */
+  void  SetHelp( const char* help_ );
+  /**
+   * @brief If the tokens contain "--help", prints this command's help (vOnHelp()).
    * @param tokens The command line arguments passed to the command.
-   * @param help The help message to display.
+   * @return Returns true if help was displayed, false otherwise.
+   */
+  bool  ShowHelp( const std::vector< str16 >& tokens );
+  /**
+   * @brief If the tokens contain "--help", prints the given help message.
+   *
+   * Older form: the text is only known while the command runs, so the
+   * built-in `help` command cannot list it (it shows "(no help text)").
+   * Prefer giving the text to the constructor and calling ShowHelp(tokens).
+   *
+   * @param tokens The command line arguments passed to the command.
+   * @param help The help message to display. Printed verbatim ('%' is not special).
    * @return Returns true if help was displayed, false otherwise.
    */
   bool  ShowHelp( const std::vector< str16 >& tokens , const char* help );
@@ -93,8 +121,10 @@ public:
   /**
    * @brief Constructor for CShellCmd.
    * @param name_ The name of the command.
+   * @param help_ The help text shown by `help` and "<command> --help"
+   *              (optional; see vOnHelp()).
    */
-  CShellCmd( const char* name_ );
+  CShellCmd( const char* name_ , const char* help_ = nullptr );
   virtual ~CShellCmd(){}
 };
 
@@ -107,6 +137,7 @@ class CShellObj : public CObj {
   void  vOnStep() override;
   int   _Parse();
   void  _SetLineBuff( const char* sz );
+  void  _ShowAllHelp();
 public:
   /**
    * @brief Displays the command prompt.

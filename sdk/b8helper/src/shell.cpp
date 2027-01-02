@@ -7,6 +7,7 @@
 #include "shell.h"
 #include <b8/hif.h>
 #include <b8/misc.h>
+#include <string.h>
 using namespace std;
 
 #define N_LINEBUFF  (0x80)
@@ -15,20 +16,10 @@ class CHelpShellCmd : public CShellCmd{
   int vOnMain( const std::vector< str16 >& tokens ){
     (void)tokens;
     _shell->_no_history_registration = true;
-    vector< str16 > commands = _shell->GetAvailableCommands();
-    for( const str16& command : commands ){
-      if( command == "help" ) continue;
-
-      printf( "\n%s:\n",command.c_str() );
-
-      cstr< N_LINEBUFF > linebuff;
-
-      linebuff = command.c_str();
-      linebuff += " --help";
-
-      _shell->_SetLineBuff( linebuff.c_str() );
-      _shell->_Parse();
-    }
+    // Print each command's help through vOnHelp(). This never runs a command:
+    // it used to execute "<command> --help", which really ran every command
+    // that didn't check for --help first (TODO 167).
+    _shell->_ShowAllHelp();
     printf( "\n" );
     return 0;
   }
@@ -42,7 +33,7 @@ public:
 
 class CClearShellCmd : public CShellCmd{
   int  vOnMain( const std::vector< str16 >& tokens ){
-    if( ShowHelp( tokens , "clear console\n") ){
+    if( ShowHelp( tokens ) ){
       return 0;
     }
     printf("%c",ASCII_FF);
@@ -50,7 +41,7 @@ class CClearShellCmd : public CShellCmd{
   }
 public:
   CClearShellCmd()
-  : CShellCmd( "clear" )
+  : CShellCmd( "clear" , "clear console\n" )
   {}
 };
 
@@ -176,6 +167,14 @@ std::vector< str16 >  CShellObj::GetAvailableCommands(){
   return  commands;
 }
 
+void  CShellObj::_ShowAllHelp(){
+  for (const auto& [name, cmd] : _impl->_map_cmd ){
+    if( name == "help" ) continue;
+    printf( "\n%s:\n",name.c_str() );
+    cmd->vOnHelp();
+  }
+}
+
 CShellObj::CShellObj(){
   _impl = new ImplCShellObj;
   Register( new CHelpShellCmd( this ) );
@@ -238,16 +237,46 @@ void  CShellObj::Register( CShellCmd* cmd_ ){
   cmd_->_pShellObj = this;
 }
 
-CShellCmd::CShellCmd( const char* name_ ){
+CShellCmd::CShellCmd( const char* name_ , const char* help_ ){
   _name = name_;
+  if( help_ ) _help = help_;
+}
+
+void  CShellCmd::SetHelp( const char* help_ ){
+  _help = help_ ? help_ : "";
+}
+
+// The help text is data, not a format string: a '%' in it must come out as is.
+static  void  _PutsHelp( const char* help ){
+  if( !help ) return;
+  fputs( help , stdout );
+  const size_t len = strlen( help );
+  if( len > 0 && help[ len-1 ] != '\n' ) fputc( '\n' , stdout );
+}
+
+void  CShellCmd::vOnHelp(){
+  if( _help.empty() ){
+    printf( "(no help text)\n" );
+    return;
+  }
+  _PutsHelp( _help.c_str() );
+}
+
+static  bool  _HasHelpOption( const std::vector< str16 >& tokens ){
+  for( size_t nn=1 ; nn<tokens.size() ; ++nn ){
+    if( tokens.at(nn) == "--help" ) return true;
+  }
+  return false;
+}
+
+bool  CShellCmd::ShowHelp( const std::vector< str16 >& tokens ){
+  if( !_HasHelpOption( tokens ) ) return false;
+  vOnHelp();
+  return true;
 }
 
 bool  CShellCmd::ShowHelp( const std::vector< str16 >& tokens , const char* help ){
-  for( size_t nn=1 ; nn<tokens.size() ; ++nn ){
-    if( tokens.at(nn) == "--help" ){
-      printf( help );
-      return true;
-    }
-  }
-  return false;
+  if( !_HasHelpOption( tokens ) ) return false;
+  _PutsHelp( help );
+  return true;
 }
