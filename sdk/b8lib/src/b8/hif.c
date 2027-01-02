@@ -95,11 +95,12 @@ static  void* _b8HifRecvThread(void* arg ){
 
           case  B8_HIF_EV_TOUCH_START:
           case  B8_HIF_EV_TOUCH_MOVE:
+          case  B8_HIF_EV_TOUCH_CANCEL:
           case  B8_HIF_EV_TOUCH_END:{
             if( _latest_identifier == ev.identifier ){
               _mouse_status.mouse_x = ev.xp;
               _mouse_status.mouse_y = ev.yp;
-              _mouse_status.is_dragging = (type == B8_HIF_EV_TOUCH_END) ? 0:1;
+              _mouse_status.is_dragging = (type == B8_HIF_EV_TOUCH_END || type == B8_HIF_EV_TOUCH_CANCEL) ? 0:1;
             }
           }break;
 
