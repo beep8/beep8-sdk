@@ -640,7 +640,7 @@ void  spr(int n, fx8 x, fx8 y, u8 w, u8 h, bool flip_x, bool flip_y,u8 selpal){
   MUST( _during_draw, NOT_DURING_DRAWING );
   MUST( selpal < 16 , INVALID_PARAM );
   MUST( n < 256 , INVALID_PARAM );
-  if( 0 == w || 0 == h )  return;
+  if( n < 0 || 0 == w || 0 == h )  return;  // n < 0: "no sprite", nothing to draw
 
   const Rect rc(x - _camera_cur.x, y - _camera_cur.y, w<<3,h<<3);
   if( false == _is_colliding(rc, _clip_cur ) )  return;
@@ -662,7 +662,7 @@ void sprb(u8 bank , int n, fx8 x , fx8 y , u8 w , u8 h , bool flip_x , bool flip
   MUST( selpal < 16 , INVALID_PARAM );
   MUST( n < 256  , INVALID_PARAM );
   MUST( bank < 16, INVALID_PARAM );
-  if( 0 == w || 0 == h )  return;
+  if( n < 0 || 0 == w || 0 == h )  return;  // as in spr()
 
   const Rect rc(x - _camera_cur.x, y - _camera_cur.y, w<<3,h<<3);
   if( false == _is_colliding(rc, _clip_cur ) )  return;
@@ -1054,8 +1054,13 @@ u8  fget(u8 sprite_index,u8 flag_index,u8 sprite_pattern_bank ){
   }
 }
 
+// Unsigned compare, so an index cast from a negative int is caught as well.
+static  inline  bool  bg_index_ok( BgIndex index ){
+  return  static_cast< u32 >( index ) < static_cast< u32 >( BG_MAX );
+}
+
 void  mapsetup(BgTiles wtile, BgTiles htile, std::optional<BgTilesPtr> tiles , u8 uwrap, u8 vwrap, BgIndex index ){
-  MUST(index < BG_MAX, INVALID_PARAM);
+  MUST( bg_index_ok( index ) , INVALID_PARAM );
   // The PPU caps a BG layer at B8_PPU_MAX_WTILE x B8_PPU_MAX_HTILE (64x64); a
   // BgTiles cast up from a bigger integer would be undefined behaviour there.
   MUST(wtile >= TILES_8 && wtile <= B8_PPU_MAX_WTILE && std::has_single_bit( static_cast< uint32_t >( wtile ) ), INVALID_PARAM);
@@ -1077,6 +1082,7 @@ void  mapsetup(BgTiles wtile, BgTiles htile, std::optional<BgTilesPtr> tiles , u
 
 void  map(s16 upix,s16 vpix, BgIndex index ){
   MUST( _during_draw , NOT_DURING_DRAWING );
+  MUST( bg_index_ok( index ) , INVALID_PARAM );
   const BgConfig& cfg = _bg_config[ index ];
   MUST( cfg.ready , NOT_INITIALIZED );
 
@@ -1092,6 +1098,7 @@ void  map(s16 upix,s16 vpix, BgIndex index ){
 
 static  const b8PpuBgTile zerotile = {};
 b8PpuBgTile mgett(u32 x,u32 y,BgIndex index){
+  MUST_RETURN( bg_index_ok( index ) , INVALID_PARAM , zerotile );
   const BgConfig& cfg = _bg_config[ index ];
   MUST_RETURN( cfg.ready , NOT_INITIALIZED , zerotile );
 
@@ -1106,6 +1113,7 @@ u16 mget(u32 x,u32 y,BgIndex index ){
 }
 
 void  msett(u32 x,u32 y,b8PpuBgTile tile,BgIndex index){
+  MUST( bg_index_ok( index ) , INVALID_PARAM );
   const BgConfig& cfg = _bg_config[ index ];
   MUST( cfg.ready , NOT_INITIALIZED );
 
@@ -1128,6 +1136,7 @@ void  mset(u32 x,u32 y,u8 v,u8 bank,BgIndex index,uint8_t pal ){
 }
 
 void  mcls( b8PpuBgTile tile , BgIndex index){
+  MUST( bg_index_ok( index ) , INVALID_PARAM );
   const BgConfig& cfg = _bg_config[ index ];
   MUST( cfg.ready , NOT_INITIALIZED );
   fill(cfg.tiles->begin(), cfg.tiles->end(), tile);
