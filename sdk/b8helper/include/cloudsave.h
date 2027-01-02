@@ -40,8 +40,10 @@ namespace cloudsave {
   // Fetch the value stored under `key` (must match ^[0-9A-Za-z]{16}$) into
   // buf (NUL-terminated, up to bufcap-1 bytes; longer values are truncated).
   // Returns the byte length copied (>=0; 0 if the key was never set), or -1
-  // on a bad key or transport error. Blocking; may issue multiple HTTP
-  // round-trips for values larger than ~4000 bytes.
+  // on a bad key or transport error -- including one part-way through a long
+  // value, when buf may already have been written to and must not be used.
+  // Blocking; may issue multiple HTTP round-trips for values larger than ~4000
+  // bytes.
   int   Get( const char* key, char* buf, int bufcap );
 
   // Store `value` (len bytes, URL-safe -- see file comment) under `key`

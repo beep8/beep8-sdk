@@ -21,8 +21,9 @@ static int http_get( const char* url, char* buf, int buflen ){
   int n = (int)fread( buf, 1, buflen - 1, fp );
   if( n < 0 ) n = 0;
   buf[ n ] = 0;
+  bool failed = ferror( fp );          // the transfer broke off part-way
   fclose( fp );
-  return n;
+  return failed ? -1 : n;
 }
 
 // The integer following `"field":` in a JSON response (e.g. field="\"total\":").
@@ -33,7 +34,8 @@ static long json_int( const char* json, const char* field, long defval ){
 
 // Copy the string value following `field` (e.g. field="\"data\":\"") into dst
 // up to dstcap-1 bytes. No escaping is expected (values are base64url/ASCII).
-// Returns the copied length, or -1 if the field is absent.
+// Returns the copied length, or -1 if the field is absent or its closing quote
+// is not reached (a response cut short, or one longer than dst).
 static int json_str( const char* json, const char* field, char* dst, int dstcap ){
   const char* p = strstr( json, field );
   if( !p ) return -1;
@@ -41,7 +43,7 @@ static int json_str( const char* json, const char* field, char* dst, int dstcap 
   int i = 0;
   while( *p && *p != '"' && i < dstcap - 1 ) dst[i++] = *p++;
   dst[i] = 0;
-  return i;
+  return *p == '"' ? i : -1;
 }
 
 static bool valid_key( const char* key ){
@@ -66,11 +68,14 @@ int cloudsave::Get( const char* key, char* buf, int bufcap ){
   for(;;){
     snprintf( url, sizeof(url), "%s/get?key=%s&off=%d&len=%d", CS_BASE, key, off, CHUNK );
     int n = http_get( url, resp, sizeof(resp) );
-    if( n <= 0 || !strstr( resp, "\"ok\":true" ) ) return got > 0 ? got : -1;
+    if( n <= 0 || !strstr( resp, "\"ok\":true" ) ) return -1;
 
-    long total = json_int( resp, "\"total\":", 0 );
+    long total = json_int( resp, "\"total\":", -1 );
     int  clen  = json_str( resp, "\"data\":\"", chunk, sizeof(chunk) );
-    if( clen < 0 ) clen = 0;
+    if( total < 0 || clen < 0 ) return -1;
+    // The server sends a full chunk unless it is the last one, so a short one
+    // that does not reach the end is a broken read, not the end of the value.
+    if( clen < CHUNK && off + clen < (int)total ) return -1;
 
     int room = bufcap - 1 - got;
     int copy = clen < room ? clen : room;
@@ -78,7 +83,7 @@ int cloudsave::Get( const char* key, char* buf, int bufcap ){
     got += copy;
     off += clen;
 
-    if( off >= (int)total || clen < CHUNK || got >= bufcap - 1 ) break;
+    if( off >= (int)total || got >= bufcap - 1 ) break;
   }
   buf[ got ] = 0;
   return got;
