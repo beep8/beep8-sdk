@@ -16,6 +16,9 @@ static  list< CObj* > _list_all_cobj[ N_COBJ_LIST ];
 
 static s32 _cnt_pause = 0;
 
+// True while CObjHolder_Step() is iterating _list_hobjs.
+static bool _in_step = false;
+
 void  CObj::Step(){
   this->vOnStep();
 }
@@ -73,7 +76,9 @@ void  CObjHolder_Remove( HObj hObj ){
   if( !Handle_IsAlive( hObj ) ) return;
 
   CObj* obj = static_cast< CObj* >( Handle_GetPointer( hObj ) );
-  _list_hobjs[ obj->GetPriority() ].remove( hObj );
+  // Erasing here would invalidate CObjHolder_Step()'s iterator. Releasing the
+  // handle below is enough: Step() skips dead handles and erases them in its gc.
+  if( !_in_step ) _list_hobjs[ obj->GetPriority() ].remove( hObj );
 
   // Unregister only: the caller still owns the object and must delete it.
   // Release the handle and the global registration here so neither leaks.
@@ -96,6 +101,7 @@ void  CObjHolder_Enum( std::vector< HObj >& dest_ , u32 prio_ , u32 type_id_ ){
 
 void  CObjHolder_Step( b8PpuCmd* cmd_ ){
   list< HObj >::iterator it;
+  _in_step = true;
   if( _cnt_pause <= 0 ){
     // step
     for( u32 prio=0 ; prio < N_MAX_PRIORITY ; ++prio){
@@ -103,8 +109,9 @@ void  CObjHolder_Step( b8PpuCmd* cmd_ ){
       for( it = lst.begin() ; it != lst.end() ; ++it){
         CObj* obj = static_cast< CObj* >( Handle_GetPointer( *it ) );
         if( !obj )  continue;
-        obj->Step();
+        // Count first: vOnStep() may remove and delete obj.
         obj->_cnt_step_called++;
+        obj->Step();
       }
     }
 
@@ -148,6 +155,7 @@ void  CObjHolder_Step( b8PpuCmd* cmd_ ){
       }
     }
   }
+  _in_step = false;
 }
 
 void  CObjHolder_Pause( s32 cnt_pause_ ){
