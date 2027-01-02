@@ -39,8 +39,7 @@ CPP_SRC = $(wildcard *.cpp)
 OBJS += $(patsubst %.cpp,$(OBJDIR)/%.o,$(CPP_SRC))
 
 PNGS     = $(wildcard ./data/import/*.png)
-PNGS_CPP = $(patsubst %.png,%.png.cpp,$(PNGS))
-PNGS_EXPORT_CPP = $(subst import,export,$(PNGS_CPP))
+PNGS_EXPORT_CPP = $(patsubst ./data/import/%.png,./data/export/%.png.cpp,$(PNGS))
 PNG_OBJS = $(patsubst %.cpp,%.o,$(PNGS_EXPORT_CPP))
 OBJS += $(PNG_OBJS)
 
@@ -69,11 +68,11 @@ $(OBJDIR)/%.o: %.c
 $(OBJDIR)/%.o: %.cpp
 	$(call COMPILE_CPP)
 
-${PNGS_EXPORT_CPP}: ${PNGS}
+$(PNGS_EXPORT_CPP): ./data/export/%.png.cpp: ./data/import/%.png
 	$(MKDIR) $(dir $@)
 	@echo $(ESC_INFO)
-	@echo png2c $^ to $@
-	$(PNG2C) $^ > $@
+	@echo png2c $< to $@
+	$(PNG2C) $< > $@
 	@echo $(ESC_RESET)
 
 .PHONY: info

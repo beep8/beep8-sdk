@@ -6,8 +6,7 @@ API_PORT ?= 8082
 Q ?= @
 
 PNGS     = $(wildcard ./data/import/*.png)
-PNGS_CPP = $(patsubst %.png,%.png.cpp,$(PNGS))
-PNGS_EXPORT_CPP = $(subst import,export,$(PNGS_CPP))
+PNGS_EXPORT_CPP = $(patsubst ./data/import/%.png,./data/export/%.png.cpp,$(PNGS))
 PNG_OBJS = $(patsubst %.cpp,%.o,$(PNGS_EXPORT_CPP))
 OBJS += $(PNG_OBJS)
 OBJS_SORTED = $(sort $(OBJS))
@@ -84,6 +83,9 @@ INCLUDES += $(B8HELPER_INC)
 
 include	$(B8LIB_TOP)/makefile.top
 
+# Captured here, before the .d files are included at the end.
+BUILD_MAKEFILES := $(MAKEFILE_LIST)
+
 LIBDIR=
 LIBS += -lm
 
@@ -99,6 +101,29 @@ LIBS += -lb8helper
 
 LIBS += -L$(B8LIB_TOP)/lib
 LIBS += -lb8
+
+B8LIB_AFILE    = $(B8LIB_LIB)/libb8.a
+B8HELPER_AFILE = $(B8HELPER_LIB)/libb8helper.a
+
+# Commands the objects / the ELF were last built with. mtimes cannot see a flag
+# changed on the command line or a source file that was removed, so the text is
+# compared instead; a mismatch adds FORCE to whatever depends on it.
+# cfg_text drops the characters that echo would not pass through unchanged.
+COMPILE_CFG = $(OBJDIR)/compile.cfg
+LINK_CFG    = $(OBJDIR)/link.cfg
+cfg_text = $(strip $(subst ",~,$(subst ',~,$(subst `,~,$(subst \,~,$(subst %,~,$(subst !,~,$(subst $$,~,$(1)))))))))
+cfg_read = $(if $(wildcard $(1)),$(strip $(subst ",,$(shell $(CAT) $(1)))))
+
+COMPILE_CFG_TEXT := $(call cfg_text,$(CC) $(CXX) $(AS) $(CFLAGS) $(CXXFLAGS))
+LINK_CFG_TEXT    := $(call cfg_text,$(LD) $(B8LDSCRIPT) $(LDFLAGS) $(OBJS_SORTED) $(LIBDIR) $(LIBS))
+COMPILE_CFG_STALE :=
+LINK_CFG_STALE :=
+ifneq ($(call cfg_read,$(COMPILE_CFG)),$(COMPILE_CFG_TEXT))
+COMPILE_CFG_STALE := FORCE
+endif
+ifneq ($(call cfg_read,$(LINK_CFG)),$(LINK_CFG_TEXT))
+LINK_CFG_STALE := FORCE
+endif
 
 define MAKEB8LIB
 	@$(MAKE) -f $(B8LIB_SRC)/b8/Makefile -C $(B8LIB_SRC)/b8 --no-print-directory
@@ -120,22 +145,53 @@ define CLEANB8HELPER
 	@$(MAKE) clean -f $(B8HELPER_SRC)/Makefile -C $(B8HELPER_SRC) --no-print-directory
 endef
 
-.PHONY: all clean mostlyclean lib helper info
+.PHONY: all clean mostlyclean lib helper info FORCE
+
+# A tool that fails halfway must not leave a file that looks up to date.
+.DELETE_ON_ERROR:
 
 all: $(B8)
 
-$(B8) : lib $(OBJS_SORTED)
-	+@$(MAKE) -f $(B8LIB_SRC)/b8/Makefile -C $(B8LIB_SRC)/b8 --no-print-directory
-	+@$(MAKE) -f $(B8HELPER_SRC)/Makefile -C $(B8HELPER_SRC) --no-print-directory
+FORCE:
+
+# The sub-makes decide whether the archives need work; only an archive whose
+# mtime really moved triggers a relink.
+$(B8LIB_AFILE): FORCE
+	+$(call MAKEB8LIB)
+
+$(B8HELPER_AFILE): FORCE
+	+$(call MAKEB8HELPER)
+
+$(COMPILE_CFG): $(BUILD_MAKEFILES) $(COMPILE_CFG_STALE)
+	@$(MKDIR) $(OBJDIR)
+	@echo "$(COMPILE_CFG_TEXT)" > $@
+
+$(LINK_CFG): $(BUILD_MAKEFILES) $(LINK_CFG_STALE)
+	@$(MKDIR) $(OBJDIR)
+	@echo "$(LINK_CFG_TEXT)" > $@
+
+$(OBJS_SORTED): $(COMPILE_CFG) $(COMPILE_CFG_STALE)
+
+$(ELF): $(B8LIB_AFILE) $(B8HELPER_AFILE) $(OBJS_SORTED) $(B8LDSCRIPT) $(LINK_CFG) $(LINK_CFG_STALE)
 	@echo $(ESC_INFO)linking $(ELF) $(ESC_RESET)
 	$(Q)$(LD) -T$(B8LDSCRIPT) $(LDFLAGS) $(OBJS_SORTED) $(LIBDIR) $(LIBS) -o $@
 	$(Q)@$(SIZE) --totals --common $(sort $(OBJS_SORTED))
-	$(Q)$(OCOPY) -R .noinit -R .comment --strip-debug -O binary $@ $(B8ROM_IMAGE)
-ifeq ($(EXPORT_LIST),1)
-	$(ODUMP) -Mreg-names-std -d -C $@ > $(LST_FILE)
+
+$(B8ROM_IMAGE): $(ELF)
+	$(Q)$(OCOPY) -R .noinit -R .comment --strip-debug -O binary $< $@
+
+$(LST_FILE): $(ELF)
+	$(ODUMP) -Mreg-names-std -d -C $< > $@
 	@echo $(ESC_INFO) BEEP-8 ROM LISTING FILE:
-	$(LS) $(LST_FILE)
-endif 
+	$(LS) $@
+
+ifeq ($(EXPORT_LIST),1)
+$(B8): $(LST_FILE)
+endif
+
+# Always repacked: mtimes cannot tell that a romfs/ file was removed, or replaced
+# by an older one, and packing takes only a few milliseconds.
+$(B8): $(B8ROM_IMAGE) FORCE
 	@echo $(ESC_RESET)
 	@echo $(ESC_INFO) BEEP-8 PROGRAM ROM:
 	$(LS) $(B8ROM_IMAGE)
@@ -162,14 +218,12 @@ endif
 runp: all
 	$(call B8PLAYER)
 
-lib:
-	+$(call MAKEB8LIB)
+lib: $(B8LIB_AFILE)
 
 cleanlib:
 	$(call CLEANB8LIB)
 
-helper:
-	$(call MAKEB8HELPER)
+helper: $(B8HELPER_AFILE)
 
 cleanhelper:
 	$(call CLEANB8HELPER)
@@ -192,7 +246,9 @@ $(EXPORTDIR)/%.o: $(EXPORTDIR)/%.cpp
 $(OBJDIR)/%.o: %.c
 	$(call COMPILE_C)
 
-./data/export/%.png.cpp: ./data/import/%.png
+# A static pattern rule: with an implicit one make treats the .cpp as an
+# intermediate file, deletes it, and rebuilds it on the next run.
+$(PNGS_EXPORT_CPP): ./data/export/%.png.cpp: ./data/import/%.png
 	$(MKDIR) $(dir $@)
 	@echo $(ESC_INFO)
 	@echo png2c $< to $@
