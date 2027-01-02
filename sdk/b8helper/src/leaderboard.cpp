@@ -17,8 +17,9 @@ static int http_get( const char* url, char* buf, int buflen ){
   int n = (int)fread( buf, 1, buflen - 1, fp );
   if( n < 0 ) n = 0;
   buf[ n ] = 0;
+  bool failed = ferror( fp );          // the transfer broke off part-way
   fclose( fp );
-  return n;
+  return failed ? -1 : n;
 }
 
 // Parse {"board":[{"name":"ZEP","score":9800},...]} into out[0..max).
