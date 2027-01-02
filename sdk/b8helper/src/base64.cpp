@@ -5,15 +5,26 @@
 static const char ENC_TABLE[] =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 
-// -1 for invalid chars; built lazily on first use.
-static  s8    DEC_TABLE[256];
-static  bool  s_dec_ready = false;
-
-static  void  buildDecodeTable(){
-  for( int i = 0 ; i < 256 ; ++i ) DEC_TABLE[i] = -1;
-  for( int i = 0 ; i < 64  ; ++i ) DEC_TABLE[ (u8)ENC_TABLE[i] ] = (s8)i;
-  s_dec_ready = true;
-}
+// The inverse of ENC_TABLE, -1 for invalid chars. Constant rather than built on
+// first use, so that no thread can ever decode through a half-built table.
+static const s8 DEC_TABLE[256] = {
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  // 0x00
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  // 0x10
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  62,  -1,  -1,  // 0x20
+   52,  53,  54,  55,  56,  57,  58,  59,  60,  61,  -1,  -1,  -1,  -1,  -1,  -1,  // 0x30
+   -1,   0,   1,   2,   3,   4,   5,   6,   7,   8,   9,  10,  11,  12,  13,  14,  // 0x40
+   15,  16,  17,  18,  19,  20,  21,  22,  23,  24,  25,  -1,  -1,  -1,  -1,  63,  // 0x50
+   -1,  26,  27,  28,  29,  30,  31,  32,  33,  34,  35,  36,  37,  38,  39,  40,  // 0x60
+   41,  42,  43,  44,  45,  46,  47,  48,  49,  50,  51,  -1,  -1,  -1,  -1,  -1,  // 0x70
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  // 0x80
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  // 0x90
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  // 0xa0
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  // 0xb0
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  // 0xc0
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  // 0xd0
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  // 0xe0
+   -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  -1,  // 0xf0
+};
 
 int base64::encodedLen( int len ){
   return ( len + 2 ) / 3 * 4 - ( (3 - len % 3) % 3 );
@@ -53,7 +64,6 @@ int base64::encode( const void* src, int srclen, char* dst, int dstcap ){
 }
 
 int base64::decode( const char* src, int srclen, void* dst, int dstcap ){
-  if( !s_dec_ready ) buildDecodeTable();
   if( srclen % 4 == 1 ) return -1;           // never a valid base64 length
 
   u8* d    = (u8*)dst;
