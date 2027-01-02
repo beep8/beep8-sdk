@@ -408,7 +408,7 @@ namespace pico8 {
      *
      * @param n The sprite number within bank 0. This function only supports sprites from bank 0, making 
      *          the valid range for `n` [0, 255]. When drawing a range of sprites, `n` specifies the 
-     *          upper-left corner of the range. A negative `n` draws nothing.
+     *          upper-left corner of the range. A negative `n` draws nothing; `n` >= 256 stops the app with INVALID_PARAM.
      * @param x The x coordinate (in pixels). The default is 0.
      * @param y The y coordinate (in pixels). The default is 0.
      * @param w The width of the range, in the number of sprites. Non-integer values can be used to draw partial sprites.
@@ -453,7 +453,7 @@ namespace pico8 {
    * @param bank The bank index (0 to 15) specifying the VRAM region to draw from. This parameter determines
    *             the 128x128 portion of VRAM from which the sprites are sourced.
    * @param n The sprite number within the specified bank. When drawing a range of sprites, `n` specifies the 
-   *          upper-left corner of the range. A negative `n` draws nothing.
+   *          upper-left corner of the range. A negative `n` draws nothing; `n` >= 256 stops the app with INVALID_PARAM.
    * @param x The x coordinate (in pixels). The default is 0.
    * @param y The y coordinate (in pixels). The default is 0.
    * @param w The width of the range, in the number of sprites. Non-integer values can be used to draw partial sprites.

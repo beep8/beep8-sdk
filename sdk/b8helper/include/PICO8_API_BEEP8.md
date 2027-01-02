@@ -149,6 +149,14 @@ void lsp(u8 bank, const uint8_t* srcimg);       // load 8192-byte (4bpp 128x128)
 Color sget(u8 x, u8 y, u8 bank = 0);            // read sprite-sheet pixel color (bank 0-13)
 ```
 
+`n` out of range, for both `spr()` and `sprb()`:
+
+- `n < 0` draws nothing and the app carries on, so `-1` can mean "no sprite".
+- `n >= 256` is an error: it stops the app with `INVALID_PARAM`, even if the sprite would be
+  off screen or `w` / `h` is 0.
+- Only `n` itself is checked, not the `w` × `h` range that starts there; keep the range inside
+  the bank's 16×16 grid. `w == 0` or `h == 0` draws nothing.
+
 `selpal` selects one of the palettes configured with `setpal()`/`pal()`. `spr()` is limited
 to bank 0; use `sprb()` for other banks. `lsp()` is blocking, the bank must be free, and it
 must not be called from `_draw()`. It accepts banks 0-13 only (14 and 15 hold the font), and
